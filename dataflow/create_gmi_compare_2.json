@@ -1,0 +1,119 @@
+{
+  "name" : "create_gmi_compare_2",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "TPLUSMOBO",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      }, {
+        "name" : "Group9EXFCtoStrikeLKPTABLE",
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        }
+      }, {
+        "name" : "MONTHCODELKPTABLE",
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        }
+      }, {
+        "name" : "MoAccountsareFISTSLKPTABLE",
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        }
+      }, {
+        "name" : "PEXCHMappingLKPTABLE",
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        }
+      }, {
+        "name" : "ProductLKPTABLE",
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : {
+          "referenceName" : "Generic_File_TGT",
+          "type" : "DatasetReference"
+        },
+        "name" : "GMICompare"
+      } ],
+      "transformations" : [ {
+        "name" : "ConditionalSplit"
+      }, {
+        "name" : "MoAccountsareFISTS"
+      }, {
+        "name" : "MoAccountsareFISTS0"
+      }, {
+        "name" : "CreateColumnsMMYYBuysell"
+      }, {
+        "name" : "DataConversion"
+      }, {
+        "name" : "MONTHCODE"
+      }, {
+        "name" : "MONTHCODE012"
+      }, {
+        "name" : "MONTHCODE01"
+      }, {
+        "name" : "MONTHCODE0"
+      }, {
+        "name" : "Qty"
+      }, {
+        "name" : "PEXCHMapping"
+      }, {
+        "name" : "PEXCHMapping012"
+      }, {
+        "name" : "PEXCHMapping01"
+      }, {
+        "name" : "PEXCHMapping0"
+      }, {
+        "name" : "PEXCHPFCProduct"
+      }, {
+        "name" : "Product"
+      }, {
+        "name" : "Product01"
+      }, {
+        "name" : "Product0"
+      }, {
+        "name" : "CallPut"
+      }, {
+        "name" : "Group9EXFCtoStrike"
+      }, {
+        "name" : "Group9EXFCtoStrike012"
+      }, {
+        "name" : "Group9EXFCtoStrike01"
+      }, {
+        "name" : "Group9EXFCtoStrike0"
+      }, {
+        "name" : "StrikeNormalizer"
+      }, {
+        "name" : "ModifiedSTrikePRiceNormalize"
+      }, {
+        "name" : "ModStrikeConverted"
+      }, {
+        "name" : "CleanUpDefineDayofWeek"
+      }, {
+        "name" : "PROD"
+      }, {
+        "name" : "Sort"
+      }, {
+        "name" : "Aggregate"
+      } ],
+      "script" : "\n\nsource(output(\n\t\tPRECID as string,\n\t\tPOFFICE as string,\n\t\tPACCT as string,\n\t\tPEXCH as string,\n\t\tPFC as string,\n\t\tPCTYM as string,\n\t\tPSBCUS as string,\n\t\tPSTYPE as string,\n\t\tPSUBTY as string,\n\t\tPSTRIK as string,\n\t\tPEXPDT as string,\n\t\tPBS as string,\n\t\tPQTY as string,\n\t\tPSDSC1 as string,\n\t\tPLTDAT as string,\n\t\tPCURSY as string,\n\t\tPSYMBL as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> TPLUSMOBO\tsource(output(\n\t\tKey as string,\n\t\tValue as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> Group9EXFCtoStrikeLKPTABLE\tsource(output(\n\t\tId as integer,\n\t\tLookupGroup as integer,\n\t\tKey as string,\n\t\tValue as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> MONTHCODELKPTABLE\tsource(output(\n\t\tKey as string,\n\t\tValue as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> MoAccountsareFISTSLKPTABLE\tsource(output(\n\t\tKey as string,\n\t\tValue as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> PEXCHMappingLKPTABLE\tsource(output(\n\t\tkey as string,\n\t\tvalue as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> ProductLKPTABLE\nTPLUSMOBO split(isNull(PACCT) == 0, disjoint: true) ~> ConditionalSplit@(Case1,ConditionalSplitDefaultOutput)\nConditionalSplit@Case1,MoAccountsareFISTSLKPTABLE lookup(PACCT == Key,\n\tmultiple: false,\n\tpickup: 'any',\n\tbroadcast: 'none')~> MoAccountsareFISTS\nMoAccountsareFISTS filter(isMatch()) ~> MoAccountsareFISTS0\nMoAccountsareFISTS0 derive(BuySell = iif(iif(PBS == '1', 'B', PBS == '2'), 'S', PBS),\n\t\tMonth = iif(substring(toString(PCTYM), toInteger(5), toInteger(1)) == '1', substring(toString(PCTYM), toInteger(5), toInteger(2)), substring(toString(PCTYM), toInteger(5), toInteger(2))),\n\t\tYear = right(substring(toString(PCTYM), toInteger(1), toInteger(4)), 2),\n\t\tDay = substring(toString(PEXPDT), toInteger(4), toInteger(2)),\n\t\tPEXCH = iifNull(PEXCH,'None')) ~> CreateColumnsMMYYBuysell\nCreateColumnsMMYYBuysell derive({Copy of Quantity} = toDecimal(PQTY,19,4),\n\t\t{Copy of Month} = Month,\n\t\t{Copy of Strike Price} = toDecimal(PSTRIK,19,4)) ~> DataConversion\nDataConversion,MONTHCODELKPTABLE lookup({Copy of Month} == Key,\n\tmultiple: false,\n\tpickup: 'any',\n\tbroadcast: 'none')~> MONTHCODE\nMONTHCODE select(mapColumn(\n\t\t{Copy of Quantity} = {Copy of Quantity},\n\t\t{Copy of Strike Price} = {Copy of Strike Price},\n\t\t{Copy of Month} = {Copy of Month},\n\t\tMonth = Month,\n\t\tPQTY = PQTY,\n\t\tPSTRIK = PSTRIK,\n\t\tBuySell = BuySell,\n\t\tYear = Year,\n\t\tDay = Day,\n\t\tValue = MONTHCODELKPTABLE@Value,\n\t\tPACCT = PACCT,\n\t\tPRECID = PRECID,\n\t\tPOFFICE = POFFICE,\n\t\tPEXCH = PEXCH,\n\t\tPFC = PFC,\n\t\tPCTYM = PCTYM,\n\t\tPSBCUS = PSBCUS,\n\t\tPSTYPE = PSTYPE,\n\t\tPSUBTY = PSUBTY,\n\t\tPEXPDT = PEXPDT,\n\t\tPBS = PBS,\n\t\tPSDSC1 = PSDSC1,\n\t\tPLTDAT = PLTDAT,\n\t\tPCURSY = PCURSY,\n\t\tPSYMBL = PSYMBL,\n\t\tId = Id,\n\t\tLookupGroup = LookupGroup,\n\t\tKey = Key\n\t),\n\t skipDuplicateMapInputs: true,\n\t skipDuplicateMapOutputs: true) ~> MONTHCODE012\nMONTHCODE012 filter(!isMatch()) ~> MONTHCODE01\nMONTHCODE01 select(mapColumn(\n\t\tGMIMonthCode = Value,\n\t\t{Copy of Quantity} = {Copy of Quantity},\n\t\t{Copy of Strike Price} = {Copy of Strike Price},\n\t\t{Copy of Month} = {Copy of Month},\n\t\tMonth = Month,\n\t\tPQTY = PQTY,\n\t\tPSTRIK = PSTRIK,\n\t\tBuySell = BuySell,\n\t\tYear = Year,\n\t\tDay = Day,\n\t\tPACCT = PACCT,\n\t\tPRECID = PRECID,\n\t\tPOFFICE = POFFICE,\n\t\tPEXCH = PEXCH,\n\t\tPFC = PFC,\n\t\tPCTYM = PCTYM,\n\t\tPSBCUS = PSBCUS,\n\t\tPSTYPE = PSTYPE,\n\t\tPSUBTY = PSUBTY,\n\t\tPEXPDT = PEXPDT,\n\t\tPBS = PBS,\n\t\tPSDSC1 = PSDSC1,\n\t\tPLTDAT = PLTDAT,\n\t\tPCURSY = PCURSY,\n\t\tPSYMBL = PSYMBL\n\t),\n\t skipDuplicateMapInputs: true,\n\t skipDuplicateMapOutputs: true) ~> MONTHCODE0\nMONTHCODE0 derive(PEXCHPFC = toString((ltrim(toString(rtrim(toString(PEXCH),' ')),' ') + ltrim(toString(rtrim(toString(PFC),' ')),' '))),\n\t\t{Copy of Quantity} = iif(iif(BuySell == 'B', {Copy of Quantity}, BuySell == 'S'), {Copy of Quantity} * toDecimal(-(1),30,10), {Copy of Quantity}),\n\t\tPLTDAT = iif(ltrim(toString(toString(PLTDAT)),' ') == '0', toString(PEXPDT), toString(PLTDAT))) ~> Qty\nQty,PEXCHMappingLKPTABLE lookup(PEXCH == Key,\n\tmultiple: false,\n\tpickup: 'any',\n\tbroadcast: 'none')~> PEXCHMapping\nPEXCHMapping select(mapColumn(\n\t\tPEXCHPFC = PEXCHPFC,\n\t\tGMIMonthCode = GMIMonthCode,\n\t\t{Copy of Quantity} = {Copy of Quantity},\n\t\t{Copy of Strike Price} = {Copy of Strike Price},\n\t\t{Copy of Month} = {Copy of Month},\n\t\tMonth = Month,\n\t\tPQTY = PQTY,\n\t\tPSTRIK = PSTRIK,\n\t\tBuySell = BuySell,\n\t\tYear = Year,\n\t\tDay = Day,\n\t\tValue = MONTHCODE0@Value,\n\t\tPACCT = PACCT,\n\t\tPRECID = PRECID,\n\t\tPOFFICE = POFFICE,\n\t\tPEXCH = PEXCH,\n\t\tPFC = PFC,\n\t\tPCTYM = PCTYM,\n\t\tPSBCUS = PSBCUS,\n\t\tPSTYPE = PSTYPE,\n\t\tPSUBTY = PSUBTY,\n\t\tPEXPDT = PEXPDT,\n\t\tPBS = PBS,\n\t\tPSDSC1 = PSDSC1,\n\t\tPLTDAT = PLTDAT,\n\t\tPCURSY = PCURSY,\n\t\tPSYMBL = PSYMBL,\n\t\tKey = Key\n\t),\n\t skipDuplicateMapInputs: true,\n\t skipDuplicateMapOutputs: true) ~> PEXCHMapping012\nPEXCHMapping012 filter(!isMatch()) ~> PEXCHMapping01\nPEXCHMapping01 select(mapColumn(\n\t\tExchangeMap = Value,\n\t\tPEXCHPFC = PEXCHPFC,\n\t\tGMIMonthCode = GMIMonthCode,\n\t\t{Copy of Quantity} = {Copy of Quantity},\n\t\t{Copy of Strike Price} = {Copy of Strike Price},\n\t\t{Copy of Month} = {Copy of Month},\n\t\tMonth = Month,\n\t\tPQTY = PQTY,\n\t\tPSTRIK = PSTRIK,\n\t\tBuySell = BuySell,\n\t\tYear = Year,\n\t\tDay = Day,\n\t\tPACCT = PACCT,\n\t\tPRECID = PRECID,\n\t\tPOFFICE = POFFICE,\n\t\tPEXCH = PEXCH,\n\t\tPFC = PFC,\n\t\tPCTYM = PCTYM,\n\t\tPSBCUS = PSBCUS,\n\t\tPSTYPE = PSTYPE,\n\t\tPSUBTY = PSUBTY,\n\t\tPEXPDT = PEXPDT,\n\t\tPBS = PBS,\n\t\tPSDSC1 = PSDSC1,\n\t\tPLTDAT = PLTDAT,\n\t\tPCURSY = PCURSY,\n\t\tPSYMBL = PSYMBL\n\t),\n\t skipDuplicateMapInputs: true,\n\t skipDuplicateMapOutputs: true) ~> PEXCHMapping0\nPEXCHMapping0 derive(SymbolLookupProduct = toString((ltrim(toString(rtrim(toString(PEXCH),' ')),' ') + ltrim(toString(rtrim(toString(PFC),' ')),' ')))) ~> PEXCHPFCProduct\nPEXCHPFCProduct,ProductLKPTABLE lookup(SymbolLookupProduct == key,\n\tmultiple: false,\n\tpickup: 'any',\n\tbroadcast: 'none')~> Product\nProduct filter(!isMatch()) ~> Product01\nProduct01 select(mapColumn(\n\t\tSymbol = PEXCHMapping0@value,\n\t\tSymbolLookupProduct = SymbolLookupProduct,\n\t\tExchangeMap = ExchangeMap,\n\t\tPEXCHPFC = PEXCHPFC,\n\t\tGMIMonthCode = GMIMonthCode,\n\t\t{Copy of Quantity} = {Copy of Quantity},\n\t\t{Copy of Strike Price} = {Copy of Strike Price},\n\t\t{Copy of Month} = {Copy of Month},\n\t\tMonth = Month,\n\t\tPQTY = PQTY,\n\t\tPSTRIK = PSTRIK,\n\t\tBuySell = BuySell,\n\t\tYear = Year,\n\t\tDay = Day,\n\t\tValue = PEXCHMapping0@Value,\n\t\tPACCT = PACCT,\n\t\tPRECID = PRECID,\n\t\tPOFFICE = POFFICE,\n\t\tPEXCH = PEXCH,\n\t\tPFC = PFC,\n\t\tPCTYM = PCTYM,\n\t\tPSBCUS = PSBCUS,\n\t\tPSTYPE = PSTYPE,\n\t\tPSUBTY = PSUBTY,\n\t\tPEXPDT = PEXPDT,\n\t\tPBS = PBS,\n\t\tPSDSC1 = PSDSC1,\n\t\tPLTDAT = PLTDAT,\n\t\tPCURSY = PCURSY,\n\t\tPSYMBL = PSYMBL\n\t),\n\t skipDuplicateMapInputs: true,\n\t skipDuplicateMapOutputs: true) ~> Product0\nProduct0 derive(CallPut = ltrim(toString(rtrim(toString(PSUBTY),' ')),' ')) ~> CallPut\nCallPut,Group9EXFCtoStrikeLKPTABLE lookup(SymbolLookupProduct == Key,\n\tmultiple: false,\n\tpickup: 'any',\n\tbroadcast: 'none')~> Group9EXFCtoStrike\nGroup9EXFCtoStrike select(mapColumn(\n\t\tCallPut = CallPut,\n\t\tSymbol = Symbol,\n\t\tSymbolLookupProduct = SymbolLookupProduct,\n\t\tExchangeMap = ExchangeMap,\n\t\tPEXCHPFC = PEXCHPFC,\n\t\tGMIMonthCode = GMIMonthCode,\n\t\t{Copy of Quantity} = {Copy of Quantity},\n\t\t{Copy of Strike Price} = {Copy of Strike Price},\n\t\t{Copy of Month} = {Copy of Month},\n\t\tMonth = Month,\n\t\tPQTY = PQTY,\n\t\tPSTRIK = PSTRIK,\n\t\tBuySell = BuySell,\n\t\tYear = Year,\n\t\tDay = Day,\n\t\tValue = Product0@Value,\n\t\tPACCT = PACCT,\n\t\tPRECID = PRECID,\n\t\tPOFFICE = POFFICE,\n\t\tPEXCH = PEXCH,\n\t\tPFC = PFC,\n\t\tPCTYM = PCTYM,\n\t\tPSBCUS = PSBCUS,\n\t\tPSTYPE = PSTYPE,\n\t\tPSUBTY = PSUBTY,\n\t\tPEXPDT = PEXPDT,\n\t\tPBS = PBS,\n\t\tPSDSC1 = PSDSC1,\n\t\tPLTDAT = PLTDAT,\n\t\tPCURSY = PCURSY,\n\t\tPSYMBL = PSYMBL,\n\t\tKey = Key\n\t),\n\t skipDuplicateMapInputs: true,\n\t skipDuplicateMapOutputs: true) ~> Group9EXFCtoStrike012\nGroup9EXFCtoStrike012 filter(!isMatch()) ~> Group9EXFCtoStrike01\nGroup9EXFCtoStrike01 select(mapColumn(\n\t\tStrikeMultiplier = Value,\n\t\tCallPut = CallPut,\n\t\tSymbol = Symbol,\n\t\tSymbolLookupProduct = SymbolLookupProduct,\n\t\tExchangeMap = ExchangeMap,\n\t\tPEXCHPFC = PEXCHPFC,\n\t\tGMIMonthCode = GMIMonthCode,\n\t\t{Copy of Quantity} = {Copy of Quantity},\n\t\t{Copy of Strike Price} = {Copy of Strike Price},\n\t\t{Copy of Month} = {Copy of Month},\n\t\tMonth = Month,\n\t\tPQTY = PQTY,\n\t\tPSTRIK = PSTRIK,\n\t\tBuySell = BuySell,\n\t\tYear = Year,\n\t\tDay = Day,\n\t\tPACCT = PACCT,\n\t\tPRECID = PRECID,\n\t\tPOFFICE = POFFICE,\n\t\tPEXCH = PEXCH,\n\t\tPFC = PFC,\n\t\tPCTYM = PCTYM,\n\t\tPSBCUS = PSBCUS,\n\t\tPSTYPE = PSTYPE,\n\t\tPSUBTY = PSUBTY,\n\t\tPEXPDT = PEXPDT,\n\t\tPBS = PBS,\n\t\tPSDSC1 = PSDSC1,\n\t\tPLTDAT = PLTDAT,\n\t\tPCURSY = PCURSY,\n\t\tPSYMBL = PSYMBL\n\t),\n\t skipDuplicateMapInputs: true,\n\t skipDuplicateMapOutputs: true) ~> Group9EXFCtoStrike0\nGroup9EXFCtoStrike0 derive(StikeMulti = toInteger(iifNull(StrikeMultiplier,1.0000000))) ~> StrikeNormalizer\nStrikeNormalizer derive(ModifiedStrikePrice = toInteger(StikeMulti) * toInteger({Copy of Strike Price})) ~> ModifiedSTrikePRiceNormalize\nModifiedSTrikePRiceNormalize derive({Copy of ModifiedStrikePrice} = toDecimal(ModifiedStrikePrice,19,4)) ~> ModStrikeConverted\nModStrikeConverted derive(Account = rtrim(toString(ltrim(toString(PACCT),' ')),' '),\n\t\tYearMonth = GMIMonthCode + Year,\n\t\tstrkprice = iif(ltrim(toString(rtrim(toString(toString({Copy of Strike Price})),' ')),' ') == '0', '', ltrim(toString(rtrim(toString(toString({Copy of Strike Price})),' ')),' ')),\n\t\tCallPut = iif(iif(ltrim(toString(CallPut),' ') == 'P', 'Put', ltrim(toString(CallPut),' ') == 'C'), 'Call', ltrim(toString(CallPut),' ')),\n\t\tDayofWeek = Day) ~> CleanUpDefineDayofWeek\nCleanUpDefineDayofWeek derive(Product = replace(ExchangeMap + Symbol + Month + Year + '.' + DayofWeek + CallPut + replace(toString({Copy of ModifiedStrikePrice}), toString('0'), toString('')), toString(' '), toString('')),\n\t\tPROD = ltrim(toString(rtrim(toString(iifNull(Symbol,'') + iifNull(YearMonth,'') + iifNull(PSUBTY,'') + strkprice),' ')),' '),\n\t\t{Derived Column 1} = {Copy of Quantity}) ~> PROD\nPROD sort(asc(PROD, false),asc(Account, false),asc({Copy of Quantity}, false),asc({Derived Column 1}, false)) ~> Sort\nSort aggregate(groupBy(Account,Product),\n\tQuantity = sum(Quantity),\n\t\tRepQuantity = sum(Derived_Column_1)) ~> Aggregate\nAggregate sink(input(\n\t\tAccount as string,\n\t\tProduct as string,\n\t\tQuantity as decimal(0,0),\n\t\tRepQty as decimal(0,0)\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tAccount,\n\t\tProduct,\n\t\tQuantity,\n\t\tRepQty = RepQuantity)) ~> GMICompare"
+    }
+  }
+}

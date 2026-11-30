@@ -4,19 +4,8 @@
   "apiVersion" : "2018-06-01",
   "properties" : {
     "activities" : [ {
-      "name" : "Check_if_Mnth_Exists",
-      "type" : "Wait",
-      "policy" : null,
-      "dependsOn" : [ ],
-      "state" : null,
-      "description" : null,
-      "onInactiveMarkAs" : null,
-      "typeProperties" : {
-        "waitTimeInSeconds" : 10
-      }
-    }, {
-      "name" : "Assign_value_to_record_count_so_pck_fails",
-      "type" : "AzureFunctionActivity",
+      "name" : "LKP_Fetch_Param",
+      "type" : "Lookup",
       "policy" : {
         "timeout" : "0.12:00:00",
         "retry" : 0,
@@ -26,19 +15,57 @@
       },
       "dependsOn" : [ ],
       "state" : null,
-      "description" : "Script Task",
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "source" : {
+          "type" : "AzureSqlSource",
+          "sqlReaderStoredProcedureName" : null,
+          "sqlReaderQuery" : "SELECT (SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'From_Calypso_ContainerName' AND PIPELINE_NAME = 'ppl_rates_crd_electrc_suppression_mnth' AND DATAFLOW_NAME = 'extract_from_calypso_and_load_reconcontrol') AS Extract_from_Calypso_and_Load_ReconControl_FromCalypso_ContainerName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'From_Calypso_FileName' AND PIPELINE_NAME = 'ppl_rates_crd_electrc_suppression_mnth' AND DATAFLOW_NAME = 'extract_from_calypso_and_load_reconcontrol') AS Extract_from_Calypso_and_Load_ReconControl_FromCalypso_FileName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'From_Calypso_FilePath' AND PIPELINE_NAME = 'ppl_rates_crd_electrc_suppression_mnth' AND DATAFLOW_NAME = 'extract_from_calypso_and_load_reconcontrol') AS Extract_from_Calypso_and_Load_ReconControl_FromCalypso_FilePath,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'to_ReconControl_ContainerName' AND PIPELINE_NAME = 'ppl_rates_crd_electrc_suppression_mnth' AND DATAFLOW_NAME = 'extract_from_calypso_and_load_reconcontrol') AS Extract_from_Calypso_and_Load_ReconControl_toReconControl_ContainerName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'to_ReconControl_FileName' AND PIPELINE_NAME = 'ppl_rates_crd_electrc_suppression_mnth' AND DATAFLOW_NAME = 'extract_from_calypso_and_load_reconcontrol') AS Extract_from_Calypso_and_Load_ReconControl_toReconControl_FileName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'to_ReconControl_FilePath' AND PIPELINE_NAME = 'ppl_rates_crd_electrc_suppression_mnth' AND DATAFLOW_NAME = 'extract_from_calypso_and_load_reconcontrol') AS Extract_from_Calypso_and_Load_ReconControl_toReconControl_FilePath,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Extract_from_Calypso_and_Load_ReconControl0_sink_SchemaName' AND PIPELINE_NAME = 'ppl_rates_crd_electrc_suppression_mnth') AS Extract_from_Calypso_and_Load_ReconControl0_sink_SchemaName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Extract_from_Calypso_and_Load_ReconControl0_sink_TableName' AND PIPELINE_NAME = 'ppl_rates_crd_electrc_suppression_mnth') AS Extract_from_Calypso_and_Load_ReconControl0_sink_TableName;",
+          "storedProcedureParameters" : null,
+          "queryTimeout" : "02:00:00",
+          "partitionOption" : "None"
+        },
+        "dataset" : {
+          "referenceName" : "DS_Metadata",
+          "type" : "DatasetReference",
+          "parameters" : {
+            "TableName" : {
+              "value" : "AZ_PARAMETERS",
+              "type" : "Expression"
+            },
+            "Schema" : {
+              "value" : "dbo",
+              "type" : "Expression"
+            }
+          }
+        },
+        "firstRowOnly" : true
+      }
+    }, {
+      "name" : "ST_Start_LOG_0",
+      "type" : "Script",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "LKP_Fetch_Param",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "AzureFunction1",
+        "referenceName" : "OLEDB_SQLNCLI11_1",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
-        "functionName" : {
-          "value" : "Assign_value_to_record_count_so_pck_fails",
-          "type" : "Expression"
-        },
-        "method" : "POST",
-        "headers" : { }
+        "scripts" : [ {
+          "type" : "NonQuery",
+          "text" : {
+            "value" : "Execute sp_ssis_log_insert_update \n@exec_pt  = 'START',\n @proc_pack_nm  = @{variables('sProcessName')},\n @comment = @{variables('sComment')},\n@status = 'Pending',\n@num_of_records = '0',\n@actual_records = '0',\n@filename = 'NA'\n",
+            "type" : "Expression"
+          }
+        } ],
+        "scriptBlockExecutionTimeout" : null
       }
     }, {
       "name" : "Build_Email_Subject",
@@ -50,7 +77,10 @@
         "secureOutput" : false,
         "secureInput" : false
       },
-      "dependsOn" : [ ],
+      "dependsOn" : [ {
+        "activity" : "ST_Start_LOG_0",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
       "state" : null,
       "description" : "Script Task",
       "onInactiveMarkAs" : null,
@@ -67,36 +97,604 @@
         "headers" : { }
       }
     }, {
-      "name" : "Compare_Row_Loaded",
-      "type" : "AzureFunctionActivity",
-      "policy" : {
-        "timeout" : "0.12:00:00",
-        "retry" : 0,
-        "retryIntervalInSeconds" : 30,
-        "secureOutput" : false,
-        "secureInput" : false
-      },
-      "dependsOn" : [ ],
-      "state" : "Inactive",
-      "description" : "Script Task",
-      "onInactiveMarkAs" : "Succeeded",
+      "name" : "ST_Extract_Start_Mnth_CLY_0",
+      "type" : "Script",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "Build_Email_Subject",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "AzureFunction1",
+        "referenceName" : "OLEDB_OraOLEDB_Oracle",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
-        "functionName" : {
-          "value" : "Compare_Row_Loaded",
+        "scripts" : [ {
+          "type" : "Query",
+          "text" : {
+            "value" : "SELECT cast(trunc(TRUNC(SYSDATE , 'Month')-1, 'Month')  as date)\nFROM CALYPSODBA.BO_MESSAGE  BO_MSG\nWHERE BO_MSG.MESSAGE_TYPE = 'SCRITTURA_CONFIRM' AND BO_MSG.CREATION_DATE between trunc(TRUNC(SYSDATE , 'Month')-1, 'Month') and trunc(TRUNC(SYSDATE , 'Month'), 'Month')\nand product_family = 'CreditDefaultSwap' \nand event_type not in ('VERIFIED_TRADE', 'DAY_CH_AFFIRMED_TRADE')\ngroup by trunc(TRUNC(SYSDATE , 'Month')-1, 'Month')",
+            "type" : "Expression"
+          }
+        } ],
+        "scriptBlockExecutionTimeout" : null
+      }
+    }, {
+      "name" : "SETVAR_dStartMonth",
+      "type" : "SetVariable",
+      "policy" : {
+        "timeout" : "00:30:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 0,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "ST_Extract_Start_Mnth_CLY_0",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "variableName" : "dStartMonth",
+        "value" : "@string(activity('ST_Extract_Start_Mnth_CLY_0').output.resultSets[0].rows[0].0)"
+      }
+    }, {
+      "name" : "ST_Check_if_Mnth_Exists_0",
+      "type" : "Script",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "SETVAR_dStartMonth",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "linkedServiceName" : {
+        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "type" : "LinkedServiceReference"
+      },
+      "typeProperties" : {
+        "scripts" : [ {
+          "type" : "Query",
+          "text" : {
+            "value" : "  select COUNT(*)\n  FROM [ReconControl].[dbo].[tbl_RTS_CRD_ELEC_SUPPRSN_MNTH]\n where [CREATION_DATE_START_MNTH] =@{variables('dStartMonth')}",
+            "type" : "Expression"
+          }
+        } ],
+        "scriptBlockExecutionTimeout" : null
+      }
+    }, {
+      "name" : "SETVAR_iMonthExists",
+      "type" : "SetVariable",
+      "policy" : {
+        "timeout" : "00:30:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 0,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "ST_Check_if_Mnth_Exists_0",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "variableName" : "iMonthExists",
+        "value" : "@int(activity('ST_Check_if_Mnth_Exists_0').output.resultSets[0].rows[0].0)"
+      }
+    }, {
+      "name" : "Assign_value_to_record_count_so_pck_fails_0",
+      "type" : "IfCondition",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "SETVAR_iMonthExists",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "expression" : {
+          "value" : "@greater(variables('iMonthExists'),0)",
           "type" : "Expression"
         },
-        "method" : "POST",
-        "headers" : { }
+        "ifFalseActivities" : [ ],
+        "ifTrueActivities" : [ {
+          "name" : "Assign_value_to_record_count_so_pck_fails",
+          "type" : "AzureFunctionActivity",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "description" : "Script Task",
+          "onInactiveMarkAs" : null,
+          "linkedServiceName" : {
+            "referenceName" : "AzureFunction1",
+            "type" : "LinkedServiceReference"
+          },
+          "typeProperties" : {
+            "functionName" : {
+              "value" : "Assign_value_to_record_count_so_pck_fails",
+              "type" : "Expression"
+            },
+            "method" : "POST",
+            "headers" : { }
+          }
+        }, {
+          "name" : "ST_Log_End_SSIS_Failure_Data_Exists_0",
+          "type" : "Script",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "Assign_value_to_record_count_so_pck_fails",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "linkedServiceName" : {
+            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "type" : "LinkedServiceReference"
+          },
+          "typeProperties" : {
+            "scripts" : [ {
+              "type" : "NonQuery",
+              "text" : {
+                "value" : "EXEC  sp_ssis_log_insert_update\n  @exec_pt  = 'END',\n  @proc_pack_nm  = @{variables('sProcessName')},\n  @comment = @{variables('sComment')},\n  @status = 'Failure',\n  @num_of_records = @{variables('iRowFromCly')},\n  @actual_records = @{variables('iRowSavedSql')},\n  @filename = 'NA'",
+                "type" : "Expression"
+              }
+            } ],
+            "scriptBlockExecutionTimeout" : null
+          }
+        }, {
+          "name" : "EP_Failure_Data_Exists_0",
+          "type" : "ExecutePipeline",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "ST_Log_End_SSIS_Failure_Data_Exists_0",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "userProperties" : null,
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "pipeline" : {
+              "referenceName" : "ppl_assign_value_to_record_count_so_pck_fails_0",
+              "type" : "PipelineReference"
+            },
+            "waitOnCompletion" : true,
+            "parameters" : { }
+          }
+        } ]
+      }
+    }, {
+      "name" : "Extract_from_Calypso_and_Load_ReconControl_0",
+      "type" : "IfCondition",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "SETVAR_iMonthExists",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "expression" : {
+          "value" : "@equals(variables('iMonthExists'),0)",
+          "type" : "Expression"
+        },
+        "ifFalseActivities" : [ ],
+        "ifTrueActivities" : [ {
+          "name" : "EP_REPL_Extract_from_Calypso_and_Load_ReconControl",
+          "type" : "ExecutePipeline",
+          "policy" : null,
+          "dependsOn" : [ ],
+          "userProperties" : null,
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "pipeline" : {
+              "referenceName" : "Generic_db_replication_ppl",
+              "type" : "PipelineReference"
+            },
+            "waitOnCompletion" : true,
+            "parameters" : {
+              "SysDatetime" : {
+                "value" : "@formatDateTime(pipeline().TriggerTime,'yyyyMMddHHmmss')",
+                "type" : "Expression"
+              },
+              "Dataflow_Name" : "Extract_from_Calypso_and_Load_ReconControl",
+              "FilePath_Date" : {
+                "value" : "@pipeline().TriggerTime",
+                "type" : "Expression"
+              },
+              "Pipeline_Name" : {
+                "value" : "@pipeline().Pipeline",
+                "type" : "Expression"
+              }
+            }
+          }
+        }, {
+          "name" : "DF_Extract_from_Calypso_and_Load_ReconControl",
+          "type" : "ExecuteDataFlow",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "EP_REPL_Extract_from_Calypso_and_Load_ReconControl",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "dataflow" : {
+              "referenceName" : "extract_from_calypso_and_load_reconcontrol",
+              "type" : "DataFlowReference",
+              "parameters" : {
+                "toReconControl_outputfilename" : {
+                  "type" : "Expression",
+                  "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Extract_from_Calypso_and_Load_ReconControl_toReconControl_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
+                }
+              },
+              "datasetParameters" : {
+                "FromCalypso" : {
+                  "Container" : {
+                    "value" : "@activity('LKP_Fetch_Param').output.firstRow.Extract_from_Calypso_and_Load_ReconControl_FromCalypso_ContainerName",
+                    "type" : "Expression"
+                  },
+                  "FileName" : {
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Extract_from_Calypso_and_Load_ReconControl_FromCalypso_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "type" : "Expression"
+                  },
+                  "Directory" : {
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Extract_from_Calypso_and_Load_ReconControl_FromCalypso_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                    "type" : "Expression"
+                  }
+                },
+                "toReconControl" : {
+                  "Container" : {
+                    "value" : "@activity('LKP_Fetch_Param').output.firstRow.Extract_from_Calypso_and_Load_ReconControl_toReconControl_ContainerName",
+                    "type" : "Expression"
+                  },
+                  "FileName" : {
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Extract_from_Calypso_and_Load_ReconControl_toReconControl_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "type" : "Expression"
+                  },
+                  "Directory" : {
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Extract_from_Calypso_and_Load_ReconControl_toReconControl_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                    "type" : "Expression"
+                  }
+                }
+              }
+            },
+            "compute" : null,
+            "staging" : {
+              "linkedService" : {
+                "referenceName" : "AzureBlobStorage1",
+                "type" : "LinkedServiceReference"
+              },
+              "folderPath" : {
+                "value" : "@pipeline().parameters.Extract_from_Calypso_and_Load_ReconControl_StagingFolderPath",
+                "type" : "Expression"
+              }
+            }
+          }
+        }, {
+          "name" : "CPD_Extract_from_Calypso_and_Load_ReconControl0",
+          "type" : "Copy",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "DF_Extract_from_Calypso_and_Load_ReconControl",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "source" : {
+              "type" : "ParquetSource"
+            },
+            "sink" : {
+              "type" : "SqlServerSink"
+            }
+          },
+          "inputs" : [ {
+            "referenceName" : "genric_parquet",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Extract_from_Calypso_and_Load_ReconControl_toReconControl_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Extract_from_Calypso_and_Load_ReconControl_toReconControl_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Extract_from_Calypso_and_Load_ReconControl_toReconControl_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              }
+            }
+          } ],
+          "outputs" : [ {
+            "referenceName" : "DRSAUTOSYSUAT_ReconControl",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "TableName" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Extract_from_Calypso_and_Load_ReconControl0_sink_TableName",
+                "type" : "Expression"
+              },
+              "Schema" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Extract_from_Calypso_and_Load_ReconControl0_sink_SchemaName",
+                "type" : "Expression"
+              }
+            }
+          } ]
+        }, {
+          "name" : "SETVAR_iRowFromCly",
+          "type" : "SetVariable",
+          "policy" : {
+            "timeout" : "00:30:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 0,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ {
+            "activity" : "CPD_Extract_from_Calypso_and_Load_ReconControl0",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "variableName" : "iRowFromCly",
+            "value" : "@int(coalesce(activity('DF_Extract_from_Calypso_and_Load_ReconControl').output.runStatus.metrics?.RowCountCACHESINK?.rowsWritten, 0))"
+          }
+        }, {
+          "name" : "ST_Get_Rows_Loaded_0",
+          "type" : "Script",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "SETVAR_iRowFromCly",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "linkedServiceName" : {
+            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "type" : "LinkedServiceReference"
+          },
+          "typeProperties" : {
+            "scripts" : [ {
+              "type" : "Query",
+              "text" : {
+                "value" : "SELECT COUNT(*) \nFROM [ReconControl].[dbo].[tbl_RTS_CRD_ELEC_SUPPRSN_MNTH]\nWHERE cast([Create_Dte] as date) = cast(getdate() as date)",
+                "type" : "Expression"
+              }
+            } ],
+            "scriptBlockExecutionTimeout" : null
+          }
+        }, {
+          "name" : "SETVAR_iRowSavedSql",
+          "type" : "SetVariable",
+          "policy" : {
+            "timeout" : "00:30:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 0,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ {
+            "activity" : "ST_Get_Rows_Loaded_0",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "variableName" : "iRowSavedSql",
+            "value" : "@int(activity('ST_Get_Rows_Loaded_0').output.resultSets[0].rows[0].0)"
+          }
+        }, {
+          "name" : "Compare_Row_Loaded",
+          "type" : "AzureFunctionActivity",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ {
+            "activity" : "SETVAR_iRowSavedSql",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : "Inactive",
+          "description" : "Script Task",
+          "onInactiveMarkAs" : "Succeeded",
+          "linkedServiceName" : {
+            "referenceName" : "AzureFunction1",
+            "type" : "LinkedServiceReference"
+          },
+          "typeProperties" : {
+            "functionName" : {
+              "value" : "Compare_Row_Loaded",
+              "type" : "Expression"
+            },
+            "method" : "POST",
+            "headers" : { }
+          }
+        }, {
+          "name" : "ST_Log_End_SSIS_Failed_Pckg_0",
+          "type" : "Script",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "Compare_Row_Loaded",
+            "dependencyConditions" : [ "Failed" ]
+          } ],
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "linkedServiceName" : {
+            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "type" : "LinkedServiceReference"
+          },
+          "typeProperties" : {
+            "scripts" : [ {
+              "type" : "NonQuery",
+              "text" : {
+                "value" : "EXEC  sp_ssis_log_insert_update\n  @exec_pt  = 'END',\n  @proc_pack_nm  = @{variables('sProcessName')},\n  @comment = @{variables('sComment')},\n  @status = 'Failure',\n  @num_of_records = @{variables('iRowFromCly')},\n  @actual_records = @{variables('iRowSavedSql')},\n  @filename = 'NA'",
+                "type" : "Expression"
+              }
+            } ],
+            "scriptBlockExecutionTimeout" : null
+          }
+        }, {
+          "name" : "ST_Log_End_SSIS_Success_0",
+          "type" : "Script",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "Compare_Row_Loaded",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "linkedServiceName" : {
+            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "type" : "LinkedServiceReference"
+          },
+          "typeProperties" : {
+            "scripts" : [ {
+              "type" : "NonQuery",
+              "text" : {
+                "value" : "EXEC  sp_ssis_log_insert_update\n  @exec_pt  = 'END',\n  @proc_pack_nm  = @{variables('sProcessName')},\n  @comment = @{variables('sComment')},\n  @status = 'SUCCESS',\n  @num_of_records = @{variables('iRowFromCly')},\n  @actual_records = @{variables('iRowSavedSql')},\n  @filename = 'NA'",
+                "type" : "Expression"
+              }
+            } ],
+            "scriptBlockExecutionTimeout" : null
+          }
+        }, {
+          "name" : "EP_Failure_Mail_0",
+          "type" : "ExecutePipeline",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "ST_Log_End_SSIS_Failed_Pckg_0",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "userProperties" : null,
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "pipeline" : {
+              "referenceName" : "ppl_extract_from_calypso_and_load_reconcontrol_0",
+              "type" : "PipelineReference"
+            },
+            "waitOnCompletion" : true,
+            "parameters" : { }
+          }
+        }, {
+          "name" : "EP_Success_Mail_0",
+          "type" : "ExecutePipeline",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "ST_Log_End_SSIS_Success_0",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "userProperties" : null,
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "pipeline" : {
+              "referenceName" : "ppl_extract_from_calypso_and_load_reconcontrol_0_2",
+              "type" : "PipelineReference"
+            },
+            "waitOnCompletion" : true,
+            "parameters" : { }
+          }
+        } ]
       }
     } ],
     "folder" : {
       "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
     },
-    "parameters" : { },
-    "variables" : { }
+    "parameters" : {
+      "Extract_from_Calypso_and_Load_ReconControl_StagingFolderPath" : {
+        "type" : "String",
+        "defaultValue" : ""
+      }
+    },
+    "variables" : {
+      "dStartMonth" : {
+        "type" : "String",
+        "defaultValue" : "'2/23/2016 10:55:00 AM'"
+      },
+      "sProcessName" : {
+        "type" : "String",
+        "defaultValue" : "RATES_CRD_ELECTRC_SUPPRESSION_MNTH"
+      },
+      "iRowFromCly" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "iRowSavedSql" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "sMsgExist" : {
+        "type" : "String",
+        "defaultValue" : "Process Failed to update. Month already exist in main table"
+      },
+      "sFROM" : {
+        "type" : "String",
+        "defaultValue" : "WFSOpsReportingAndSolutions@wellsfargo.com"
+      },
+      "sComment" : {
+        "type" : "String",
+        "defaultValue" : "Start load process from Calypso Replica"
+      },
+      "sTO" : {
+        "type" : "String",
+        "defaultValue" : "wfsrs@wellsfargo.com"
+      },
+      "iMonthExists" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "sSubject" : {
+        "type" : "String"
+      },
+      "sEnvironment" : {
+        "type" : "String",
+        "defaultValue" : "DEV"
+      },
+      "sAddDate" : {
+        "type" : "String",
+        "defaultValue" : "'1/27/2016 9:40:07 AM'"
+      },
+      "sMessage" : {
+        "type" : "String",
+        "defaultValue" : "Process was completed - Rows Loaded : 0"
+      },
+      "sMessageFailure" : {
+        "type" : "String",
+        "defaultValue" : "Process did not complete."
+      }
+    }
   }
 }

@@ -5,7 +5,7 @@
   "properties" : {
     "type" : "MappingDataFlow",
     "folder" : {
-      "name" : "wellsfargo_13_Nov/Projects_6107/Projects/DARE_NAS_SPM/DARE_NAS_SPM"
+      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/DARE/DARE_NAS_SpFiles"
     },
     "typeProperties" : {
       "sources" : [ {
@@ -16,9 +16,6 @@
         }
       } ],
       "sinks" : [ {
-        "dataset" : null,
-        "name" : "RowCountCACHESINK"
-      }, {
         "dataset" : {
           "referenceName" : "genric_parquet",
           "type" : "DatasetReference"
@@ -28,9 +25,9 @@
       "transformations" : [ {
         "name" : "DerivedColumn"
       }, {
-        "name" : "RowCount0"
+        "name" : "ConditionalSplit"
       } ],
-      "script" : "parameters{\n\tFileName as string (),\n\tOLEDBDestination_outputfilename as string (),\n\tuserName as string ()\n}\n\nsource(output(\n\t\tIBX as string,\n\t\t{First Name} as string,\n\t\t{Last Name} as string,\n\t\t{Name (Local)} as string,\n\t\t{Can Enter IBX} as string,\n\t\t{Can Remove Equipment} as string,\n\t\t{Can Bring Registered Guests} as string,\n\t\t{Can Be a Certified Tour Guide} as string,\n\t\t{Can Activate BCTR} as string,\n\t\t{Enrollment Status} as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource derive(FName = $FileName,\n\t\tUploadDate = currentTimestamp(),\n\t\tEtlUser = $userName) ~> DerivedColumn\nFlatFileSource aggregate(groupBy(),\n\trowcount = count(1)) ~> RowCount0\nDerivedColumn sink(input(\n\t\tUploadDate as string,\n\t\tFirstName as string,\n\t\tCanActivateBCTR as string,\n\t\tFName as string,\n\t\tNameLocal as string,\n\t\tEtlUser as string,\n\t\tEnrollmentStatus as string,\n\t\tCanRemoveEquipment as string,\n\t\tCanBringRegisteredGuests as string,\n\t\tLastName as string,\n\t\tCanEnterIBX as string,\n\t\tIBX as string,\n\t\tCanBeACertifiedTourGuide as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tUploadDate,\n\t\tFirstName = {First Name},\n\t\tCanActivateBCTR = {Can Activate BCTR},\n\t\tFName,\n\t\tNameLocal = {Name (Local)},\n\t\tEtlUser,\n\t\tEnrollmentStatus = {Enrollment Status},\n\t\tCanRemoveEquipment = {Can Remove Equipment},\n\t\tCanBringRegisteredGuests = {Can Bring Registered Guests},\n\t\tLastName = {Last Name},\n\t\tCanEnterIBX = {Can Enter IBX},\n\t\tIBX,\n\t\tCanBeACertifiedTourGuide = {Can Be a Certified Tour Guide}),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination\nRowCount0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RowCountCACHESINK"
+      "script" : "parameters{\n\tOLEDBDestination_outputfilename as string ()\n}\n\nsource(output(\n\t\tDate as date,\n\t\tMonth as string,\n\t\t{Site Name} as string,\n\t\t{Recycle Amount} as string,\n\t\tlbs as double,\n\t\t{Received By} as string,\n\t\tID as string,\n\t\tModified as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource derive(RecycleAmount = replace(replace({Recycle Amount}, toString('$'), toString('0')), toString('-'), toString('0'))) ~> DerivedColumn\nDerivedColumn split(isNull(Date) != true(), disjoint: true) ~> ConditionalSplit@(Case1,ConditionalSplitDefaultOutput)\nConditionalSplit@Case1 sink(input(\n\t\tReceivedBy as string,\n\t\tModified as string,\n\t\tSiteName as string,\n\t\tDateFromFile as string,\n\t\tMonthFromFile as string,\n\t\tRecycleAmount as decimal(0,0),\n\t\tID as string,\n\t\tlbs as double\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tReceivedBy = {Received By},\n\t\tModified,\n\t\tSiteName = {Site Name},\n\t\tDateFromFile = Date,\n\t\tMonthFromFile = Month,\n\t\tRecycleAmount,\n\t\tID,\n\t\tlbs),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination"
     }
   }
 }
