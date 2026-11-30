@@ -4,7 +4,7 @@
   "apiVersion" : "2018-06-01",
   "properties" : {
     "activities" : [ {
-      "name" : "Execute_SQL_Task0_0_0",
+      "name" : "End_-_File_alreday_Exist_0_0",
       "type" : "IfCondition",
       "policy" : null,
       "dependsOn" : [ ],
@@ -13,12 +13,12 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "expression" : {
-          "value" : "@equals(variables('FileDateCheck'),1)",
+          "value" : "@not(equals(variables('iFileExists'),0))",
           "type" : "Expression"
         },
         "ifFalseActivities" : [ ],
         "ifTrueActivities" : [ {
-          "name" : "ST_Execute_SQL_Task0_0",
+          "name" : "ST_End_-_File_alreday_Exist_0",
           "type" : "Script",
           "policy" : null,
           "dependsOn" : [ ],
@@ -31,74 +31,13 @@
           },
           "typeProperties" : {
             "scripts" : [ {
-              "type" : "Query",
+              "type" : "NonQuery",
               "text" : {
-                "value" : " select COUNT(FileName) from ReconControl.[dbo].[tbl_Calypso_Live_Trades_EMEA_CCy_Pair]\nwhere FileName =  substring(concat(pipeline().parameters.BasePath, '/', @item().name),89,148)",
+                "value" : "EXEC  sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  =  concat(pipeline().parameters.BasePath, '/', @item().name),\n @comment = 'File Already loaded in table',\n@status = 'Pending',\n@num_of_records = '0',\n@actual_records = '0',\n@FileName=concat(pipeline().parameters.BasePath, '/', @item().name)\n\n",
                 "type" : "Expression"
               }
             } ],
             "scriptBlockExecutionTimeout" : null
-          }
-        }, {
-          "name" : "SETVAR_iFileExists",
-          "type" : "SetVariable",
-          "policy" : {
-            "timeout" : "00:30:00",
-            "retry" : 0,
-            "retryIntervalInSeconds" : 0,
-            "secureOutput" : false,
-            "secureInput" : false
-          },
-          "dependsOn" : [ {
-            "activity" : "ST_Execute_SQL_Task0_0",
-            "dependencyConditions" : [ "Succeeded" ]
-          } ],
-          "state" : null,
-          "description" : null,
-          "onInactiveMarkAs" : null,
-          "typeProperties" : {
-            "variableName" : "iFileExists",
-            "value" : "@int(activity('ST_Execute_SQL_Task0_0').output.resultSets[0].rows[0].0)"
-          }
-        }, {
-          "name" : "EP_load_CCY_Pair_table_0",
-          "type" : "ExecutePipeline",
-          "policy" : null,
-          "dependsOn" : [ {
-            "activity" : "SETVAR_iFileExists",
-            "dependencyConditions" : [ "Succeeded" ]
-          } ],
-          "userProperties" : null,
-          "state" : null,
-          "description" : null,
-          "onInactiveMarkAs" : null,
-          "typeProperties" : {
-            "pipeline" : {
-              "referenceName" : "ppl_execute_sql_task0_0_0",
-              "type" : "PipelineReference"
-            },
-            "waitOnCompletion" : true,
-            "parameters" : { }
-          }
-        }, {
-          "name" : "EP_End_-_File_alreday_Exist_0_0",
-          "type" : "ExecutePipeline",
-          "policy" : null,
-          "dependsOn" : [ {
-            "activity" : "SETVAR_iFileExists",
-            "dependencyConditions" : [ "Succeeded" ]
-          } ],
-          "userProperties" : null,
-          "state" : null,
-          "description" : null,
-          "onInactiveMarkAs" : null,
-          "typeProperties" : {
-            "pipeline" : {
-              "referenceName" : "ppl_execute_sql_task0_0_0_2",
-              "type" : "PipelineReference"
-            },
-            "waitOnCompletion" : true,
-            "parameters" : { }
           }
         } ]
       }
@@ -115,11 +54,11 @@
     "variables" : {
       "FilePath" : {
         "type" : "String",
-        "defaultValue" : "\\\\ncslnhf501.wellsfargo.com\\DRSProd\\WFSOpsKRIReporting\\DropZone\\Calypso\\LiveTradeStatus"
+        "defaultValue" : "\\\\ncslnhf501.wellsfargo.com\\DRSProd\\WFSOpsKRIReporting\\DropZone\\Calypsofx\\amendedTrades"
       },
       "sProcessName" : {
         "type" : "String",
-        "defaultValue" : "Calypso_Live_Trades_EMEA_ETL"
+        "defaultValue" : "CalypsoFX_TradesAmended_ETL"
       },
       "sFileName" : {
         "type" : "String"
@@ -128,19 +67,18 @@
         "type" : "String",
         "defaultValue" : "WFSOpsReportingAndSolutions@wellsfargo.com"
       },
+      "sTotalCount" : {
+        "type" : "String"
+      },
       "sComment" : {
         "type" : "String",
-        "defaultValue" : "Start Loading Calypso_Live_Trades_EMEA_ETL"
-      },
-      "FileDateCheck" : {
-        "type" : "String",
-        "defaultValue" : "0"
+        "defaultValue" : "Start Loading CalypsoFX_TradesAmended_ETL"
       },
       "sRowCount" : {
         "type" : "String",
         "defaultValue" : "0"
       },
-      "sTo" : {
+      "sTO" : {
         "type" : "String",
         "defaultValue" : "wfsrs@wellsfargo.com"
       },
@@ -149,20 +87,19 @@
         "defaultValue" : "0"
       },
       "sSubject" : {
-        "type" : "String",
-        "defaultValue" : "WFSR&S_Process_Alert_DEV_Calypso_Live_Trades_EMEA_ETL_"
-      },
-      "sActualRecords" : {
-        "type" : "String",
-        "defaultValue" : "0"
+        "type" : "String"
       },
       "sEnvironment" : {
         "type" : "String",
         "defaultValue" : "DEV"
       },
+      "sActualRowsLoaded" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
       "sMessage" : {
         "type" : "String",
-        "defaultValue" : "Calypso_Live_Trades_EMEA_ETL:   number of Records Retrieved = 0                                                                                                                     number of Records loaded = 0"
+        "defaultValue" : "CalypsoFX_TradesAmended_ETL"
       }
     }
   }

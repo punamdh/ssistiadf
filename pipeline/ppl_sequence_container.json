@@ -33,12 +33,12 @@
           "typeProperties" : {
             "variableName" : "FilePath",
             "value" : {
-              "value" : "@concat('\\\\ncwcnhf501.wellsfargo.com\\DRSUAT\\WFSOpsKRIReporting\\DropZone\\Broadridge\\StreetsideActivity\\OptionsBreaks', item().name)",
+              "value" : "@concat('\\\\ncwcnhf501.wellsfargo.com\\DRSDEV\\WFSOpsKRIReporting\\DropZone\\GMI\\StreetsideActivity\\FuturesBreaks', item().name)",
               "type" : "Expression"
             }
           }
         }, {
-          "name" : "ST_Execute_SQL_Task0_0",
+          "name" : "ST_File_Check_0",
           "type" : "Script",
           "policy" : null,
           "dependsOn" : [ {
@@ -49,21 +49,21 @@
           "description" : null,
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "OLEDB_MSOLEDBSQL_1",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
             "scripts" : [ {
               "type" : "Query",
               "text" : {
-                "value" : "Select COUNT(FileName) from ReconControl.[dbo].[tbl_Broadridge_StreetsideActivity_OptionsBreaks]\nwhere FileName =  substring(concat(pipeline().parameters.BasePath, '/', @item().name),108,25)",
+                "value" : "select \ncase when \nsubstring(concat(pipeline().parameters.BasePath, '/', @item().name),116,8)  > concat(pipeline().parameters.BasePath, '/', @item().name)\nthen 0\nelse\n1\nend as filecheck",
                 "type" : "Expression"
               }
             } ],
             "scriptBlockExecutionTimeout" : null
           }
         }, {
-          "name" : "SETVAR_iFileExists",
+          "name" : "SETVAR_FileDateCheck",
           "type" : "SetVariable",
           "policy" : {
             "timeout" : "00:30:00",
@@ -73,22 +73,22 @@
             "secureInput" : false
           },
           "dependsOn" : [ {
-            "activity" : "ST_Execute_SQL_Task0_0",
+            "activity" : "ST_File_Check_0",
             "dependencyConditions" : [ "Succeeded" ]
           } ],
           "state" : null,
           "description" : null,
           "onInactiveMarkAs" : null,
           "typeProperties" : {
-            "variableName" : "iFileExists",
-            "value" : "@int(activity('ST_Execute_SQL_Task0_0').output.resultSets[0].rows[0].0)"
+            "variableName" : "FileDateCheck",
+            "value" : "@int(activity('ST_File_Check_0').output.resultSets[0].rows[0].filecheck)"
           }
         }, {
-          "name" : "EP_End_-_File_alreday_Exist_0_0",
+          "name" : "EP_Execute_SQL_Task_0_0",
           "type" : "ExecutePipeline",
           "policy" : null,
           "dependsOn" : [ {
-            "activity" : "SETVAR_iFileExists",
+            "activity" : "SETVAR_FileDateCheck",
             "dependencyConditions" : [ "Succeeded" ]
           } ],
           "userProperties" : null,
@@ -98,26 +98,6 @@
           "typeProperties" : {
             "pipeline" : {
               "referenceName" : "ppl_load_files_0",
-              "type" : "PipelineReference"
-            },
-            "waitOnCompletion" : true,
-            "parameters" : { }
-          }
-        }, {
-          "name" : "EP_START_-_Call_Log_table_entry_0_0",
-          "type" : "ExecutePipeline",
-          "policy" : null,
-          "dependsOn" : [ {
-            "activity" : "SETVAR_iFileExists",
-            "dependencyConditions" : [ "Succeeded" ]
-          } ],
-          "userProperties" : null,
-          "state" : null,
-          "description" : null,
-          "onInactiveMarkAs" : null,
-          "typeProperties" : {
-            "pipeline" : {
-              "referenceName" : "ppl_load_files_0_2",
               "type" : "PipelineReference"
             },
             "waitOnCompletion" : true,
@@ -139,11 +119,11 @@
     "variables" : {
       "FilePath" : {
         "type" : "String",
-        "defaultValue" : "\\\\ncwcnhf501.wellsfargo.com\\DRSDev\\WFSOpsKRIReporting\\DropZone\\Broadridge\\StreetsideActivity\\OptionsBreaks\\"
+        "defaultValue" : "\\\\ncwcnhf501.wellsfargo.com\\DRSDev\\WFSOpsKRIReporting\\DropZone\\GMI\\StreetsideActivity\\FuturesBreaks\\"
       },
       "sProcessName" : {
         "type" : "String",
-        "defaultValue" : "Broadridge_StreetsideActivity_OptionsBreaks_Daily_ETL"
+        "defaultValue" : "GMI_StreetsideActivity_FutureBreaks_Daily_ETL"
       },
       "sFileName" : {
         "type" : "String"
@@ -152,13 +132,25 @@
         "type" : "String",
         "defaultValue" : "WFSOpsReportingAndSolutions@wellsfargo.com"
       },
+      "FirstDayOfYear" : {
+        "type" : "String",
+        "defaultValue" : "20250101"
+      },
       "sComment" : {
         "type" : "String",
-        "defaultValue" : "Broadridge_StreetsideActivity_OptionsBreaks_Daily_ETL"
+        "defaultValue" : "GMI_StreetsideActivity_FutureBreaks_Daily_ETL"
+      },
+      "FileDateCheck" : {
+        "type" : "String",
+        "defaultValue" : "0"
       },
       "FileToSearch" : {
         "type" : "String",
-        "defaultValue" : "Street_Options 04-01-2024.csv"
+        "defaultValue" : "StreetActivity_20250128.csv"
+      },
+      "PathandFileName" : {
+        "type" : "String",
+        "defaultValue" : "\\\\ncwcnhf501.wellsfargo.com\\DRSDev\\WFSOpsKRIReporting\\DropZone\\GMI\\StreetsideActivity\\FuturesBreaks\\StreetActivity_20250128.csv"
       },
       "sRowCount" : {
         "type" : "String",
@@ -167,6 +159,10 @@
       "sTO" : {
         "type" : "String",
         "defaultValue" : "wfsrs@wellsfargo.com"
+      },
+      "FilePathFurureBreaks" : {
+        "type" : "String",
+        "defaultValue" : "\\\\ncwcnhf501.wellsfargo.com\\DRSDev\\WFSOpsKRIReporting\\DropZone\\GMI\\StreetsideActivity\\FuturesBreaks\\\\StreetActivity_20250128.csv"
       },
       "iFileExists" : {
         "type" : "String",
@@ -181,7 +177,7 @@
       },
       "sEnvironment" : {
         "type" : "String",
-        "defaultValue" : "UAT"
+        "defaultValue" : "DEV"
       },
       "FileExistsFlag" : {
         "type" : "String",
@@ -197,7 +193,7 @@
       },
       "sMessage" : {
         "type" : "String",
-        "defaultValue" : "Broadridge_StreetsideActivity_OptionsBreaks_Daily_ETL"
+        "defaultValue" : "GMI_StreetsideActivity_FutureBreaks_Daily_ETL"
       }
     }
   }
