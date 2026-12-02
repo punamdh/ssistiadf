@@ -1,0 +1,38 @@
+{
+  "name" : "export_from_table_to_file_5",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "ZMCACTResourceSource",
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RCExportedCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "Generic_File_TGT",
+          "type" : "DatasetReference"
+        },
+        "name" : "ZMCACTResourceOutput"
+      } ],
+      "transformations" : [ {
+        "name" : "PlaceHolderRCSource"
+      }, {
+        "name" : "Sort"
+      }, {
+        "name" : "RCExported0"
+      } ],
+      "script" : "\n\nsource(output(\n\t\tuniqueId as string,\n\t\tsor as string,\n\t\tstatus as string,\n\t\tprivilegedIndc as string,\n\t\tcertificationType as string,\n\t\tcertificationEntity as string,\n\t\towningApp as string,\n\t\tresourceType as string,\n\t\tresourceLocation as string,\n\t\tresourceName as string,\n\t\tdescription as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> ZMCACTResourceSource\nZMCACTResourceSource derive(uniqueId = uniqueId) ~> PlaceHolderRCSource\nPlaceHolderRCSource sort(asc(resourceType, false)) ~> Sort\nPlaceHolderRCSource aggregate(groupBy(),\n\trowcount = count(1)) ~> RCExported0\nSort sink(input(\n\t\tcertificationType as string,\n\t\towningApp as string,\n\t\tsor as string,\n\t\tdescription as string,\n\t\tresourceName as string,\n\t\tprivilegedIndc as string,\n\t\tresourceLocation as string,\n\t\tcertificationEntity as string,\n\t\tuniqueId as string,\n\t\tstatus as string,\n\t\tresourceType as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tcertificationType,\n\t\towningApp,\n\t\tsor,\n\t\tdescription,\n\t\tresourceName,\n\t\tprivilegedIndc,\n\t\tresourceLocation,\n\t\tcertificationEntity,\n\t\tuniqueId,\n\t\tstatus,\n\t\tresourceType)) ~> ZMCACTResourceOutput\nRCExported0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RCExportedCACHESINK"
+    }
+  }
+}

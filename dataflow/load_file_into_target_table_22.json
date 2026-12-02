@@ -1,0 +1,40 @@
+{
+  "name" : "load_file_into_target_table_22",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RCFileCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "OLEDBDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "SplitOutHeaderandFooter"
+      }, {
+        "name" : "RCFile0"
+      }, {
+        "name" : "UnionAll"
+      }, {
+        "name" : "DerivedColumn"
+      } ],
+      "script" : "parameters{\n\tFileFullPath as string (),\n\tvLoadId as integer (0),\n\tOLEDBDestination_outputfilename as string ()\n}\n\nsource(output(\n\t\tBKNGTYP as string,\n\t\tCLORDID as string,\n\t\tCLORDID2 as string,\n\t\tCPCTY as string,\n\t\tCUMQTY as string,\n\t\tEXECINST as string,\n\t\tEXPIRETM as string,\n\t\tLEAVESQTY as string,\n\t\tLISTID as string,\n\t\tLOTTYP as string,\n\t\tORDID as string,\n\t\tORDID2 as string,\n\t\tORDINPTDEV as string,\n\t\tORDSTAT as string,\n\t\tORDTYP as string,\n\t\tORIGCUSTORDCPCTY as string,\n\t\tORIGORDMODTM as string,\n\t\tPX as string,\n\t\tREFORDID as string,\n\t\tREFORDIDRSN as string,\n\t\tREFORDIDSRC as string,\n\t\tRSTCTIONS as string,\n\t\tSTOPPX as string,\n\t\tTMINFORCE as string,\n\t\tTRANSBKDTM as string,\n\t\tFIXML_TRDCAP_SIDE_ID as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource split(!((isNull(BKNGTYP))) && trim(BKNGTYP) == 'BKNGTYP',!((isNull(BKNGTYP))) && left(trim(BKNGTYP), 5) == 'TR,', disjoint: true) ~> SplitOutHeaderandFooter@(Header,Footer,Data)\nFlatFileSource aggregate(groupBy(),\n\trowcount = count(1)) ~> RCFile0\nRCFile0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RCFileCACHESINK\nSplitOutHeaderandFooter@Header,SplitOutHeaderandFooter@Footer union(byName: true) ~> UnionAll\nSplitOutHeaderandFooter@Data derive(ORIGCUSTORDCPCTY_NUM = toInteger(iif(isNull(ORIGCUSTORDCPCTY), toDecimal(null(),30,10), toDecimal(toInteger(ORIGCUSTORDCPCTY),30,10))),\n\t\tREFORDIDRSN_NUM = toInteger(iif(isNull(REFORDIDRSN), toDecimal(null(),30,10), toDecimal(toInteger(REFORDIDRSN),30,10))),\n\t\tCUMQTY_NUM = toInteger(iif(isNull(CUMQTY), toDecimal(null(),30,10), toDecimal(toInteger(CUMQTY),30,10))),\n\t\tLEAVESQTY_NUM = toInteger(iif(isNull(LEAVESQTY), toDecimal(null(),30,10), toDecimal(toInteger(LEAVESQTY),30,10))),\n\t\tPX_NUM = toInteger(iif(isNull(PX), toDecimal(null(),30,10), toDecimal(toInteger(PX),30,10))),\n\t\tSTOPPX_NUM = toInteger(iif(isNull(STOPPX), toDecimal(null(),30,10), toDecimal(toInteger(STOPPX),30,10))),\n\t\tEXPIRETM_TIMESTAMP = iif(isNull(EXPIRETM), toTimestamp(null()), toTimestamp(toString(EXPIRETM, 'MM/dd/yyyy'), 'MM/dd/yyyy')),\n\t\tTRANSBKDTM_TIMESTAMP = iif(isNull(TRANSBKDTM), toTimestamp(null()), toTimestamp(toString(TRANSBKDTM, 'MM/dd/yyyy'), 'MM/dd/yyyy')),\n\t\tORIGORDMODTM_TIMESTAMP = iif(isNull(ORIGORDMODTM), toTimestamp(null()), toTimestamp(toString(ORIGORDMODTM, 'MM/dd/yyyy'), 'MM/dd/yyyy')),\n\t\tBKNGTYP_NUM = toInteger(iif(isNull(BKNGTYP), toDecimal(null(),30,10), toDecimal(toInteger(BKNGTYP),30,10))),\n\t\tSource = $FileFullPath,\n\t\tDRVD_LOADID = $vLoadId) ~> DerivedColumn\nDerivedColumn sink(input(\n\t\tRSTCTIONS as string,\n\t\tTMINFORCE as string,\n\t\tORIGCUSTORDCPCTY as integer,\n\t\tCLORDID2 as string,\n\t\tPX as integer,\n\t\tORDSTAT as string,\n\t\tSource as string,\n\t\tLEAVESQTY as integer,\n\t\tEXPIRETM as timestamp 'dd-MM-yyyy',\n\t\tORIGORDMODTM as timestamp 'dd-MM-yyyy',\n\t\tCLORDID as string,\n\t\tORDID as string,\n\t\tORDID2 as string,\n\t\tLISTID as string,\n\t\tREFORDID as string,\n\t\tREFORDIDRSN as integer,\n\t\tBKNGTYP as integer,\n\t\tLOTTYP as string,\n\t\tSTOPPX as integer,\n\t\tCPCTY as string,\n\t\tEXECINST as string,\n\t\tTRANSBKDTM as timestamp 'dd-MM-yyyy',\n\t\tREFORDIDSRC as string,\n\t\tORDTYP as string,\n\t\tLoadId as integer,\n\t\tCUMQTY as integer,\n\t\tFIXML_TRDCAP_SIDE_ID as string,\n\t\tORDINPTDEV as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,batchSize: 100000,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tRSTCTIONS,\n\t\tTMINFORCE,\n\t\tORIGCUSTORDCPCTY = ORIGCUSTORDCPCTY_NUM,\n\t\tCLORDID2,\n\t\tPX = PX_NUM,\n\t\tORDSTAT,\n\t\tSource,\n\t\tLEAVESQTY = LEAVESQTY_NUM,\n\t\tEXPIRETM = EXPIRETM_TIMESTAMP,\n\t\tORIGORDMODTM = ORIGORDMODTM_TIMESTAMP,\n\t\tCLORDID,\n\t\tORDID,\n\t\tORDID2,\n\t\tLISTID,\n\t\tREFORDID,\n\t\tREFORDIDRSN = REFORDIDRSN_NUM,\n\t\tBKNGTYP = BKNGTYP_NUM,\n\t\tLOTTYP,\n\t\tSTOPPX = STOPPX_NUM,\n\t\tCPCTY,\n\t\tEXECINST,\n\t\tTRANSBKDTM = TRANSBKDTM_TIMESTAMP,\n\t\tREFORDIDSRC,\n\t\tORDTYP,\n\t\tLoadId = DRVD_LOADID,\n\t\tCUMQTY = CUMQTY_NUM,\n\t\tFIXML_TRDCAP_SIDE_ID,\n\t\tORDINPTDEV),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "name" : "load_table",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "OLEDBPriceHistory"
+      } ],
+      "transformations" : [ {
+        "name" : "DerivedColumn"
+      } ],
+      "script" : "parameters{\n\tOLEDBPriceHistory_outputfilename as string ()\n}\n\nsource(output(\n\t\tproductId as decimal(18,0),\n\t\tEffdate as string,\n\t\tbid as double,\n\t\task as double\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource derive(Effdate = (toTimestamp(toString((iif(isNull(Effdate) || length(Effdate) < 2, ' 1900-01-01', (substring(toString(Effdate), toInteger(1), toInteger(4)) + '-' + substring(toString(Effdate), toInteger(5), toInteger(2)) + '-' + substring(toString(Effdate), toInteger(7), toInteger(2))))), 'MM/dd/yyyy'), 'MM/dd/yyyy'))) ~> DerivedColumn\nDerivedColumn sink(input(\n\t\teffDate as timestamp 'dd-MM-yyyy',\n\t\tproductId as integer,\n\t\task as double,\n\t\tbid as double\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,batchSize: 100000,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\teffDate = Effdate,\n\t\tproductId,\n\t\task,\n\t\tbid),\n\tpartitionFileNames:[($OLEDBPriceHistory_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBPriceHistory"
+    }
+  }
+}

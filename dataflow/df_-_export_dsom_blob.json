@@ -1,0 +1,35 @@
+{
+  "name" : "df_-_export_dsom_blob",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "SourceDSOMMessage",
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RCRowCountFileCACHESINK"
+      }, {
+        "dataset" : null,
+        "name" : "RCRowCountLoadedCACHESINK"
+      } ],
+      "transformations" : [ {
+        "name" : "FilePathColumn"
+      }, {
+        "name" : "RCRowCountFile0"
+      }, {
+        "name" : "RCRowCountLoaded0"
+      } ],
+      "script" : "parameters{\n\tFileFullPath as string ()\n}\n\nsource(output(\n\t\txml as string,\n\t\tassetClass as string,\n\t\teffDate as timestamp\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> SourceDSOMMessage\nSourceDSOMMessage derive(FileFullPath = toString($FileFullPath)) ~> FilePathColumn\nSourceDSOMMessage aggregate(groupBy(),\n\trowcount = count(1)) ~> RCRowCountFile0\nFilePathColumn sink(input(\n\t\tFileFullPath as string,\n\t\txml as string,\n\t\tassetClass as string,\n\t\teffDate as timestamp 'ect.format.datetime.hypen.4year2month2day2hour24mmnute2secondsdot6nanoseconds'\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tmapColumn(\n\t\tFileFullPath,\n\t\txml,\n\t\tassetClass,\n\t\teffDate)) ~> OutputPlaceHolderExportBLOBLColumnasxmlFile\nFilePathColumn aggregate(groupBy(),\n\trowcount = count(1)) ~> RCRowCountLoaded0\nRCRowCountFile0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RCRowCountFileCACHESINK\nRCRowCountLoaded0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RCRowCountLoadedCACHESINK"
+    }
+  }
+}

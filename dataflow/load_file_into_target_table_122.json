@@ -1,0 +1,38 @@
+{
+  "name" : "load_file_into_target_table_122",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RCFileCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "OLEDBDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "SplitOutHeaderandFooter"
+      }, {
+        "name" : "RCFile0"
+      }, {
+        "name" : "DerivedColumn"
+      } ],
+      "script" : "parameters{\n\tFileFullPath as string ('G:\\\\dev\\\\NDM\\\\InBound\\\\MAST\\\\TriggersAndTriggersAndThresholds.csv'),\n\tvLoadId as integer (0),\n\tOLEDBDestination_outputfilename as string ()\n}\n\nsource(output(\n\t\tAuditLogID as string,\n\t\tTableName as string,\n\t\tActionType as string,\n\t\tPrimaryKey as string,\n\t\tUpdateUserFirstName as string,\n\t\tUpdateUserLastName as string,\n\t\tUpdateUserEmail as string,\n\t\tUpdateTime as string,\n\t\tColumnName as string,\n\t\tOldValue as string,\n\t\tNewValue as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource split( disjoint: true) ~> SplitOutHeaderandFooter@(Data)\nFlatFileSource aggregate(groupBy(),\n\trowcount = count(1)) ~> RCFile0\nRCFile0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RCFileCACHESINK\nSplitOutHeaderandFooter@Data derive(Source = $FileFullPath,\n\t\tDRVD_LoadId = $vLoadId) ~> DerivedColumn\nDerivedColumn sink(input(\n\t\tUpdateUserLastName as string,\n\t\tAuditLogID as integer,\n\t\tActionType as string,\n\t\tOldValue as string,\n\t\tPrimaryKey as string,\n\t\tUpdateUserFirstName as string,\n\t\tSource as string,\n\t\tUpdateUserEmail as string,\n\t\tTableName as string,\n\t\tColumnName as string,\n\t\tUpdateTime as timestamp 'dd-MM-yyyy',\n\t\tNewValue as string,\n\t\tLoadId as integer\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tUpdateUserLastName,\n\t\tAuditLogID,\n\t\tActionType,\n\t\tOldValue,\n\t\tPrimaryKey,\n\t\tUpdateUserFirstName,\n\t\tSource,\n\t\tUpdateUserEmail,\n\t\tTableName,\n\t\tColumnName,\n\t\tUpdateTime,\n\t\tNewValue,\n\t\tLoadId = DRVD_LoadId),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination"
+    }
+  }
+}

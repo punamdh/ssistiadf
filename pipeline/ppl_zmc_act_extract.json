@@ -1,0 +1,273 @@
+{
+  "name" : "ppl_zmc_act_extract",
+  "type" : "Microsoft.DataFactory/factories/pipelines",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "activities" : [ {
+      "name" : "Log_Package_Start",
+      "type" : "Wait",
+      "policy" : null,
+      "dependsOn" : [ ],
+      "state" : "Inactive",
+      "description" : null,
+      "onInactiveMarkAs" : "Succeeded",
+      "typeProperties" : {
+        "waitTimeInSeconds" : 10
+      }
+    }, {
+      "name" : "SQL_EffectiveDate",
+      "type" : "Wait",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "Log_Package_Start",
+        "dependencyConditions" : [ "Completed" ]
+      } ],
+      "state" : "Inactive",
+      "description" : null,
+      "onInactiveMarkAs" : "Succeeded",
+      "typeProperties" : {
+        "waitTimeInSeconds" : 10
+      }
+    }, {
+      "name" : "Set_EffectiveDate_as_Today_0",
+      "type" : "IfCondition",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "SQL_EffectiveDate",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "expression" : {
+          "value" : "@equals(variables('EffectiveDateIsNow'),true)",
+          "type" : "Expression"
+        },
+        "ifFalseActivities" : [ ],
+        "ifTrueActivities" : [ {
+          "name" : "SETVAR_Set_EffectiveDate_as_Today",
+          "type" : "SetVariable",
+          "policy" : {
+            "timeout" : "00:30:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 0,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "description" : "Expression Task",
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "variableName" : "EffectiveDate",
+            "value" : {
+              "value" : "@concat(string(formatDateTime(utcNow(), 'yyyy')), '/', notConvertedectfunctionstringreplicate('0', sub(2, length(string(formatDateTime(utcNow(), 'MM'))))), string(formatDateTime(utcNow(), 'MM')), '/', notConvertedectfunctionstringreplicate('0', sub(2, length(string(dayOfMonth(utcNow()))))), string(dayOfMonth(utcNow())))",
+              "type" : "Expression"
+            }
+          }
+        }, {
+          "name" : "EP_DB_Process",
+          "type" : "ExecutePipeline",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "SETVAR_Set_EffectiveDate_as_Today",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "userProperties" : null,
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "pipeline" : {
+              "referenceName" : "ppl_set_effectivedate_as_today_0",
+              "type" : "PipelineReference"
+            },
+            "waitOnCompletion" : true,
+            "parameters" : { }
+          }
+        }, {
+          "name" : "EP_EXPORTS",
+          "type" : "ExecutePipeline",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "EP_DB_Process",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "userProperties" : null,
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "pipeline" : {
+              "referenceName" : "ppl_set_effectivedate_as_today_0_2",
+              "type" : "PipelineReference"
+            },
+            "waitOnCompletion" : true,
+            "parameters" : { }
+          }
+        } ]
+      }
+    } ],
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "parameters" : { },
+    "variables" : {
+      "DTSXPath" : {
+        "type" : "String",
+        "defaultValue" : "G:\\DEV\\git\\SSIS\\Shared Services\\SSIS\\Daily\\Daily\\"
+      },
+      "ZMC_ACT_InitialDBProcess" : {
+        "type" : "String"
+      },
+      "WarningMessage" : {
+        "type" : "String"
+      },
+      "OLEDB_Hydra_Logging" : {
+        "type" : "String"
+      },
+      "EffectiveDateIsNow" : {
+        "type" : "Boolean",
+        "defaultValue" : true
+      },
+      "ZMC_ACT_FileExtractProcessName" : {
+        "type" : "String"
+      },
+      "ApplicationFeedDirectory" : {
+        "type" : "String",
+        "defaultValue" : "1ZIS\\ACTExtract\\"
+      },
+      "ErrorFlagZMC_ACT_FileExtract" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "LogFile" : {
+        "type" : "String",
+        "defaultValue" : "ZMC_ACT_Extract_20260520.log"
+      },
+      "SQL_EffectiveDate" : {
+        "type" : "String",
+        "defaultValue" : "SELECT convert(varchar(10),dateadd(dd,0,day_curr_d),126) as EffectiveDate, [day_bus_first_o_mo_i] as FirstBusDayOfMonth FROM [dbo].[days_bus_usa]"
+      },
+      "ErrorFlagZMC_ACT_InitialDBProcess" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "OLEDB_Hydra_compliance" : {
+        "type" : "String"
+      },
+      "EmailSubject" : {
+        "type" : "String"
+      },
+      "ZMC_ACT_InitialDBProcessProcessID" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "PackageExecStatus" : {
+        "type" : "String",
+        "defaultValue" : "1"
+      },
+      "vErrorMessage" : {
+        "type" : "String"
+      },
+      "LogsDirectory" : {
+        "type" : "String",
+        "defaultValue" : "G:\\DEV\\git\\SSIS\\Shared Services\\Logs\\"
+      },
+      "SQL_ZMC_ACT_InitialDBProcess" : {
+        "type" : "String",
+        "defaultValue" : "EXEC [ssis].[GetAppProcessPackage] 'ZMC_ACT_Extract','ZMC_ACT_InitialDBProcess'"
+      },
+      "OLEDB_Actimize_Compliance" : {
+        "type" : "String"
+      },
+      "SQL_ZMC_ACT_ConfigurationExtract" : {
+        "type" : "String",
+        "defaultValue" : "EXEC [ssis].[GetAppProcessPackage] 'ZMC_ACT_Extract','ZMC_ACT_ConfigurationExtract'"
+      },
+      "WorkingDirectory" : {
+        "type" : "String",
+        "defaultValue" : "G:\\DEV\\NDM\\OutBound\\"
+      },
+      "EmailMessage" : {
+        "type" : "String"
+      },
+      "ProjectDirectory" : {
+        "type" : "String",
+        "defaultValue" : "Daily\\Daily\\"
+      },
+      "ApplicationName" : {
+        "type" : "String",
+        "defaultValue" : "ZMC_ACT_Extract"
+      },
+      "ZMC_ACT_ConfigurationExtract" : {
+        "type" : "String"
+      },
+      "ErrorFlag" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "ZMC_ACT_FileExtractPackage" : {
+        "type" : "String"
+      },
+      "FirstBusDayOfMonth" : {
+        "type" : "String",
+        "defaultValue" : "N"
+      },
+      "EventDetails" : {
+        "type" : "String"
+      },
+      "SSISDirectory" : {
+        "type" : "String",
+        "defaultValue" : "G:\\DEV\\git\\SSIS\\Shared Services\\SSIS\\"
+      },
+      "ZMC_ACT_FileExtractPackageGUID" : {
+        "type" : "String"
+      },
+      "ZMC_ACT_InitialDBProcessPackage" : {
+        "type" : "String"
+      },
+      "ZMC_ACT_InitialDBProcessProcessName" : {
+        "type" : "String"
+      },
+      "SQL_ZMC_ACT_FileExtract" : {
+        "type" : "String",
+        "defaultValue" : "EXEC [ssis].[GetAppProcessPackage] 'ZMC_ACT_Extract','ZMC_ACT_FileExtract'"
+      },
+      "SMTP_Mail" : {
+        "type" : "String",
+        "defaultValue" : "SmtpServer=mail-relay.cps.wellsfargo.net;UseWindowsAuthentication=True;EnableSsl=False;"
+      },
+      "EmailRecipientForErrors" : {
+        "type" : "String",
+        "defaultValue" : "paul.j.dwyer@wellsfargo.com;chad.wortham@wellsfargo.com"
+      },
+      "Environment" : {
+        "type" : "String",
+        "defaultValue" : "LOCAL"
+      },
+      "ZMC_ACT_FileExtract" : {
+        "type" : "String"
+      },
+      "ZMC_ACT_InitialDBProcessPackageGUID" : {
+        "type" : "String"
+      },
+      "ErrorMessage" : {
+        "type" : "String"
+      },
+      "ZMC_ACT_FileExtractProcessID" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "EffectiveDate" : {
+        "type" : "String",
+        "defaultValue" : "'12:00:00 AM'"
+      },
+      "WarningFlag" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      }
+    }
+  }
+}

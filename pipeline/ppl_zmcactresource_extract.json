@@ -1,0 +1,425 @@
+{
+  "name" : "ppl_zmcactresource_extract",
+  "type" : "Microsoft.DataFactory/factories/pipelines",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "activities" : [ {
+      "name" : "LKP_Fetch_Param",
+      "type" : "Lookup",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "source" : {
+          "type" : "AzureSqlSource",
+          "sqlReaderStoredProcedureName" : null,
+          "sqlReaderQuery" : "SELECT (SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'ZMCACTResource_Source_ContainerName' AND PIPELINE_NAME = 'ppl_zmcactresource_extract' AND DATAFLOW_NAME = 'export_from_table_to_file_5') AS Export_from_Table_to_File_5_ZMCACTResourceSource_ContainerName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'ZMCACTResource_Source_FileName' AND PIPELINE_NAME = 'ppl_zmcactresource_extract' AND DATAFLOW_NAME = 'export_from_table_to_file_5') AS Export_from_Table_to_File_5_ZMCACTResourceSource_FileName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'ZMCACTResource_Source_FilePath' AND PIPELINE_NAME = 'ppl_zmcactresource_extract' AND DATAFLOW_NAME = 'export_from_table_to_file_5') AS Export_from_Table_to_File_5_ZMCACTResourceSource_FilePath,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'ZMCACTResource_Output_ContainerName' AND PIPELINE_NAME = 'ppl_zmcactresource_extract' AND DATAFLOW_NAME = 'export_from_table_to_file_5') AS Export_from_Table_to_File_5_ZMCACTResourceOutput_ContainerName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'ZMCACTResource_Output_FileName' AND PIPELINE_NAME = 'ppl_zmcactresource_extract' AND DATAFLOW_NAME = 'export_from_table_to_file_5') AS Export_from_Table_to_File_5_ZMCACTResourceOutput_FileName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'ZMCACTResource_Output_FilePath' AND PIPELINE_NAME = 'ppl_zmcactresource_extract' AND DATAFLOW_NAME = 'export_from_table_to_file_5') AS Export_from_Table_to_File_5_ZMCACTResourceOutput_FilePath,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Export_from_Table_to_File_50_sink_SchemaName' AND PIPELINE_NAME = 'ppl_zmcactresource_extract') AS Export_from_Table_to_File_50_sink_SchemaName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Export_from_Table_to_File_50_sink_TableName' AND PIPELINE_NAME = 'ppl_zmcactresource_extract') AS Export_from_Table_to_File_50_sink_TableName;",
+          "storedProcedureParameters" : null,
+          "queryTimeout" : "02:00:00",
+          "partitionOption" : "None"
+        },
+        "dataset" : {
+          "referenceName" : "DS_Metadata",
+          "type" : "DatasetReference",
+          "parameters" : {
+            "TableName" : {
+              "value" : "AZ_PARAMETERS",
+              "type" : "Expression"
+            },
+            "Schema" : {
+              "value" : "dbo",
+              "type" : "Expression"
+            }
+          }
+        },
+        "firstRowOnly" : true
+      }
+    }, {
+      "name" : "Delete_Previous_File",
+      "type" : "AzureFunctionActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "LKP_Fetch_Param",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : "Script Task",
+      "onInactiveMarkAs" : null,
+      "linkedServiceName" : {
+        "referenceName" : "AzureFunction1",
+        "type" : "LinkedServiceReference"
+      },
+      "typeProperties" : {
+        "functionName" : {
+          "value" : "Delete_Previous_File",
+          "type" : "Expression"
+        },
+        "method" : "POST",
+        "headers" : { }
+      }
+    }, {
+      "name" : "EP_REPL_Export_from_Table_to_File_5",
+      "type" : "ExecutePipeline",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "Delete_Previous_File",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "userProperties" : null,
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "pipeline" : {
+          "referenceName" : "Generic_db_replication_ppl",
+          "type" : "PipelineReference"
+        },
+        "waitOnCompletion" : true,
+        "parameters" : {
+          "SysDatetime" : {
+            "value" : "@formatDateTime(pipeline().TriggerTime,'yyyyMMddHHmmss')",
+            "type" : "Expression"
+          },
+          "Dataflow_Name" : "Export_from_Table_to_File_5",
+          "FilePath_Date" : {
+            "value" : "@pipeline().TriggerTime",
+            "type" : "Expression"
+          },
+          "Pipeline_Name" : {
+            "value" : "@pipeline().Pipeline",
+            "type" : "Expression"
+          }
+        }
+      }
+    }, {
+      "name" : "DF_Export_from_Table_to_File_5",
+      "type" : "ExecuteDataFlow",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "EP_REPL_Export_from_Table_to_File_5",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "dataflow" : {
+          "referenceName" : "export_from_table_to_file_5",
+          "type" : "DataFlowReference",
+          "parameters" : { },
+          "datasetParameters" : {
+            "ZMCACTResourceSource" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Export_from_Table_to_File_5_ZMCACTResourceSource_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_from_Table_to_File_5_ZMCACTResourceSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_from_Table_to_File_5_ZMCACTResourceSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              }
+            },
+            "ZMCACTResourceOutput" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Export_from_Table_to_File_5_ZMCACTResourceOutput_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_from_Table_to_File_5_ZMCACTResourceOutput_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_from_Table_to_File_5_ZMCACTResourceOutput_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : "|"
+            }
+          }
+        },
+        "compute" : null,
+        "staging" : {
+          "linkedService" : {
+            "referenceName" : "AzureBlobStorage1",
+            "type" : "LinkedServiceReference"
+          },
+          "folderPath" : {
+            "value" : "@pipeline().parameters.Export_from_Table_to_File_5_StagingFolderPath",
+            "type" : "Expression"
+          }
+        }
+      }
+    }, {
+      "name" : "CPD_Export_from_Table_to_File_50",
+      "type" : "Copy",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "DF_Export_from_Table_to_File_5",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "source" : {
+          "type" : "DelimitedTextSource"
+        },
+        "sink" : {
+          "type" : "AzureSqlSink"
+        }
+      },
+      "inputs" : [ {
+        "referenceName" : "Generic_File_SRC",
+        "type" : "DatasetReference",
+        "parameters" : {
+          "Container" : {
+            "value" : "@activity('LKP_Fetch_Param').output.firstRow.Export_from_Table_to_File_5_ZMCACTResourceOutput_ContainerName",
+            "type" : "Expression"
+          },
+          "FileName" : {
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_from_Table_to_File_5_ZMCACTResourceOutput_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "type" : "Expression"
+          },
+          "Directory" : {
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_from_Table_to_File_5_ZMCACTResourceOutput_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+            "type" : "Expression"
+          },
+          "ColumnDelimiter" : ","
+        }
+      } ],
+      "outputs" : [ {
+        "referenceName" : "Generic_OLEDB_DS_TGT",
+        "type" : "DatasetReference",
+        "parameters" : {
+          "TableName" : {
+            "value" : "@activity('LKP_Fetch_Param').output.firstRow.Export_from_Table_to_File_50_sink_TableName",
+            "type" : "Expression"
+          },
+          "Schema" : {
+            "value" : "@activity('LKP_Fetch_Param').output.firstRow.Export_from_Table_to_File_50_sink_SchemaName",
+            "type" : "Expression"
+          }
+        }
+      } ]
+    }, {
+      "name" : "SETVAR_RowCountLoaded",
+      "type" : "SetVariable",
+      "policy" : {
+        "timeout" : "00:30:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 0,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "CPD_Export_from_Table_to_File_50",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "variableName" : "RowCountLoaded",
+        "value" : "@int(coalesce(activity('DF_Export_from_Table_to_File_5').output.runStatus.metrics?.RCExportedCACHESINK?.rowsWritten, 0))"
+      }
+    }, {
+      "name" : "SETVAR_RowCountFile",
+      "type" : "SetVariable",
+      "policy" : {
+        "timeout" : "00:30:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 0,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "CPD_Export_from_Table_to_File_50",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "variableName" : "RowCountFile",
+        "value" : "@int(coalesce(activity('DF_Export_from_Table_to_File_5').output.runStatus.metrics?.RCSourceCACHESINK?.rowsWritten, 0))"
+      }
+    }, {
+      "name" : "Compute_Hash",
+      "type" : "AzureFunctionActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "SETVAR_RowCountLoaded",
+        "dependencyConditions" : [ "Succeeded" ]
+      }, {
+        "activity" : "SETVAR_RowCountFile",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : "Script Task",
+      "onInactiveMarkAs" : null,
+      "linkedServiceName" : {
+        "referenceName" : "AzureFunction1",
+        "type" : "LinkedServiceReference"
+      },
+      "typeProperties" : {
+        "functionName" : {
+          "value" : "Compute_Hash",
+          "type" : "Expression"
+        },
+        "method" : "POST",
+        "headers" : { }
+      }
+    }, {
+      "name" : "Update_Hash_Configuration",
+      "type" : "Wait",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "Compute_Hash",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : "Inactive",
+      "description" : null,
+      "onInactiveMarkAs" : "Succeeded",
+      "typeProperties" : {
+        "waitTimeInSeconds" : 10
+      }
+    }, {
+      "name" : "Set_Parent_Variables_0",
+      "type" : "IfCondition",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "Update_Hash_Configuration",
+        "dependencyConditions" : [ "Completed" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "expression" : {
+          "value" : "@greater(length(variables('ParentExecutionInstanceGUID')),0)",
+          "type" : "Expression"
+        },
+        "ifFalseActivities" : [ ],
+        "ifTrueActivities" : [ {
+          "name" : "Set_Parent_Variables",
+          "type" : "AzureFunctionActivity",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "description" : "Script Task to return values back to Parent package. ",
+          "onInactiveMarkAs" : null,
+          "linkedServiceName" : {
+            "referenceName" : "AzureFunction1",
+            "type" : "LinkedServiceReference"
+          },
+          "typeProperties" : {
+            "functionName" : {
+              "value" : "Set_Parent_Variables",
+              "type" : "Expression"
+            },
+            "method" : "POST",
+            "headers" : { }
+          }
+        } ]
+      }
+    } ],
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "parameters" : {
+      "Export_from_Table_to_File_5_StagingFolderPath" : {
+        "type" : "String",
+        "defaultValue" : ""
+      }
+    },
+    "variables" : {
+      "RowCountFile" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "HashConfigurationUpdateQuery" : {
+        "type" : "String",
+        "defaultValue" : "Update ZMCACTConfiguration Set t252Hash='No Hash' Where owningApp='1ZMC'"
+      },
+      "OLEDB_Actimize_Compliance" : {
+        "type" : "String"
+      },
+      "ParentExecutionInstanceGUID" : {
+        "type" : "String"
+      },
+      "RowCountSkipped" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "Table_ErrorRows" : {
+        "type" : "String",
+        "defaultValue" : "[ssis].[PackageErrorRows]"
+      },
+      "ColumnHash" : {
+        "type" : "String",
+        "defaultValue" : "t252Hash"
+      },
+      "FileLineDelimiter" : {
+        "type" : "String"
+      },
+      "OLEDB_Hydra_Logging" : {
+        "type" : "String"
+      },
+      "RowCountLoaded" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "Table_Data" : {
+        "type" : "String",
+        "defaultValue" : "[dbo].[ZMCACTResource]"
+      },
+      "FileHash" : {
+        "type" : "String",
+        "defaultValue" : "No Hash"
+      },
+      "OLEDB_Hydra_compliance" : {
+        "type" : "String"
+      },
+      "RowCountErrorRows" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "FileFullPath" : {
+        "type" : "String",
+        "defaultValue" : "G:\\dev\\NDM\\InBound\\Drop\\obas\\ML\\ML_TR.TXT"
+      },
+      "EffectiveDate" : {
+        "type" : "String",
+        "defaultValue" : "'4/20/2018'"
+      }
+    }
+  }
+}

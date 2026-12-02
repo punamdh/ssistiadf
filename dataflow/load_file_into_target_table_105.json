@@ -1,0 +1,38 @@
+{
+  "name" : "load_file_into_target_table_105",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RCFileCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "OLEDBDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "SplitOutHeaderandFooter"
+      }, {
+        "name" : "RCFile0"
+      }, {
+        "name" : "DerivedColumn"
+      } ],
+      "script" : "parameters{\n\tFileFullPath as string ('G:\\\\dev\\\\NDM\\\\InBound\\\\POQ\\\\poq_SalesPersonGroupName_20221216.DAT'),\n\tvLoadId as integer (0),\n\tOLEDBDestination_outputfilename as string ()\n}\n\nsource(output(\n\t\teffDate as string,\n\t\tendDate as string,\n\t\tfirm as string,\n\t\tgroupName as string,\n\t\tspEmpKeyId as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource split(trim(effDate) == 'effDate' || (left(effDate, 7) == 'TRAILER'), disjoint: true) ~> SplitOutHeaderandFooter@(Header,Data)\nFlatFileSource aggregate(groupBy(),\n\trowcount = count(1)) ~> RCFile0\nRCFile0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RCFileCACHESINK\nSplitOutHeaderandFooter@Data derive(DRVD_Source = $FileFullPath,\n\t\tDRVD_LoadId = $vLoadId,\n\t\tDRVD_effDate = toTimestamp(toString((iif(isNull(effDate) || length(effDate) < 2, ' 1900-01-01', effDate)), 'MM/dd/yyyy'), 'MM/dd/yyyy'),\n\t\tDRVD_endDate = iif(length(endDate) < 2, toString(null()), endDate),\n\t\tDRVD_groupName = toString(trim(substring(toString(groupName), toInteger(1), toInteger(5)))),\n\t\tDRVD_spEmpKeyId = toDouble(spEmpKeyId),\n\t\tDRVD_percentage = toDouble(0),\n\t\tDRVD_firm = toString(trim(substring(toString(firm), toInteger(1), toInteger(2))))) ~> DerivedColumn\nDerivedColumn sink(input(\n\t\tfirm as string,\n\t\teffDate as timestamp 'dd-MM-yyyy',\n\t\tgroupName as string,\n\t\tendDate as timestamp 'dd-MM-yyyy',\n\t\tpercentage as double,\n\t\tspEmpKeyId as integer,\n\t\tLoadId as integer,\n\t\tSource as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tfirm = DRVD_firm,\n\t\teffDate = DRVD_effDate,\n\t\tgroupName = DRVD_groupName,\n\t\tendDate = DRVD_endDate,\n\t\tpercentage = DRVD_percentage,\n\t\tspEmpKeyId = DRVD_spEmpKeyId,\n\t\tLoadId = DRVD_LoadId,\n\t\tSource = DRVD_Source),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination"
+    }
+  }
+}

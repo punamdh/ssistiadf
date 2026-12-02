@@ -1,0 +1,40 @@
+{
+  "name" : "load_data",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RCFileCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "OLEDBDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "PlaceHolderrowDetails"
+      }, {
+        "name" : "HDRSplit"
+      }, {
+        "name" : "RCFile0"
+      }, {
+        "name" : "EffDate"
+      } ],
+      "script" : "parameters{\n\tEffectiveDate as timestamp (toTimestamp('8/23/2018')),\n\tEntryDate as timestamp (toTimestamp('5/19/2026 8:44:12 PM')),\n\tFileFullPath as string ('G:\\\\dev\\\\NDM\\\\InBound\\\\HR\\\\Position\\\\'),\n\tParentExecutionInstanceGUID as string ('{CDD3CD64-7866-438D-BB8E-73ECBEEC0A15}'),\n\tTable_Data as string ('[dbo].[IDC_ICE]'),\n\tOLEDBDestination_outputfilename as string (),\n\tpackageID as string (),\n\texecutionInstanceGUID as string ()\n}\n\nsource(output(\n\t\t{a instrument_id} as string,\n\t\t{a market_id} as string,\n\t\t{a market_name} as string,\n\t\t{a cusip} as string,\n\t\t{a isin} as string,\n\t\t{a sedol} as string,\n\t\t{a legal_entity_identifier} as string,\n\t\t{a asset_category} as string,\n\t\t{a issue_description} as string,\n\t\t{a coupon_rate} as string,\n\t\t{a maturity_date} as string,\n\t\t{a price_date} as string,\n\t\t{a evaluation_time_stamp} as string,\n\t\t{a bid_evaluation_clean} as string,\n\t\t{a bid_evaluation_dirty} as string,\n\t\t{a bid_yield} as string,\n\t\t{a bid_yield_dirty} as string,\n\t\t{a mean_evaluation_clean} as string,\n\t\t{a mean_evaluation_dirty} as string,\n\t\t{a mean_yield} as string,\n\t\t{a mean_yield_dirty} as string,\n\t\t{a ask_evaluation_clean} as string,\n\t\t{a ask_evaluation_dirty} as string,\n\t\t{a ask_yield} as string,\n\t\t{a ask_yield_dirty} as string,\n\t\t{a benchmark_tag} as string,\n\t\t{a price_derivation} as string,\n\t\t{a price_to_date} as string,\n\t\t{a price_currency} as string,\n\t\t{a accrued_interest_flag} as string,\n\t\t{a price_source} as string,\n\t\t{a inflation_flag} as string,\n\t\t{a businessdate} as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource derive({a instrument_id} = {a instrument_id}) ~> PlaceHolderrowDetails\nPlaceHolderrowDetails split(FileHasMetadataRows == true(), disjoint: true) ~> HDRSplit@(HDRFTR,DATA)\nPlaceHolderrowDetails aggregate(groupBy(),\n\trowcount = count(1)) ~> RCFile0\nRCFile0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RCFileCACHESINK\nHDRSplit@DATA derive(effDate = $EffectiveDate,\n\t\tentryDate = $EntryDate,\n\t\tsourceFile = toString(reverse(left(reverse($FileFullPath), locate('\\\\', reverse($FileFullPath), 1) - 1))),\n\t\tsourceTable = toString($Table_Data),\n\t\tpackageGuid = (BINARY) $packageID,\n\t\tpackageExecutionGuid = (BINARY) (iif(length($ParentExecutionInstanceGUID) > 0, $ParentExecutionInstanceGUID, $executionInstanceGUID))) ~> EffDate\nEffDate sink(input(\n\t\task_yield as integer,\n\t\tcusip as string,\n\t\tmean_evaluation_clean as integer,\n\t\tmean_yield_dirty as integer,\n\t\tprice_derivation as integer,\n\t\tmaturity_date as timestamp 'dd-MM-yyyy',\n\t\tbusiness_date as string,\n\t\tinflation_flag as string,\n\t\tcoupon_rate as integer,\n\t\tbid_evaluation_clean as integer,\n\t\tevaluatation_time_stamp as timestamp 'dd-MM-yyyy',\n\t\tbid_yield_dirty as integer,\n\t\tmean_evaluation_dirty as integer,\n\t\taccrued_interest_flag as string,\n\t\tlegal_entity_identifier as string,\n\t\tprice_currency as string,\n\t\tissue_description as string,\n\t\tprice_to_date as timestamp 'dd-MM-yyyy',\n\t\tprice_date as timestamp 'dd-MM-yyyy',\n\t\tmean_yield as integer,\n\t\tmarket_id as integer,\n\t\tsedol as string,\n\t\tprice_source as string,\n\t\tinstrument_id as integer,\n\t\task_evaluation_clean as integer,\n\t\tmarket_name as string,\n\t\tasset_category as string,\n\t\task_yield_dirty as integer,\n\t\tbenchmark_tag as string,\n\t\tbid_yield as integer,\n\t\tbid_evaluation_dirty as integer,\n\t\task_evaluation_dirty as integer,\n\t\tisin as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,batchSize: 10000,errorHandlingOption: 'allErrors', outputRejectedData: true,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\task_yield = {a ask_yield},\n\t\tcusip = {a cusip},\n\t\tmean_evaluation_clean = {a mean_evaluation_clean},\n\t\tmean_yield_dirty = {a mean_yield_dirty},\n\t\tprice_derivation = {a price_derivation},\n\t\tmaturity_date = {a maturity_date},\n\t\tbusiness_date = {a businessdate},\n\t\tinflation_flag = {a inflation_flag},\n\t\tcoupon_rate = {a coupon_rate},\n\t\tbid_evaluation_clean = {a bid_evaluation_clean},\n\t\tevaluatation_time_stamp = {a evaluation_time_stamp},\n\t\tbid_yield_dirty = {a bid_yield_dirty},\n\t\tmean_evaluation_dirty = {a mean_evaluation_dirty},\n\t\taccrued_interest_flag = {a accrued_interest_flag},\n\t\tlegal_entity_identifier = {a legal_entity_identifier},\n\t\tprice_currency = {a price_currency},\n\t\tissue_description = {a issue_description},\n\t\tprice_to_date = {a price_to_date},\n\t\tprice_date = {a price_date},\n\t\tmean_yield = {a mean_yield},\n\t\tmarket_id = {a market_id},\n\t\tsedol = {a sedol},\n\t\tprice_source = {a price_source},\n\t\tinstrument_id = {a instrument_id},\n\t\task_evaluation_clean = {a ask_evaluation_clean},\n\t\tmarket_name = {a market_name},\n\t\tasset_category = {a asset_category},\n\t\task_yield_dirty = {a ask_yield_dirty},\n\t\tbenchmark_tag = {a benchmark_tag},\n\t\tbid_yield = {a bid_yield},\n\t\tbid_evaluation_dirty = {a bid_evaluation_dirty},\n\t\task_evaluation_dirty = {a ask_evaluation_dirty},\n\t\tisin = {a isin}),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination"
+    }
+  }
+}

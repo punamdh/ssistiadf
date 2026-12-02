@@ -1,0 +1,261 @@
+{
+  "name" : "ppl_load_2",
+  "type" : "Microsoft.DataFactory/factories/pipelines",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "activities" : [ {
+      "name" : "PostLoad",
+      "type" : "IfCondition",
+      "policy" : null,
+      "dependsOn" : [ ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "expression" : {
+          "value" : "@and(not(variables('ErrorFlag')), not(variables('ErrorFlagAssetClassLoad')))",
+          "type" : "Expression"
+        },
+        "ifFalseActivities" : [ ],
+        "ifTrueActivities" : [ {
+          "name" : "CheckForEvents",
+          "type" : "AzureFunctionActivity",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "description" : "Script Task",
+          "onInactiveMarkAs" : null,
+          "linkedServiceName" : {
+            "referenceName" : "AzureFunction1",
+            "type" : "LinkedServiceReference"
+          },
+          "typeProperties" : {
+            "functionName" : {
+              "value" : "CheckForEvents",
+              "type" : "Expression"
+            },
+            "method" : "POST",
+            "headers" : { }
+          }
+        }, {
+          "name" : "Log_Package_Stop",
+          "type" : "Wait",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "CheckForEvents",
+            "dependencyConditions" : [ "Completed" ]
+          } ],
+          "state" : "Inactive",
+          "description" : null,
+          "onInactiveMarkAs" : "Succeeded",
+          "typeProperties" : {
+            "waitTimeInSeconds" : 10
+          }
+        }, {
+          "name" : "EP_Email_Errors_and_Warnings_0",
+          "type" : "ExecutePipeline",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "CheckForEvents",
+            "dependencyConditions" : [ "Completed" ]
+          } ],
+          "userProperties" : null,
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "pipeline" : {
+              "referenceName" : "ppl_postload",
+              "type" : "PipelineReference"
+            },
+            "waitOnCompletion" : true,
+            "parameters" : { }
+          }
+        }, {
+          "name" : "EP_Log_OnError_EventDetails_0",
+          "type" : "ExecutePipeline",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "CheckForEvents",
+            "dependencyConditions" : [ "Completed" ]
+          } ],
+          "userProperties" : null,
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "pipeline" : {
+              "referenceName" : "ppl_postload_2",
+              "type" : "PipelineReference"
+            },
+            "waitOnCompletion" : true,
+            "parameters" : { }
+          }
+        } ]
+      }
+    } ],
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "parameters" : { },
+    "variables" : {
+      "DTSXPath" : {
+        "type" : "String",
+        "defaultValue" : "G:\\dev\\git\\CA03324_1ZIS\\src\\Shared Services\\SSIS\\Daily\\Daily\\"
+      },
+      "WarningMessage" : {
+        "type" : "String"
+      },
+      "ErrorFlagAssetClassLoad" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "OLEDB_Hydra_SurveillanceStage" : {
+        "type" : "String"
+      },
+      "OLEDB_Hydra_Logging" : {
+        "type" : "String"
+      },
+      "EffectiveDateIsNow" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "ApplicationFeedDirectory" : {
+        "type" : "String",
+        "defaultValue" : "1ZIS\\PTMMM\\"
+      },
+      "LogFile" : {
+        "type" : "String",
+        "defaultValue" : "DSOM_Load_20260519.log"
+      },
+      "AssetClassLoadPackage" : {
+        "type" : "String"
+      },
+      "SQL_PreLoadGroup" : {
+        "type" : "String",
+        "defaultValue" : "EXEC [ssis].[GetAppProcessPackage] 'DSOM_DataLoad','PreLoad';"
+      },
+      "FailPackageOnFailure" : {
+        "type" : "Boolean",
+        "defaultValue" : true
+      },
+      "SQL_EffectiveDate" : {
+        "type" : "String",
+        "defaultValue" : "SELECT convert(varchar(10),dateadd(dd,0,day_curr_d),126) as EffectiveDate, [day_bus_first_o_mo_i] as FirstBusDayOfMonth FROM [dbo].[days_bus_usa]"
+      },
+      "AssetClassLoadProcessName" : {
+        "type" : "String"
+      },
+      "OLEDB_Hydra_compliance" : {
+        "type" : "String"
+      },
+      "EmailSubject" : {
+        "type" : "String"
+      },
+      "PackageExecStatus" : {
+        "type" : "String",
+        "defaultValue" : "1"
+      },
+      "AssetClassLoad" : {
+        "type" : "String"
+      },
+      "vErrorMessage" : {
+        "type" : "String"
+      },
+      "LogsDirectory" : {
+        "type" : "String",
+        "defaultValue" : "G:\\dev\\git\\CA03324_1ZIS\\src\\Shared Services\\Logs\\1ZIS\\"
+      },
+      "WorkingDirectory" : {
+        "type" : "String",
+        "defaultValue" : "G:\\dev\\NDM\\OutBound\\"
+      },
+      "EmailMessage" : {
+        "type" : "String"
+      },
+      "ProjectDirectory" : {
+        "type" : "String",
+        "defaultValue" : "Daily\\Daily\\"
+      },
+      "ApplicationName" : {
+        "type" : "String",
+        "defaultValue" : "DSOM_DataLoad"
+      },
+      "ErrorFlag" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "AppProcessGroup" : {
+        "type" : "String",
+        "defaultValue" : "AssetClassLoad"
+      },
+      "AssetClassLoadProcessID" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "FirstBusDayOfMonth" : {
+        "type" : "String",
+        "defaultValue" : "N"
+      },
+      "EventDetails" : {
+        "type" : "String"
+      },
+      "SSISDirectory" : {
+        "type" : "String",
+        "defaultValue" : "G:\\dev\\git\\CA03324_1ZIS\\src\\Shared Services\\SSIS\\"
+      },
+      "AssetClassLoadPackageGUID" : {
+        "type" : "String"
+      },
+      "ErrorFlagProcedures" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "SMTP_Mail" : {
+        "type" : "String",
+        "defaultValue" : "SmtpServer=mail-relay.cps.wellsfargo.net;UseWindowsAuthentication=True;EnableSsl=False;"
+      },
+      "CommonToolsPath" : {
+        "type" : "String",
+        "defaultValue" : "G:\\dev\\git\\CA03324_1ZIS\\src\\Shared Services\\SSIS\\Common\\Common\\"
+      },
+      "EmailRecipientForErrors" : {
+        "type" : "String",
+        "defaultValue" : "mauricio.toloza@wellsfargo.com;mauricio.toloza@wellsfargo.com"
+      },
+      "Environment" : {
+        "type" : "String",
+        "defaultValue" : "LOCAL"
+      },
+      "ErrorFlagPreLoad" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "SourceDirectory" : {
+        "type" : "String",
+        "defaultValue" : "G:\\dev\\NDM\\InBound\\"
+      },
+      "ErrorMessage" : {
+        "type" : "String"
+      },
+      "SQL_AssetClassLoadGroup" : {
+        "type" : "String",
+        "defaultValue" : "EXEC [ssis].[GetAppProcessPackage] 'DSOM_DataLoad','AssetClassLoad'"
+      },
+      "EffectiveDate" : {
+        "type" : "String",
+        "defaultValue" : "'12:00:00 AM'"
+      },
+      "WarningFlag" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      }
+    }
+  }
+}

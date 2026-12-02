@@ -1,0 +1,44 @@
+{
+  "name" : "load_file_into_target_table_27",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "PositionBetaSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RCFileCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "OLEDBPositionBetaBatch"
+      } ],
+      "transformations" : [ {
+        "name" : "PlaceHolderrowDetails"
+      }, {
+        "name" : "HDRFTRSplit"
+      }, {
+        "name" : "RCFile0"
+      }, {
+        "name" : "UnionAllSkipped"
+      }, {
+        "name" : "DCErrorHandling"
+      }, {
+        "name" : "DataConversion"
+      } ],
+      "script" : "parameters{\n\tCFG_TargetTable as string ('[dbo].[PositionBeta]'),\n\tEffectiveDate as timestamp (toTimestamp('8/23/2018')),\n\tEntryDate as timestamp (toTimestamp('5/19/2026 2:27:53 PM')),\n\tFileFullPath as string ('G:\\\\DEV\\\\NDM\\\\InBound\\\\1ZIS\\\\RetailDB\\\\'),\n\tParentExecutionInstanceGUID as string ('{2DDA7D34-8A1E-4521-AE7D-21E1EAA7271D}'),\n\tOLEDBPositionBetaBatch_outputfilename as string (),\n\tpackageID as string (),\n\texecutionInstanceGUID as string ()\n}\n\nsource(output(\n\t\tproductid as string,\n\t\tpositionGroupId as string,\n\t\tcurrencyCode as string,\n\t\tflatPosInd as string,\n\t\tlongShortInd as string,\n\t\tcusip as string,\n\t\texternalProductId as string,\n\t\tproductType as string,\n\t\tpositionAmt as double,\n\t\tprincipleAmt as double,\n\t\tsettledAmt as double,\n\t\tsystemCode as string,\n\t\ttradedPrice as double,\n\t\ttradedCostAmt as double,\n\t\ttradedPositionAmt as double,\n\t\ttrader as string,\n\t\tpositionEffDate as string,\n\t\tpositionEndDate as string,\n\t\tpositionStatus as string,\n\t\taddDate as string,\n\t\taddOprId as string,\n\t\tupdtDate as string,\n\t\tupdtOprId as string,\n\t\ttransPgmId as string,\n\t\tmarketPrice as double,\n\t\tmarketValue as double,\n\t\tmarketEffDate as string,\n\t\tposURGainLoss as double,\n\t\tsettledCostAmt as double,\n\t\tyestMarketPrice as double,\n\t\tyestURGainLoss as double,\n\t\tyestRealizedGainLoss as double,\n\t\tyestTradedPositionAmt as double,\n\t\tsettledMarketAmt as double,\n\t\ttradedMarketAmt as double,\n\t\theldSinceDate as string,\n\t\tsubsidiaryId as integer,\n\t\tmtdRealizedGainLoss as double,\n\t\tequityInd as string,\n\t\tacctno_char as string,\n\t\tposMaturityDate as string,\n\t\tposSymbol as string,\n\t\tbusinessdate as string,\n\t\tpositionAvgDays as integer\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> PositionBetaSource\nPositionBetaSource derive(productid = productid) ~> PlaceHolderrowDetails\nPlaceHolderrowDetails split(FileHasMetadataRows == true() && (left(toString(productid), locate(':', FileHeaderFormat, 1) - 1) == left(FileHeaderFormat, locate(':', FileHeaderFormat, 1) - 1)),FileHasMetadataRows == true() && (toLong(productid) > 0 && length(trim(businessdate)) == 0), disjoint: true) ~> HDRFTRSplit@(HDR,FTR,DATA)\nPlaceHolderrowDetails aggregate(groupBy(),\n\trowcount = count(1)) ~> RCFile0\nRCFile0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RCFileCACHESINK\nHDRFTRSplit@HDR,HDRFTRSplit@FTR union(byName: true) ~> UnionAllSkipped\nHDRFTRSplit@DATA derive(sourceFile = toString(reverse(left(reverse($FileFullPath), locate('\\\\', reverse($FileFullPath), 1) - 1))),\n\t\tsourceTable = toString($CFG_TargetTable),\n\t\tpackageGuid = (BINARY) $packageID,\n\t\tpackageExecutionGuid = (BINARY) (iif(length($ParentExecutionInstanceGUID) > 0, $ParentExecutionInstanceGUID, $executionInstanceGUID)),\n\t\tentryDate = $EntryDate,\n\t\teffDate = $EffectiveDate) ~> DCErrorHandling\nDCErrorHandling derive(updtDate = toTimestamp(toString(updtDate, 'MM/dd/yyyy'), 'MM/dd/yyyy'),\n\t\tpositionEndDate = toTimestamp(toString(positionEndDate, 'MM/dd/yyyy'), 'MM/dd/yyyy'),\n\t\tmarketEffDate = toTimestamp(toString(marketEffDate, 'MM/dd/yyyy'), 'MM/dd/yyyy'),\n\t\tpositionEffDate = toTimestamp(toString(positionEffDate, 'MM/dd/yyyy'), 'MM/dd/yyyy'),\n\t\taddDate = toTimestamp(toString(addDate, 'MM/dd/yyyy'), 'MM/dd/yyyy'),\n\t\tposMaturityDate = toTimestamp(toString(posMaturityDate, 'MM/dd/yyyy'), 'MM/dd/yyyy'),\n\t\theldSinceDate = toTimestamp(toString(heldSinceDate, 'MM/dd/yyyy'), 'MM/dd/yyyy')) ~> DataConversion\nDataConversion sink(input(\n\t\tcusip as string,\n\t\tmarketPrice as double,\n\t\theldSinceDate as timestamp 'dd-MM-yyyy',\n\t\tposMaturityDate as timestamp 'dd-MM-yyyy',\n\t\tpositionAvgDays as integer,\n\t\tpositionAmt as double,\n\t\tmarketEffDate as timestamp 'dd-MM-yyyy',\n\t\tpositionGroupId as string,\n\t\tflatPosInd as string,\n\t\tsubsidiaryId as integer,\n\t\tsettledCostAmt as double,\n\t\ttransPgmId as string,\n\t\tyestTradedPositionAmt as double,\n\t\tproductType as string,\n\t\tposURGainLoss as double,\n\t\ttradedMarketAmt as double,\n\t\tpositionEffDate as timestamp 'dd-MM-yyyy',\n\t\tproductId as integer,\n\t\ttradedPrice as double,\n\t\ttradedCostAmt as double,\n\t\ttrader as string,\n\t\tsettledMarketAmt as double,\n\t\tmarketValue as double,\n\t\tyestMarketPrice as double,\n\t\tyestRealizedGainLoss as double,\n\t\taddDate as timestamp 'dd-MM-yyyy',\n\t\tsettledAmt as double,\n\t\tacctno_char as string,\n\t\tposSymbol as string,\n\t\tupdtDate as timestamp 'dd-MM-yyyy',\n\t\tmtdRealizedGainLoss as double,\n\t\tpositionEndDate as timestamp 'dd-MM-yyyy',\n\t\tprincipleAmt as double,\n\t\tsystemCode as string,\n\t\tpositionStatus as string,\n\t\taddOprId as string,\n\t\tupdtOprId as string,\n\t\texternalProductId as string,\n\t\tcurrencyCode as string,\n\t\tlongShortInd as string,\n\t\tyestURGainLoss as double,\n\t\ttradedPositionAmt as double,\n\t\tequityInd as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,batchSize: 100000,errorHandlingOption: 'allErrors', outputRejectedData: true,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tcusip,\n\t\tmarketPrice,\n\t\theldSinceDate,\n\t\tposMaturityDate,\n\t\tpositionAvgDays,\n\t\tpositionAmt,\n\t\tmarketEffDate,\n\t\tpositionGroupId,\n\t\tflatPosInd,\n\t\tsubsidiaryId,\n\t\tsettledCostAmt,\n\t\ttransPgmId,\n\t\tyestTradedPositionAmt,\n\t\tproductType,\n\t\tposURGainLoss,\n\t\ttradedMarketAmt,\n\t\tpositionEffDate,\n\t\tproductId = productid,\n\t\ttradedPrice,\n\t\ttradedCostAmt,\n\t\ttrader,\n\t\tsettledMarketAmt,\n\t\tmarketValue,\n\t\tyestMarketPrice,\n\t\tyestRealizedGainLoss,\n\t\taddDate,\n\t\tsettledAmt,\n\t\tacctno_char,\n\t\tposSymbol,\n\t\tupdtDate,\n\t\tmtdRealizedGainLoss,\n\t\tpositionEndDate,\n\t\tprincipleAmt,\n\t\tsystemCode,\n\t\tpositionStatus,\n\t\taddOprId,\n\t\tupdtOprId,\n\t\texternalProductId,\n\t\tcurrencyCode,\n\t\tlongShortInd,\n\t\tyestURGainLoss,\n\t\ttradedPositionAmt,\n\t\tequityInd),\n\tpartitionFileNames:[($OLEDBPositionBetaBatch_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBPositionBetaBatch"
+    }
+  }
+}

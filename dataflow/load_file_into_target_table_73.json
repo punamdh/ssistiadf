@@ -1,0 +1,36 @@
+{
+  "name" : "load_file_into_target_table_73",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "OLEDBSource",
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RCFileCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "OLEDBDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "DerivedColumn"
+      }, {
+        "name" : "RCFile0"
+      } ],
+      "script" : "parameters{\n\tFileFullPath as string ('FACS_Load_Product.dtsx'),\n\tvLoadId as integer (0),\n\tOLEDBDestination_outputfilename as string ()\n}\n\nsource(output(\n\t\tProductId as integer,\n\t\tProductType1 as string,\n\t\tProductType2 as string,\n\t\tProductType3 as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> OLEDBSource\nOLEDBSource derive(Source = $FileFullPath,\n\t\tDRVD_LoadId = $vLoadId) ~> DerivedColumn\nOLEDBSource aggregate(groupBy(),\n\trowcount = count(1)) ~> RCFile0\nDerivedColumn sink(input(\n\t\tProductType3 as string,\n\t\tProductType2 as string,\n\t\tProductType1 as string,\n\t\tProductId as integer,\n\t\tLoadId as integer,\n\t\tSource as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tProductType3,\n\t\tProductType2,\n\t\tProductType1,\n\t\tProductId,\n\t\tLoadId = DRVD_LoadId,\n\t\tSource),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination\nRCFile0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RCFileCACHESINK"
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "name" : "load_poq_actingin_concert",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RowCountCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "Generic_File_TGT",
+          "type" : "DatasetReference"
+        },
+        "name" : "OutputPlaceHolderODBCDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "PlaceHolderRowCount1"
+      }, {
+        "name" : "RowCount0"
+      } ],
+      "script" : "\n\nsource(output(\n\t\tchild as string,\n\t\tparent as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource derive(child = child) ~> PlaceHolderRowCount1\nPlaceHolderRowCount1 sink(input(\n\t\tchild as string,\n\t\tparent as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tmapColumn(\n\t\tchild,\n\t\tparent)) ~> OutputPlaceHolderODBCDestination\nPlaceHolderRowCount1 aggregate(groupBy(),\n\trowcount = count(1)) ~> RowCount0\nRowCount0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RowCountCACHESINK"
+    }
+  }
+}

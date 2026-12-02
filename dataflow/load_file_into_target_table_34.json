@@ -1,0 +1,38 @@
+{
+  "name" : "load_file_into_target_table_34",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RCFileCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "OLEDBDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "SplitOutHeaderandFooter"
+      }, {
+        "name" : "RCFile0"
+      }, {
+        "name" : "DerivedColumn"
+      } ],
+      "script" : "parameters{\n\tFileFullPath as string ('G:\\\\dev\\\\NDM\\\\InBound\\\\Catalyst rade-ext-trace_20220315.dat'),\n\tvLoadId as integer (1),\n\tOLEDBDestination_outputfilename as string ()\n}\n\nsource(output(\n\t\treportTime as string,\n\t\ttradeNumber as string,\n\t\tticketNumber as string,\n\t\tstatusupdatetime as string,\n\t\tstatusString as string,\n\t\tstatusCode as string,\n\t\toriginalTradeNumber as string,\n\t\tcancelDate as string,\n\t\tbzdate as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource split((trim(bzdate) == 'bzdate') || (substring(toString(bzdate), toInteger(1), toInteger(10)) == 'Data_Count'), disjoint: true) ~> SplitOutHeaderandFooter@(Header,Data)\nFlatFileSource aggregate(groupBy(),\n\trowcount = count(1)) ~> RCFile0\nRCFile0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RCFileCACHESINK\nSplitOutHeaderandFooter@Data derive(DRVD_Source = substring(toString($FileFullPath), toInteger(1), toInteger(400)),\n\t\tDRVD_LoadId = $vLoadId,\n\t\tDRVD_reportTime = iif(trim(toString((reportTime))) == '', toDate(toString(null(), 'MM/dd/yyyy'), \"MM/dd/yyyy\"), toDate(toString(trim(toString((reportTime))), 'MM/dd/yyyy'), \"MM/dd/yyyy\")),\n\t\tDRVD_mmId = ' ',\n\t\tDRVD_delayInd = ' ',\n\t\tDRVD_suppressReportInd = ' ',\n\t\tDRVD_ticketNumber = toInteger(iif(ticketNumber == '' || isNull(ticketNumber), ' -1', toString(toInteger(ticketNumber)))),\n\t\tDRVD_statusCode = toInteger(iif(statusCode == '' || isNull(statusCode), ' -1', toString(toInteger(statusCode)))),\n\t\tDRVD_statusUpdateTime = toDate(toString(toDate(statusupdatetime, \"MM/dd/yyyy\"), 'MM/dd/yyyy'), \"MM/dd/yyyy\"),\n\t\tDRVD_cancelDate = toDate(toString(toDate(statusupdatetime, \"MM/dd/yyyy\"), 'MM/dd/yyyy'), \"MM/dd/yyyy\"),\n\t\tDRVD_originalTradeNumber = substring(toString(originalTradeNumber), toInteger(1), toInteger(20)),\n\t\tDRVD_statusString = substring(toString(statusString), toInteger(1), toInteger(60))) ~> DerivedColumn\nDerivedColumn sink(input(\n\t\ttradeNumber as string,\n\t\tticketNumber as integer,\n\t\tcancelDate as timestamp 'dd-MM-yyyy',\n\t\tstatusString as string,\n\t\toriginalTradeNumber as string,\n\t\tLoadId as integer,\n\t\tstatusUpdateTime as timestamp 'dd-MM-yyyy',\n\t\tSource as string,\n\t\tstatusCode as integer,\n\t\treportTime as timestamp 'dd-MM-yyyy'\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\ttradeNumber,\n\t\tticketNumber = DRVD_ticketNumber,\n\t\tcancelDate = DRVD_cancelDate,\n\t\tstatusString = DRVD_statusString,\n\t\toriginalTradeNumber = DRVD_originalTradeNumber,\n\t\tLoadId = DRVD_LoadId,\n\t\tstatusUpdateTime = DRVD_statusUpdateTime,\n\t\tSource = DRVD_Source,\n\t\tstatusCode = DRVD_statusCode,\n\t\treportTime = DRVD_reportTime),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination"
+    }
+  }
+}

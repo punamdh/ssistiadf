@@ -1,0 +1,42 @@
+{
+  "name" : "load_cmplcustomerpositionhistload_1",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "ISPCustomerPositionHist",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RCFileCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "cmplZISCustomerPositionHist"
+      } ],
+      "transformations" : [ {
+        "name" : "PlaceHolderrowDetails"
+      }, {
+        "name" : "HDRSplit"
+      }, {
+        "name" : "RCFile0"
+      }, {
+        "name" : "EffDate"
+      }, {
+        "name" : "CustPostHistDerivedColumn"
+      } ],
+      "script" : "parameters{\n\tEffectiveDate as timestamp (toTimestamp('1/14/2019')),\n\tEntryDate as timestamp (toTimestamp('5/20/2026 1:00:37 AM')),\n\tFileFullPath as string ('G:\\\\dev\\\\NDM\\\\InBound\\\\1ISP_1ZIS_CustPositionHist_{effDATE}.dat'),\n\tParentExecutionInstanceGUID as string (),\n\tTable_Data as string ('[dbo].[cmplZISCustomerPositionHist]'),\n\tcmplZISCustomerPositionHist_outputfilename as string (),\n\tpackageID as string (),\n\texecutionInstanceGUID as string ()\n}\n\nsource(output(\n\t\tprocessingDt as string,\n\t\tlegalEntity as string,\n\t\tlegalSubEntity as string,\n\t\tclientNbr as string,\n\t\tsystemCd as string,\n\t\texternalSecId as string,\n\t\tcusip as string,\n\t\tsedol as string,\n\t\tfactor as double,\n\t\tisin as string,\n\t\tcins as string,\n\t\ttickerSymbol as string,\n\t\texpireDt as integer,\n\t\tcallPutInd as string,\n\t\tsecurityFactor as double,\n\t\tstrikePrice as double,\n\t\tproductId as integer,\n\t\tcusipExt as string,\n\t\tnumOfContracts as integer,\n\t\ttradeDtQty as double,\n\t\tsrcSysCusip as string,\n\t\tprice as double,\n\t\tmktValueCcy as double,\n\t\teodMktPrice as double,\n\t\tassetClass as string,\n\t\tassetSubClass as string,\n\t\tsettleDtQt as double,\n\t\teodFxRate as double,\n\t\tequityInd as string,\n\t\tccyCd as string,\n\t\tlongShortFlatInd as string,\n\t\taccount as string,\n\t\twhenIssueInd as string,\n\t\tbusAcctId as integer,\n\t\taccountType as string,\n\t\tseqNbr as integer\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> ISPCustomerPositionHist\nISPCustomerPositionHist derive(processingDt = processingDt) ~> PlaceHolderrowDetails\nPlaceHolderrowDetails split(CFG_FileHasMetadataRows == true() && (left(processingDt, locate(':', CFG_FileHeaderFormat, 1) - 1) == left(CFG_FileHeaderFormat, locate(':', CFG_FileHeaderFormat, 1) - 1) || left(processingDt, locate(':', CFG_FileFooterFormat, 1) - 1) == left(CFG_FileFooterFormat, locate(':', CFG_FileFooterFormat, 1) - 1)), disjoint: true) ~> HDRSplit@(HDRFTR,DATA)\nPlaceHolderrowDetails aggregate(groupBy(),\n\trowcount = count(1)) ~> RCFile0\nRCFile0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RCFileCACHESINK\nHDRSplit@DATA derive(effDate = $EffectiveDate,\n\t\tentryDate = $EntryDate,\n\t\tsourceFile = toString(reverse(left(reverse($FileFullPath), locate('\\\\', reverse($FileFullPath), 1) - 1))),\n\t\tsourceTable = toString($Table_Data),\n\t\tpackageGuid = (BINARY) $packageID,\n\t\tpackageExecutionGuid = (BINARY) (iif(length($ParentExecutionInstanceGUID) > 0, $ParentExecutionInstanceGUID, $executionInstanceGUID))) ~> EffDate\nEffDate derive(factor = iif(isNull(factor), toDouble(null()), toDouble(factor)),\n\t\tprocessingDt = iif(length(trim(processingDt)) == 0, toTimestamp(null()), toTimestamp(toString((substring(toString(processingDt), toInteger(1), toInteger(4)) + '-' + substring(toString(processingDt), toInteger(5), toInteger(2)) + '-' + substring(toString(processingDt), toInteger(7), toInteger(2))), 'MM/dd/yyyy'), 'MM/dd/yyyy')),\n\t\ttblInsUser = toString(''),\n\t\ttblInsTime = toTimestamp(toString(currentTimestamp(), 'MM/dd/yyyy'), 'MM/dd/yyyy'),\n\t\ttblUpdUser = toString(''),\n\t\ttblUpdTime = toTimestamp(toString(currentTimestamp(), 'MM/dd/yyyy'), 'MM/dd/yyyy'),\n\t\tsrcSysId = toString(''),\n\t\tproductId = iif(isNull(productId), toInteger(null()), toInteger(productId)),\n\t\tmktValueCcy = toDouble(iif(isNull(mktValueCcy), 0, toInteger(toDouble(mktValueCcy)))),\n\t\tcusip = iif(length(trim(cusip)) == 0 || isNull(cusip), toString(''), toString(cusip)),\n\t\ttradeDtQty = toDouble(iif(isNull(tradeDtQty), 0, toInteger(toDouble(tradeDtQty)))),\n\t\tsettleDtQt = toDouble(iif(isNull(settleDtQt), 0, toInteger(toDouble(settleDtQt)))),\n\t\tmktValueUsd = toDouble(iif(isNull(mktValueCcy) || isNull(eodFxRate), 0, toInteger(toDouble((mktValueCcy * eodFxRate))))),\n\t\tprice = toDouble(iif(isNull(price), 0, toInteger(toDouble(price)))),\n\t\teodMktPrice = toDouble(iif(isNull(eodMktPrice), 0, toInteger(toDouble(eodMktPrice)))),\n\t\teodFxRate = toDouble(iif(isNull(eodFxRate), 0, toInteger(toDouble(eodFxRate)))),\n\t\tequityInd = iif(length(trim(equityInd)) == 0 || isNull(equityInd), toString(''), toString(equityInd)),\n\t\tsrcSysCusip = iif(length(trim(srcSysCusip)) == 0 || isNull(srcSysCusip), toString(''), toString(srcSysCusip)),\n\t\tcusipExt = iif(length(trim(cusipExt)) == 0 || isNull(cusipExt), toString(''), toString(cusipExt)),\n\t\twhenIssueInd = iif(length(trim(whenIssueInd)) == 0 || isNull(whenIssueInd), toString(''), toString(whenIssueInd)),\n\t\tcallPutInd = iif(length(trim(callPutInd)) == 0 || isNull(callPutInd), toString(''), toString(callPutInd))) ~> CustPostHistDerivedColumn\nCustPostHistDerivedColumn sink(input(\n\t\tsrcSysCusip as string,\n\t\tcusip as string,\n\t\ttblUpdUser as string,\n\t\tcins as string,\n\t\ttblUpdTime as timestamp 'dd-MM-yyyy',\n\t\tsecurityFactor as double,\n\t\tassetClass as string,\n\t\ttradeDtQty as double,\n\t\tlegalEntity as string,\n\t\texpireDt as integer,\n\t\tcallPutInd as string,\n\t\texternalSecId as string,\n\t\tlegalSubEntity as string,\n\t\tprice as double,\n\t\tprocessingDt as timestamp 'dd-MM-yyyy',\n\t\tfactor as double,\n\t\tseqNbr as integer,\n\t\tcusipExt as string,\n\t\tnumOfContracts as integer,\n\t\tsrcSysId as string,\n\t\tproductId as integer,\n\t\taccountType as string,\n\t\ttickerSymbol as string,\n\t\tsettleDtQt as double,\n\t\tmktValueUsd as double,\n\t\teodFxRate as double,\n\t\ttblInsUser as string,\n\t\tassetSubClass as string,\n\t\tsedol as string,\n\t\ttblInsTime as timestamp 'dd-MM-yyyy',\n\t\tclientNbr as string,\n\t\tsystemCd as string,\n\t\tbusAcctId as integer,\n\t\tccyCd as string,\n\t\twhenIssueInd as string,\n\t\tstrikePrice as double,\n\t\taccount as string,\n\t\tisin as string,\n\t\tlongShortFlatInd as string,\n\t\tmktValueCcy as double,\n\t\teodMktPrice as double,\n\t\tequityInd as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,batchSize: 10000,errorHandlingOption: 'allErrors', outputRejectedData: true,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tsrcSysCusip,\n\t\tcusip,\n\t\ttblUpdUser,\n\t\tcins,\n\t\ttblUpdTime,\n\t\tsecurityFactor,\n\t\tassetClass,\n\t\ttradeDtQty,\n\t\tlegalEntity,\n\t\texpireDt,\n\t\tcallPutInd,\n\t\texternalSecId,\n\t\tlegalSubEntity,\n\t\tprice,\n\t\tprocessingDt,\n\t\tfactor,\n\t\tseqNbr,\n\t\tcusipExt,\n\t\tnumOfContracts,\n\t\tsrcSysId,\n\t\tproductId,\n\t\taccountType,\n\t\ttickerSymbol,\n\t\tsettleDtQt,\n\t\tmktValueUsd,\n\t\teodFxRate,\n\t\ttblInsUser,\n\t\tassetSubClass,\n\t\tsedol,\n\t\ttblInsTime,\n\t\tclientNbr,\n\t\tsystemCd,\n\t\tbusAcctId,\n\t\tccyCd,\n\t\twhenIssueInd,\n\t\tstrikePrice,\n\t\taccount,\n\t\tisin,\n\t\tlongShortFlatInd,\n\t\tmktValueCcy,\n\t\teodMktPrice,\n\t\tequityInd),\n\tpartitionFileNames:[($cmplZISCustomerPositionHist_outputfilename)],\n\tpartitionBy('hash', 1)) ~> cmplZISCustomerPositionHist"
+    }
+  }
+}

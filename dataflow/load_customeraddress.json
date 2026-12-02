@@ -1,0 +1,33 @@
+{
+  "name" : "load_customeraddress",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "OLEDBDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "DerivedColumn"
+      }, {
+        "name" : "DataConversion"
+      } ],
+      "script" : "parameters{\n\tOLEDBDestination_outputfilename as string ()\n}\n\nsource(output(\n\t\taddressId as string,\n\t\taddressType as string,\n\t\tcountry as string,\n\t\tlegalId as string,\n\t\taddressLine1 as string,\n\t\taddressLine2 as string,\n\t\tcity as string,\n\t\tzipCode as string,\n\t\tstate as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource derive(addressFormatInd = ' ') ~> DerivedColumn\nDerivedColumn derive({Copy of addressType} = addressType,\n\t\t{Copy of country} = country,\n\t\t{Copy of addressId} = toInteger(addressId),\n\t\t{Copy of city} = city,\n\t\t{Copy of addressFormatInd} = addressFormatInd,\n\t\t{Copy of addressLine1} = addressLine1,\n\t\t{Copy of zipCode} = zipCode,\n\t\t{Copy of addressLine2} = addressLine2,\n\t\t{Copy of state} = state,\n\t\t{Copy of legalId} = toInteger(legalId)) ~> DataConversion\nDataConversion sink(input(\n\t\tzipCode as string,\n\t\tcountry as string,\n\t\tcity as string,\n\t\taddressType as string,\n\t\taddressFormatInd as string,\n\t\tlegalId as integer,\n\t\taddressLine1 as string,\n\t\taddressLine2 as string,\n\t\tstate as string,\n\t\taddressId as integer\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tzipCode = {Copy of zipCode},\n\t\tcountry = {Copy of country},\n\t\tcity = {Copy of city},\n\t\taddressType = {Copy of addressType},\n\t\taddressFormatInd = {Copy of addressFormatInd},\n\t\tlegalId = {Copy of legalId},\n\t\taddressLine1 = {Copy of addressLine1},\n\t\taddressLine2 = {Copy of addressLine2},\n\t\tstate = {Copy of state},\n\t\taddressId = {Copy of addressId}),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination"
+    }
+  }
+}

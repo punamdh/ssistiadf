@@ -1,0 +1,36 @@
+{
+  "name" : "productdivision_1",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "ProductDivisionFile",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RowCountCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "Generic_File_TGT",
+          "type" : "DatasetReference"
+        },
+        "name" : "OutputPlaceHolderProductDivision"
+      } ],
+      "transformations" : [ {
+        "name" : "DataConversion"
+      }, {
+        "name" : "RowCount0"
+      } ],
+      "script" : "\n\nsource(output(\n\t\tproductDivisionCode as string,\n\t\tproductDivisionDesc as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> ProductDivisionFile\nProductDivisionFile derive(productDivisionCode = productDivisionCode,\n\t\tproductDivisionDesc = productDivisionDesc) ~> DataConversion\nDataConversion sink(input(\n\t\tproductDivisionDesc as string,\n\t\tproductDivisionCode as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tmapColumn(\n\t\tproductDivisionDesc,\n\t\tproductDivisionCode)) ~> OutputPlaceHolderProductDivision\nDataConversion aggregate(groupBy(),\n\trowcount = count(1)) ~> RowCount0\nRowCount0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RowCountCACHESINK"
+    }
+  }
+}

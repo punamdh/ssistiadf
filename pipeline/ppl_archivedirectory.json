@@ -1,0 +1,343 @@
+{
+  "name" : "ppl_archivedirectory",
+  "type" : "Microsoft.DataFactory/factories/pipelines",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "activities" : [ {
+      "name" : "ST_TimeStamp_0",
+      "type" : "Script",
+      "policy" : null,
+      "dependsOn" : [ ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "linkedServiceName" : {
+        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "type" : "LinkedServiceReference"
+      },
+      "typeProperties" : {
+        "scripts" : [ {
+          "type" : "Query",
+          "text" : {
+            "value" : "SELECT REPLACE(CONVERT(VARCHAR (30), GETDATE(),14),':','')",
+            "type" : "Expression"
+          }
+        } ],
+        "scriptBlockExecutionTimeout" : null
+      }
+    }, {
+      "name" : "Get_ArchivePassword_and_ModifiedDate",
+      "type" : "AzureFunctionActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ ],
+      "state" : null,
+      "description" : "Script Task",
+      "onInactiveMarkAs" : null,
+      "linkedServiceName" : {
+        "referenceName" : "AzureFunction1",
+        "type" : "LinkedServiceReference"
+      },
+      "typeProperties" : {
+        "functionName" : {
+          "value" : "Get_ArchivePassword_and_ModifiedDate",
+          "type" : "Expression"
+        },
+        "method" : "POST",
+        "headers" : { }
+      }
+    }, {
+      "name" : "SETVAR_TimeStamp",
+      "type" : "SetVariable",
+      "policy" : {
+        "timeout" : "00:30:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 0,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "ST_TimeStamp_0",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "variableName" : "TimeStamp",
+        "value" : "@string(activity('ST_TimeStamp_0').output.resultSets[0].rows[0].0)"
+      }
+    }, {
+      "name" : "7-Zip_Directory_Compression",
+      "type" : "Custom",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "SETVAR_TimeStamp",
+        "dependencyConditions" : [ "Succeeded" ]
+      }, {
+        "activity" : "Get_ArchivePassword_and_ModifiedDate",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : "Execute Process Task",
+      "onInactiveMarkAs" : null,
+      "linkedServiceName" : {
+        "referenceName" : "Generic_Azure_Batch",
+        "type" : "LinkedServiceReference"
+      },
+      "typeProperties" : {
+        "command" : {
+          "value" : "C:\\Program Files\\7-Zip\\7z.exe U \"EAGImaging_20181019_.7z\" \"G:\\dev\\NDM\\OutBound\\WFA\\EAGImaging\\\" -x!*.trg -x!*.7z -R -bb3 -bd -P",
+          "type" : "Expression"
+        },
+        "resourceLinkedService" : {
+          "referenceName" : "AzureBlobStorage1",
+          "type" : "LinkedServiceReference"
+        },
+        "folderPath" : null,
+        "retentionTimeInDays" : null,
+        "referenceObjects" : {
+          "linkedServices" : [ ],
+          "datasets" : [ ]
+        }
+      }
+    }, {
+      "name" : "SendOutput_to_LogFile0",
+      "type" : "AzureFunctionActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "7-Zip_Directory_Compression",
+        "dependencyConditions" : [ "Completed" ]
+      } ],
+      "state" : null,
+      "description" : "Script Task",
+      "onInactiveMarkAs" : null,
+      "linkedServiceName" : {
+        "referenceName" : "AzureFunction1",
+        "type" : "LinkedServiceReference"
+      },
+      "typeProperties" : {
+        "functionName" : {
+          "value" : "SendOutput_to_LogFile0",
+          "type" : "Expression"
+        },
+        "method" : "POST",
+        "headers" : { }
+      }
+    }, {
+      "name" : "SETVAR_SQL_ArchiveInsert",
+      "type" : "SetVariable",
+      "policy" : {
+        "timeout" : "00:30:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 0,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "SendOutput_to_LogFile0",
+        "dependencyConditions" : [ "Completed" ]
+      }, {
+        "activity" : "7-Zip_Directory_Compression",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "variableName" : "SQL_ArchiveInsert",
+        "value" : {
+          "value" : "@if(greater(length(variables('ParentExecutionInstanceGUID')),0), concat('EXEC [SSIS].[ArchiveFileInsert] ''', variables('WorkingDirectory'), ''', ''', variables('Zip_SourceFileName'), ''', ''', variables('SourceFileModifiedDate'), ''', ''', variables('Zip_FileName'), ''', ''', variables('Zip_Password'), ''', ', string(variables('RetentionYears')), ',''', string(variables('ParentExecutionInstanceGUID')), ''',NULL,NULL'), concat('EXEC [SSIS].[ArchiveFileInsert] ''', variables('WorkingDirectory'), ''', ''', variables('Zip_SourceFileName'), ''', ''', variables('SourceFileModifiedDate'), ''', ''', variables('Zip_FileName'), ''', ''', variables('Zip_Password'), ''', ', string(variables('RetentionYears')), ',''', string(pipeline().RunId), ''',''', string(pipeline().Pipeline), ''',''', pipeline().Pipeline, ''''))",
+          "type" : "Expression"
+        }
+      }
+    }, {
+      "name" : "ST_Store_ArchiveFile_Details_0",
+      "type" : "Script",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "SETVAR_SQL_ArchiveInsert",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "linkedServiceName" : {
+        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "type" : "LinkedServiceReference"
+      },
+      "typeProperties" : {
+        "scripts" : [ {
+          "type" : "Query",
+          "text" : {
+            "value" : "@variables('SQL_ArchiveInsert')",
+            "type" : "Expression"
+          }
+        } ],
+        "scriptBlockExecutionTimeout" : null
+      }
+    }, {
+      "name" : "SETVAR_ArchiveFileId",
+      "type" : "SetVariable",
+      "policy" : {
+        "timeout" : "00:30:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 0,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "ST_Store_ArchiveFile_Details_0",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "variableName" : "ArchiveFileId",
+        "value" : "@int(activity('ST_Store_ArchiveFile_Details_0').output.resultSets[0].rows[0].0)"
+      }
+    }, {
+      "name" : "Set_Parent_Variables_0",
+      "type" : "IfCondition",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "SETVAR_ArchiveFileId",
+        "dependencyConditions" : [ "Completed" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "expression" : {
+          "value" : "@greater(length(variables('ParentExecutionInstanceGUID')),0)",
+          "type" : "Expression"
+        },
+        "ifFalseActivities" : [ ],
+        "ifTrueActivities" : [ {
+          "name" : "Set_Parent_Variables",
+          "type" : "AzureFunctionActivity",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "description" : "Script Task to return values back to Parent package. ",
+          "onInactiveMarkAs" : null,
+          "linkedServiceName" : {
+            "referenceName" : "AzureFunction1",
+            "type" : "LinkedServiceReference"
+          },
+          "typeProperties" : {
+            "functionName" : {
+              "value" : "Set_Parent_Variables",
+              "type" : "Expression"
+            },
+            "method" : "POST",
+            "headers" : { }
+          }
+        } ]
+      }
+    } ],
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Common"
+    },
+    "parameters" : { },
+    "variables" : {
+      "ParentExecutionInstanceGUID" : {
+        "type" : "String"
+      },
+      "WorkingDirectory" : {
+        "type" : "String",
+        "defaultValue" : "G:\\dev\\NDM\\OutBound\\WFA\\"
+      },
+      "EffectiveDateYYYYMMDD" : {
+        "type" : "String",
+        "defaultValue" : "20181019_"
+      },
+      "Zip_ProcessMessage" : {
+        "type" : "String"
+      },
+      "ArchiveFileMessage" : {
+        "type" : "String"
+      },
+      "DirFullPath" : {
+        "type" : "String",
+        "defaultValue" : "G:\\dev\\NDM\\OutBound\\WFA\\EAGImaging\\"
+      },
+      "SourceFolderPath" : {
+        "type" : "String",
+        "defaultValue" : "G:\\dev\\NDM\\OutBound\\WFA\\EAGImaging\\"
+      },
+      "Zip_ProcessErrorMessage" : {
+        "type" : "String"
+      },
+      "OLEDB_Hydra_Logging" : {
+        "type" : "String",
+        "defaultValue" : "Data Source=(local)\\MSSQLSERVER2014;Initial Catalog=compliance;Provider=SQLNCLI11.1;Integrated Security=SSPI;Auto Translate=False;"
+      },
+      "Zip_FileName" : {
+        "type" : "String",
+        "defaultValue" : "EAGImaging_20181019_.7z"
+      },
+      "TimeStamp" : {
+        "type" : "String"
+      },
+      "SQL_ArchiveInsert" : {
+        "type" : "String",
+        "defaultValue" : "EXEC [SSIS].[ArchiveFileInsert] 'G:\\dev\\NDM\\OutBound\\WFA\\', 'EAGImaging', '', 'EAGImaging_20181019_.7z', '', 3,'{53C57A54-2995-4B38-A65B-665B85BDADD0}','{16F8ECDB-D348-4A9E-A14C-74F2B0FB3492}','ArchiveDirectory'"
+      },
+      "Zip_Password" : {
+        "type" : "String"
+      },
+      "RetentionYears" : {
+        "type" : "String",
+        "defaultValue" : "3"
+      },
+      "Zip_Argument" : {
+        "type" : "String",
+        "defaultValue" : "U \\\"EAGImaging_20181019_.7z\\\" \\\"G:\\dev\\NDM\\OutBound\\WFA\\EAGImaging\\\\\" -x!*.trg -x!*.7z -R -bb3 -bd -P"
+      },
+      "Zip_ProcessEXEPath" : {
+        "type" : "String",
+        "defaultValue" : "C:\\Program Files\\7-Zip\\7z.exe"
+      },
+      "Zip_SourceFileName" : {
+        "type" : "String",
+        "defaultValue" : "EAGImaging"
+      },
+      "SourceFileModifiedDate" : {
+        "type" : "String"
+      },
+      "ArchiveFileId" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "EffectiveDate" : {
+        "type" : "String",
+        "defaultValue" : "'10/19/2018'"
+      }
+    }
+  }
+}

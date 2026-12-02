@@ -1,0 +1,41 @@
+{
+  "name" : "load_trading_category",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RowCount1CACHESINK"
+      }, {
+        "dataset" : null,
+        "name" : "RowCountCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "Generic_File_TGT",
+          "type" : "DatasetReference"
+        },
+        "name" : "OutputPlaceHolderODBCDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "DataConversion"
+      }, {
+        "name" : "RowCount10"
+      }, {
+        "name" : "RowCount0"
+      } ],
+      "script" : "\n\nsource(output(\n\t\ttrading_category_id as string,\n\t\ttrading_category as string,\n\t\tstatus as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource derive({Copy of trading_category} = trading_category,\n\t\t{Copy of status} = status) ~> DataConversion\nFlatFileSource aggregate(groupBy(),\n\trowcount = count(1)) ~> RowCount10\nDataConversion sink(input(\n\t\t{Copy of trading_category} as string,\n\t\t{Copy of status} as string,\n\t\ttrading_category as string,\n\t\tstatus as string,\n\t\ttrading_category_id as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tmapColumn(\n\t\t{Copy of trading_category},\n\t\t{Copy of status},\n\t\ttrading_category,\n\t\tstatus,\n\t\ttrading_category_id)) ~> OutputPlaceHolderODBCDestination\nDataConversion aggregate(groupBy(),\n\trowcount = count(1)) ~> RowCount0\nRowCount10 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RowCount1CACHESINK\nRowCount0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RowCountCACHESINK"
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "name" : "load_file_into_target_table_69",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "OLEDBSource",
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RCFileCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "OLEDBDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "DerivedColumn"
+      }, {
+        "name" : "RCFile0"
+      } ],
+      "script" : "parameters{\n\tFileFullPath as string ('FACS_Load_Positions'),\n\tvLoadId as integer (0),\n\tOLEDBDestination_outputfilename as string ()\n}\n\nsource(output(\n\t\tActualDate as timestamp,\n\t\tCCYCode as string,\n\t\tCustomerId as integer,\n\t\tFeeId as long,\n\t\tInstrumentId as integer,\n\t\tMarketingId as long,\n\t\tNotionalCurrentAmt as decimal(24,8),\n\t\tNotionalOriginalCurrentAmt as decimal(24,8),\n\t\tNPVCurrentAmt as decimal(24,8),\n\t\tOrganizationID as integer,\n\t\tPositionTypeId as integer,\n\t\tProductId as integer,\n\t\tSalesId1 as integer,\n\t\tSourceSystemName as string,\n\t\tSunsetRecord as string,\n\t\tTraderId as integer\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> OLEDBSource\nOLEDBSource derive(Source = $FileFullPath,\n\t\tDRVD_LoadId = $vLoadId) ~> DerivedColumn\nOLEDBSource aggregate(groupBy(),\n\trowcount = count(1)) ~> RCFile0\nDerivedColumn sink(input(\n\t\tSalesId1 as integer,\n\t\tSourceSystemName as string,\n\t\tFeeId as long,\n\t\tPositionTypeId as integer,\n\t\tActualDate as timestamp 'dd-MM-yyyy',\n\t\tProductId as integer,\n\t\tCustomerId as integer,\n\t\tOrganizationId as integer,\n\t\tInstrumentId as integer,\n\t\tSource as string,\n\t\tNPVCurrentAmt as integer,\n\t\tNotionalCurrentAmt as integer,\n\t\tMarketingId as long,\n\t\tTraderId as integer,\n\t\tSunsetRecord as string,\n\t\tCCYCode as string,\n\t\tLoadId as integer,\n\t\tNotionalOriginalCurrentAmt as integer\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tSalesId1,\n\t\tSourceSystemName,\n\t\tFeeId,\n\t\tPositionTypeId,\n\t\tActualDate,\n\t\tProductId,\n\t\tCustomerId,\n\t\tOrganizationId = OrganizationID,\n\t\tInstrumentId,\n\t\tSource,\n\t\tNPVCurrentAmt,\n\t\tNotionalCurrentAmt,\n\t\tMarketingId,\n\t\tTraderId,\n\t\tSunsetRecord,\n\t\tCCYCode,\n\t\tLoadId = DRVD_LoadId,\n\t\tNotionalOriginalCurrentAmt),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination\nRCFile0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RCFileCACHESINK"
+    }
+  }
+}

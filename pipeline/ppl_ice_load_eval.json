@@ -1,0 +1,451 @@
+{
+  "name" : "ppl_ice_load_eval",
+  "type" : "Microsoft.DataFactory/factories/pipelines",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "activities" : [ {
+      "name" : "LKP_Fetch_Param",
+      "type" : "Lookup",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "source" : {
+          "type" : "AzureSqlSource",
+          "sqlReaderStoredProcedureName" : null,
+          "sqlReaderQuery" : "SELECT (SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Flat_File_Source_ContainerName' AND PIPELINE_NAME = 'ppl_ice_load_eval' AND DATAFLOW_NAME = 'load_file_into_target_table_76') AS Load_File_into_Target_Table_76_FlatFileSource_ContainerName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Flat_File_Source_FileName' AND PIPELINE_NAME = 'ppl_ice_load_eval' AND DATAFLOW_NAME = 'load_file_into_target_table_76') AS Load_File_into_Target_Table_76_FlatFileSource_FileName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Flat_File_Source_FilePath' AND PIPELINE_NAME = 'ppl_ice_load_eval' AND DATAFLOW_NAME = 'load_file_into_target_table_76') AS Load_File_into_Target_Table_76_FlatFileSource_FilePath,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'OLE_DB_Destination_ContainerName' AND PIPELINE_NAME = 'ppl_ice_load_eval' AND DATAFLOW_NAME = 'load_file_into_target_table_76') AS Load_File_into_Target_Table_76_OLEDBDestination_ContainerName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'OLE_DB_Destination_FileName' AND PIPELINE_NAME = 'ppl_ice_load_eval' AND DATAFLOW_NAME = 'load_file_into_target_table_76') AS Load_File_into_Target_Table_76_OLEDBDestination_FileName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'OLE_DB_Destination_FilePath' AND PIPELINE_NAME = 'ppl_ice_load_eval' AND DATAFLOW_NAME = 'load_file_into_target_table_76') AS Load_File_into_Target_Table_76_OLEDBDestination_FilePath,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Load_File_into_Target_Table_760_sink_SchemaName' AND PIPELINE_NAME = 'ppl_ice_load_eval') AS Load_File_into_Target_Table_760_sink_SchemaName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Load_File_into_Target_Table_760_sink_TableName' AND PIPELINE_NAME = 'ppl_ice_load_eval') AS Load_File_into_Target_Table_760_sink_TableName;",
+          "storedProcedureParameters" : null,
+          "queryTimeout" : "02:00:00",
+          "partitionOption" : "None"
+        },
+        "dataset" : {
+          "referenceName" : "DS_Metadata",
+          "type" : "DatasetReference",
+          "parameters" : {
+            "TableName" : {
+              "value" : "AZ_PARAMETERS",
+              "type" : "Expression"
+            },
+            "Schema" : {
+              "value" : "dbo",
+              "type" : "Expression"
+            }
+          }
+        },
+        "firstRowOnly" : true
+      }
+    }, {
+      "name" : "File_Exists_Check",
+      "type" : "AzureFunctionActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "LKP_Fetch_Param",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : "Script Task",
+      "onInactiveMarkAs" : null,
+      "linkedServiceName" : {
+        "referenceName" : "AzureFunction1",
+        "type" : "LinkedServiceReference"
+      },
+      "typeProperties" : {
+        "functionName" : {
+          "value" : "File_Exists_Check",
+          "type" : "Expression"
+        },
+        "method" : "POST",
+        "headers" : { }
+      }
+    }, {
+      "name" : "SETVAR_SQL_TruncateDestinationTable",
+      "type" : "SetVariable",
+      "policy" : {
+        "timeout" : "00:30:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 0,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "File_Exists_Check",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "variableName" : "SQL_TruncateDestinationTable",
+        "value" : {
+          "value" : "@concat('DELETE FROM  dbo.IDC_ICE   WHERE business_date  < Format(DATEADD(DAY, -7,CONVERT(date,''', string(variables('EffectiveDate')), ''')), N', '''', 'yyyyMMdd', '''', ')  OR business_date =  Format(DATEADD(DAY, -7,CONVERT(date,''', string(variables('EffectiveDate')), ''')), N', '''', 'yyyyMMdd', '''', ') ')",
+          "type" : "Expression"
+        }
+      }
+    }, {
+      "name" : "ST_Truncate_Table_0",
+      "type" : "Script",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "SETVAR_SQL_TruncateDestinationTable",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "linkedServiceName" : {
+        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "type" : "LinkedServiceReference"
+      },
+      "typeProperties" : {
+        "scripts" : [ {
+          "type" : "NonQuery",
+          "text" : {
+            "value" : "@variables('SQL_TruncateDestinationTable')",
+            "type" : "Expression"
+          }
+        } ],
+        "scriptBlockExecutionTimeout" : null
+      }
+    }, {
+      "name" : "EP_REPL_Load_File_into_Target_Table_76",
+      "type" : "ExecutePipeline",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "ST_Truncate_Table_0",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "userProperties" : null,
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "pipeline" : {
+          "referenceName" : "Generic_db_replication_ppl",
+          "type" : "PipelineReference"
+        },
+        "waitOnCompletion" : true,
+        "parameters" : {
+          "SysDatetime" : {
+            "value" : "@formatDateTime(pipeline().TriggerTime,'yyyyMMddHHmmss')",
+            "type" : "Expression"
+          },
+          "Dataflow_Name" : "Load_File_into_Target_Table_76",
+          "FilePath_Date" : {
+            "value" : "@pipeline().TriggerTime",
+            "type" : "Expression"
+          },
+          "Pipeline_Name" : {
+            "value" : "@pipeline().Pipeline",
+            "type" : "Expression"
+          }
+        }
+      }
+    }, {
+      "name" : "DF_Load_File_into_Target_Table_76",
+      "type" : "ExecuteDataFlow",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "EP_REPL_Load_File_into_Target_Table_76",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "dataflow" : {
+          "referenceName" : "load_file_into_target_table_76",
+          "type" : "DataFlowReference",
+          "parameters" : {
+            "FileFullPath" : {
+              "type" : "Expression",
+              "value" : "@variables('FileFullPath')"
+            },
+            "OLEDBDestination_outputfilename" : {
+              "type" : "Expression",
+              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Load_File_into_Target_Table_76_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
+            },
+            "vLoadId" : {
+              "type" : "Expression",
+              "value" : "@variables('vLoadId')"
+            },
+            "EffectiveDate" : {
+              "type" : "Expression",
+              "value" : "@variables('EffectiveDate')"
+            }
+          },
+          "datasetParameters" : {
+            "FlatFileSource" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_File_into_Target_Table_76_FlatFileSource_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_File_into_Target_Table_76_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_File_into_Target_Table_76_FlatFileSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
+            },
+            "OLEDBDestination" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_File_into_Target_Table_76_OLEDBDestination_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_File_into_Target_Table_76_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_File_into_Target_Table_76_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              }
+            }
+          }
+        },
+        "compute" : null,
+        "staging" : {
+          "linkedService" : {
+            "referenceName" : "AzureBlobStorage1",
+            "type" : "LinkedServiceReference"
+          },
+          "folderPath" : {
+            "value" : "@pipeline().parameters.Load_File_into_Target_Table_76_StagingFolderPath",
+            "type" : "Expression"
+          }
+        }
+      }
+    }, {
+      "name" : "CPD_Load_File_into_Target_Table_760",
+      "type" : "Copy",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "DF_Load_File_into_Target_Table_76",
+        "dependencyConditions" : [ "Completed" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "source" : {
+          "type" : "ParquetSource"
+        },
+        "sink" : {
+          "type" : "SqlServerSink"
+        }
+      },
+      "inputs" : [ {
+        "referenceName" : "genric_parquet",
+        "type" : "DatasetReference",
+        "parameters" : {
+          "Container" : {
+            "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_File_into_Target_Table_76_OLEDBDestination_ContainerName",
+            "type" : "Expression"
+          },
+          "FileName" : {
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_File_into_Target_Table_76_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "type" : "Expression"
+          },
+          "Directory" : {
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_File_into_Target_Table_76_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+            "type" : "Expression"
+          }
+        }
+      } ],
+      "outputs" : [ {
+        "referenceName" : "OLEDB_Hydra_compliance",
+        "type" : "DatasetReference",
+        "parameters" : {
+          "TableName" : {
+            "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_File_into_Target_Table_760_sink_TableName",
+            "type" : "Expression"
+          },
+          "Schema" : {
+            "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_File_into_Target_Table_760_sink_SchemaName",
+            "type" : "Expression"
+          }
+        }
+      } ]
+    }, {
+      "name" : "SETVAR_RowCountFile",
+      "type" : "SetVariable",
+      "policy" : {
+        "timeout" : "00:30:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 0,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "CPD_Load_File_into_Target_Table_760",
+        "dependencyConditions" : [ "Completed" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "variableName" : "RowCountFile",
+        "value" : "@int(coalesce(activity('DF_Load_File_into_Target_Table_76').output.runStatus.metrics?.RCFileCACHESINK?.rowsWritten, 0))"
+      }
+    }, {
+      "name" : "SETVAR_RowCountLoaded",
+      "type" : "SetVariable",
+      "policy" : {
+        "timeout" : "00:30:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 0,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "CPD_Load_File_into_Target_Table_760",
+        "dependencyConditions" : [ "Completed" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "variableName" : "RowCountLoaded",
+        "value" : "@int(coalesce(activity('DF_Load_File_into_Target_Table_76').output.runStatus.metrics?.RCLoadedCACHESINK?.rowsWritten, 0))"
+      }
+    }, {
+      "name" : "Set_Parent_Variables_0",
+      "type" : "IfCondition",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "SETVAR_RowCountFile",
+        "dependencyConditions" : [ "Completed" ]
+      }, {
+        "activity" : "SETVAR_RowCountLoaded",
+        "dependencyConditions" : [ "Completed" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "expression" : {
+          "value" : "@and(not(equals(variables('ParentExecutionInstanceGUID'),'')), greater(length(variables('ParentExecutionInstanceGUID')),0))",
+          "type" : "Expression"
+        },
+        "ifFalseActivities" : [ ],
+        "ifTrueActivities" : [ {
+          "name" : "Set_Parent_Variables",
+          "type" : "AzureFunctionActivity",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "description" : "Script Task",
+          "onInactiveMarkAs" : null,
+          "linkedServiceName" : {
+            "referenceName" : "AzureFunction1",
+            "type" : "LinkedServiceReference"
+          },
+          "typeProperties" : {
+            "functionName" : {
+              "value" : "Set_Parent_Variables",
+              "type" : "Expression"
+            },
+            "method" : "POST",
+            "headers" : { }
+          }
+        } ]
+      }
+    } ],
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "parameters" : {
+      "Load_File_into_Target_Table_76_StagingFolderPath" : {
+        "type" : "String",
+        "defaultValue" : ""
+      }
+    },
+    "variables" : {
+      "RowCountFile" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "ParentExecutionInstanceGUID" : {
+        "type" : "String"
+      },
+      "RowCountSkipped" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "Table_ErrorRows" : {
+        "type" : "String",
+        "defaultValue" : "[ssis].[PackageErrorRows]"
+      },
+      "FileHeaderFormat" : {
+        "type" : "String",
+        "defaultValue" : "UHDR:UHDR\\s+\\d{7}\\b"
+      },
+      "OLEDB_Hydra_SurveillanceStage" : {
+        "type" : "String",
+        "defaultValue" : "Data Source=DWSW0440V1,11001;Uid=ActimizeRW;Pwd=b3zp0lYiayqY1kvq;Initial Catalog=SurveillanceStage;Provider=SQLNCLI11.1;Auto Translate=False;"
+      },
+      "OLEDB_Hydra_Logging" : {
+        "type" : "String",
+        "defaultValue" : "Data Source=DWSW0440V1,11001;Uid=ActimizeRW;Pwd=b3zp0lYiayqY1kvq;Initial Catalog=compliance;Provider=SQLNCLI11.1;Auto Translate=False;"
+      },
+      "RowCountLoaded" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "vLoadId" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "FileFooterFormat" : {
+        "type" : "String",
+        "defaultValue" : "UTRL:(?<=UTRL\\s+)\\d{8}\\b"
+      },
+      "Table_Data" : {
+        "type" : "String",
+        "defaultValue" : "dbo.IDC_ICE"
+      },
+      "OLEDB_Hydra_compliance" : {
+        "type" : "String",
+        "defaultValue" : "Data Source=DWSW0440V1,11001;Uid=ActimizeRW;Pwd=b3zp0lYiayqY1kvq;Initial Catalog=compliance;Provider=SQLNCLI11.1;Auto Translate=False;"
+      },
+      "RowCountErrorRows" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "FileFullPath" : {
+        "type" : "String",
+        "defaultValue" : "G:\\dev\\NDM\\InBound\\Catalyst\\EVAL_20260213.csv"
+      },
+      "SQL_TruncateDestinationTable" : {
+        "type" : "String",
+        "defaultValue" : "DELETE FROM  dbo.IDC_ICE   WHERE business_date  < Format(DATEADD(DAY, -7,CONVERT(date,'2026-03-26')), N'yyyyMMdd')  OR business_date =  Format(DATEADD(DAY, -7,CONVERT(date,'2026-03-26')), N'yyyyMMdd')"
+      },
+      "EffectiveDate" : {
+        "type" : "String",
+        "defaultValue" : "'3/26/2026'"
+      }
+    }
+  }
+}

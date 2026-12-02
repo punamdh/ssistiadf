@@ -1,0 +1,38 @@
+{
+  "name" : "load_file_into_target_table_1",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RCFileCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "OLEDBDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "SplitOutHeaderandFooter"
+      }, {
+        "name" : "RCFile0"
+      }, {
+        "name" : "DerivedColumn"
+      } ],
+      "script" : "parameters{\n\tFileFullPath as string (),\n\tvLoadId as integer (0),\n\tOLEDBDestination_outputfilename as string ()\n}\n\nsource(output(\n\t\tAudit_ID as string,\n\t\tActivity_Date as string,\n\t\tActivity_Type as string,\n\t\tOrg_Name as string,\n\t\tOrg_Type as string,\n\t\tAdditional_Details as string,\n\t\tEffDate as string,\n\t\tSEF_ID as string,\n\t\tUser as string,\n\t\tEmail as string,\n\t\tBid_Offer as string,\n\t\tMid as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource split(trim(EffDate) == 'EffDate', disjoint: true) ~> SplitOutHeaderandFooter@(Header,Data)\nFlatFileSource aggregate(groupBy(),\n\trowcount = count(1)) ~> RCFile0\nRCFile0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RCFileCACHESINK\nSplitOutHeaderandFooter@Data derive(Source = $FileFullPath,\n\t\tDRDV_LoadId = $vLoadId,\n\t\tDRVD_EffDate = toDate(EffDate, \"MM/dd/yyyy\"),\n\t\tDRVD_AuditID = toDouble(Audit_ID),\n\t\tDRVD_SEFID = toDouble(SEF_ID),\n\t\tDRVD_ActivityType = toString(trim(substring(toString(Activity_Type), toInteger(1), toInteger(255)))),\n\t\tDRVD_UserName = toString(trim(substring(toString(User), toInteger(1), toInteger(255)))),\n\t\tDRVD_Email = toString(trim(substring(toString(Email), toInteger(1), toInteger(255)))),\n\t\tDRVD_BidOffer = toString(trim(substring(toString(Bid_Offer), toInteger(1), toInteger(255)))),\n\t\tDRVD_Mid = toString(trim(substring(toString(Mid), toInteger(1), toInteger(255)))),\n\t\tDRVD_OrgName = toString(trim(substring(toString(Org_Name), toInteger(1), toInteger(255)))),\n\t\tDRVD_OrgType = toString(trim(substring(toString(Org_Type), toInteger(1), toInteger(255)))),\n\t\tDRVD_AdditionalDetails = toString(trim(substring(toString(Additional_Details), toInteger(1), toInteger(255)))),\n\t\tDRVD_ActivityDate = toTimestamp(toString(Activity_Date, 'MM/dd/yyyy'), 'MM/dd/yyyy')) ~> DerivedColumn\nDerivedColumn sink(input(\n\t\tAdditionalDetails as string,\n\t\tUserName as string,\n\t\tEmail as string,\n\t\tActivityDate as timestamp 'dd-MM-yyyy',\n\t\tActivityType as string,\n\t\tEffDate as date 'dd-MM-yyyy',\n\t\tMid as string,\n\t\tOrgName as string,\n\t\tSource as string,\n\t\tOrgType as string,\n\t\tBidOffer as string,\n\t\tAuditID as integer,\n\t\tLoadId as integer,\n\t\tSEFID as integer\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tAdditionalDetails = DRVD_AdditionalDetails,\n\t\tUserName = DRVD_UserName,\n\t\tEmail = DRVD_Email,\n\t\tActivityDate = DRVD_ActivityDate,\n\t\tActivityType = DRVD_ActivityType,\n\t\tEffDate = DRVD_EffDate,\n\t\tMid = DRVD_Mid,\n\t\tOrgName = DRVD_OrgName,\n\t\tSource,\n\t\tOrgType = DRVD_OrgType,\n\t\tBidOffer = DRVD_BidOffer,\n\t\tAuditID = DRVD_AuditID,\n\t\tLoadId = DRDV_LoadId,\n\t\tSEFID = DRVD_SEFID),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination"
+    }
+  }
+}

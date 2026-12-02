@@ -1,0 +1,42 @@
+{
+  "name" : "usergroups_1",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "UserGroupsFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RowCountCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "Generic_File_TGT",
+          "type" : "DatasetReference"
+        },
+        "name" : "OutputPlaceHolderUserGroups"
+      } ],
+      "transformations" : [ {
+        "name" : "addcolumns"
+      }, {
+        "name" : "convert"
+      }, {
+        "name" : "DataConversion"
+      }, {
+        "name" : "Sort"
+      }, {
+        "name" : "RowCount0"
+      } ],
+      "script" : "\n\nsource(output(\n\t\teffDate as string,\n\t\tendDate as string,\n\t\tregionCode as string,\n\t\tuserGroupId as string,\n\t\tuserGroupName as string,\n\t\tuserGroupShortName as string,\n\t\tuserGroupTypeCode as string,\n\t\tproductDivisionCode as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> UserGroupsFileSource\nUserGroupsFileSource derive(endDate = iif(endDate == '', toString(null()), endDate),\n\t\tuserGroupShortName = ltrim(toString(rtrim(toString(upper(userGroupShortName)),' ')),' '),\n\t\teffTimestamp = toString('00:00:00'),\n\t\tendTimestamp = toString('23:59:59')) ~> addcolumns\naddcolumns derive(effDate = (toString(effDate) + ' ' + toString(effTimestamp)),\n\t\tendDate = (iif(isNull(endDate), toString(null()), (toString(endDate) + ' ' + toString(endTimestamp))))) ~> convert\nconvert derive(effDate = toTimestamp(toString(effDate, 'MM/dd/yyyy'), 'MM/dd/yyyy'),\n\t\tendDate = toTimestamp(toString(endDate, 'MM/dd/yyyy'), 'MM/dd/yyyy')) ~> DataConversion\nDataConversion sort(asc(userGroupShortName, false),asc(userGroupTypeCode, false)) ~> Sort\nSort sink(input(\n\t\t{UserGroups File Source.effDate} as string,\n\t\t{UserGroups File Source.endDate} as string,\n\t\t{UserGroups File Source.regionCode} as string,\n\t\tuserGroupId as string,\n\t\t{UserGroups File Source.userGroupName} as string,\n\t\t{UserGroups File Source.userGroupShortName} as string,\n\t\t{UserGroups File Source.userGroupTypeCode} as string,\n\t\t{UserGroups File Source.productDivisionCode} as string,\n\t\t{add columns.endDate} as string,\n\t\t{add columns.userGroupShortName} as string,\n\t\t{Data Conversion.regionCode} as string,\n\t\t{Data Conversion.userGroupName} as string,\n\t\t{Data Conversion.userGroupShortName} as string,\n\t\t{Data Conversion.userGroupTypeCode} as string,\n\t\t{Data Conversion.productDivisionCode} as string,\n\t\t{Data Conversion.endDate} as timestamp 'ect.format.datetime.hypen.4year2month2day2hour24mmnute2secondsdot6nanoseconds',\n\t\t{Data Conversion.effDate} as timestamp 'ect.format.datetime.hypen.4year2month2day2hour24mmnute2secondsdot6nanoseconds'\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tmapColumn(\n\t\t{UserGroups File Source.effDate},\n\t\t{UserGroups File Source.endDate},\n\t\t{UserGroups File Source.regionCode},\n\t\tuserGroupId,\n\t\t{UserGroups File Source.userGroupName},\n\t\t{UserGroups File Source.userGroupShortName},\n\t\t{UserGroups File Source.userGroupTypeCode},\n\t\t{UserGroups File Source.productDivisionCode},\n\t\t{add columns.endDate},\n\t\t{add columns.userGroupShortName},\n\t\t{Data Conversion.regionCode},\n\t\t{Data Conversion.userGroupName},\n\t\t{Data Conversion.userGroupShortName},\n\t\t{Data Conversion.userGroupTypeCode},\n\t\t{Data Conversion.productDivisionCode},\n\t\t{Data Conversion.endDate},\n\t\t{Data Conversion.effDate})) ~> OutputPlaceHolderUserGroups\nSort aggregate(groupBy(),\n\trowcount = count(1)) ~> RowCount0\nRowCount0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RowCountCACHESINK"
+    }
+  }
+}

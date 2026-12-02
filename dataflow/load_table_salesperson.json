@@ -1,0 +1,43 @@
+{
+  "name" : "load_table_salesperson",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "Filesalesperson",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RowCount1CACHESINK"
+      }, {
+        "dataset" : null,
+        "name" : "RowCountCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "Generic_File_TGT",
+          "type" : "DatasetReference"
+        },
+        "name" : "OutputPlaceHolderODBCDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "DerivedColumn"
+      }, {
+        "name" : "RowCount10"
+      }, {
+        "name" : "DataConversion"
+      }, {
+        "name" : "RowCount0"
+      } ],
+      "script" : "\n\nsource(output(\n\t\tsales_category_id as string,\n\t\tsp_emp_key_id as string,\n\t\tstatus as string,\n\t\ttrading_category_id as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> Filesalesperson\nFilesalesperson derive(fucmc_funb_ind = ' ',\n\t\ttrading_category_id = iif(trim(toString((trading_category_id))) == '', toString(null()), trim(toString((trading_category_id))))) ~> DerivedColumn\nFilesalesperson aggregate(groupBy(),\n\trowcount = count(1)) ~> RowCount10\nDerivedColumn derive({Copy of trading_category_id} = toInteger(trading_category_id),\n\t\t{Copy of fucmc_funb_ind} = fucmc_funb_ind,\n\t\t{Copy of status} = status) ~> DataConversion\nRowCount10 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RowCount1CACHESINK\nDataConversion sink(input(\n\t\t{Copy of fucmc_funb_ind} as string,\n\t\t{Copy of status} as string,\n\t\t{Copy of trading_category_id} as decimal(18,0),\n\t\ttrading_category_id as string,\n\t\tfucmc_funb_ind as string,\n\t\tstatus as string,\n\t\tsales_category_id as string,\n\t\tsp_emp_key_id as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tmapColumn(\n\t\t{Copy of fucmc_funb_ind},\n\t\t{Copy of status},\n\t\t{Copy of trading_category_id},\n\t\ttrading_category_id,\n\t\tfucmc_funb_ind,\n\t\tstatus,\n\t\tsales_category_id,\n\t\tsp_emp_key_id)) ~> OutputPlaceHolderODBCDestination\nDataConversion aggregate(groupBy(),\n\trowcount = count(1)) ~> RowCount0\nRowCount0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RowCountCACHESINK"
+    }
+  }
+}

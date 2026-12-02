@@ -1,0 +1,40 @@
+{
+  "name" : "usersusertypes",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "UsersUserTypesfilesource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RowCountCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "Generic_File_TGT",
+          "type" : "DatasetReference"
+        },
+        "name" : "OutputPlaceHolderUsersUserTypes"
+      } ],
+      "transformations" : [ {
+        "name" : "addcolumns"
+      }, {
+        "name" : "convert"
+      }, {
+        "name" : "DataConversion"
+      }, {
+        "name" : "RowCount0"
+      } ],
+      "script" : "parameters{\n\tUSM_customerSelectMethod as string ()\n}\n\nsource(output(\n\t\teffDate as string,\n\t\tendDate as string,\n\t\tuserId as string,\n\t\tuserTypeCode as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> UsersUserTypesfilesource\nUsersUserTypesfilesource derive(endDate = iif(endDate == '', toString(null()), endDate),\n\t\tcustomerSelectMethod = $USM_customerSelectMethod,\n\t\teffTimestamp = toString('00:00:00'),\n\t\tendTimestamp = toString('23:59:59')) ~> addcolumns\naddcolumns derive(effDate = (toString(effDate) + ' ' + toString(effTimestamp)),\n\t\tendDate = (iif(isNull(endDate), toString(null()), (toString(endDate) + ' ' + toString(endTimestamp))))) ~> convert\nconvert derive(effDate = toTimestamp(toString(effDate, 'MM/dd/yyyy'), 'MM/dd/yyyy'),\n\t\tendDate = toTimestamp(toString(endDate, 'MM/dd/yyyy'), 'MM/dd/yyyy')) ~> DataConversion\nDataConversion sink(input(\n\t\tuserTypeCode as string,\n\t\tendDate as timestamp 'ect.format.datetime.hypen.4year2month2day2hour24mmnute2secondsdot6nanoseconds',\n\t\tcustomerSelectMethod as string,\n\t\teffDate as timestamp 'ect.format.datetime.hypen.4year2month2day2hour24mmnute2secondsdot6nanoseconds',\n\t\teffTimestamp as string,\n\t\tendTimestamp as string,\n\t\tuserId as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tmapColumn(\n\t\tuserTypeCode,\n\t\tendDate,\n\t\tcustomerSelectMethod,\n\t\teffDate,\n\t\teffTimestamp,\n\t\tendTimestamp,\n\t\tuserId)) ~> OutputPlaceHolderUsersUserTypes\nDataConversion aggregate(groupBy(),\n\trowcount = count(1)) ~> RowCount0\nRowCount0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RowCountCACHESINK"
+    }
+  }
+}

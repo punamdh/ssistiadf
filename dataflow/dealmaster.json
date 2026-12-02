@@ -1,0 +1,38 @@
+{
+  "name" : "dealmaster",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RowCountCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "Generic_File_TGT",
+          "type" : "DatasetReference"
+        },
+        "name" : "OutputPlaceHolderODBCDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "DerivedColumn"
+      }, {
+        "name" : "DataConversion"
+      }, {
+        "name" : "RowCount0"
+      } ],
+      "script" : "\n\nsource(output(\n\t\tdeal_name as string,\n\t\ttrade_date as string,\n\t\tsettle_date as string,\n\t\tdeal_size as string,\n\t\tprim_cusip as string,\n\t\tour_role as string,\n\t\tstatus as string,\n\t\toffer_price as string,\n\t\tdeal_id as string,\n\t\tentity as string,\n\t\tLdMgr as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource derive(settle_date = iif(length(settle_date) < 2, toString(null()), settle_date),\n\t\ttrade_date = iif(length(trade_date) < 2, toString(null()), trade_date),\n\t\tdeal_size = iif(deal_size == '' || isNull(deal_size), toString(null()), deal_size),\n\t\toffer_price = iif(trim(toString((offer_price))) == '', toString(null()), trim(toString((offer_price))))) ~> DerivedColumn\nDerivedColumn derive({Copy of entity} = entity,\n\t\t{Copy of our_role} = our_role,\n\t\t{Copy of LdMgr} = LdMgr,\n\t\t{Copy of status} = status,\n\t\t{Copy of deal_name} = deal_name,\n\t\t{Copy of prim_cusip} = prim_cusip) ~> DataConversion\nDataConversion sink(input(\n\t\t{Copy of status} as string,\n\t\t{Copy of prim_cusip} as string,\n\t\t{Copy of our_role} as string,\n\t\t{Copy of deal_name} as string,\n\t\t{Copy of LdMgr} as string,\n\t\t{Copy of entity} as string,\n\t\tdeal_name as string,\n\t\tprim_cusip as string,\n\t\tour_role as string,\n\t\tLdMgr as string,\n\t\tentity as string,\n\t\tstatus as string,\n\t\tsettle_date as string,\n\t\ttrade_date as string,\n\t\tdeal_size as string,\n\t\toffer_price as string,\n\t\tdeal_id as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tmapColumn(\n\t\t{Copy of status},\n\t\t{Copy of prim_cusip},\n\t\t{Copy of our_role},\n\t\t{Copy of deal_name},\n\t\t{Copy of LdMgr},\n\t\t{Copy of entity},\n\t\tdeal_name,\n\t\tprim_cusip,\n\t\tour_role,\n\t\tLdMgr,\n\t\tentity,\n\t\tstatus,\n\t\tsettle_date,\n\t\ttrade_date,\n\t\tdeal_size,\n\t\toffer_price,\n\t\tdeal_id)) ~> OutputPlaceHolderODBCDestination\nDataConversion aggregate(groupBy(),\n\trowcount = count(1)) ~> RowCount0\nRowCount0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RowCountCACHESINK"
+    }
+  }
+}

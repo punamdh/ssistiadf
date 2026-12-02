@@ -1,0 +1,336 @@
+{
+  "name" : "ppl_isp_stage_br2",
+  "type" : "Microsoft.DataFactory/factories/pipelines",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "activities" : [ {
+      "name" : "Log_Package_Start",
+      "type" : "Wait",
+      "policy" : null,
+      "dependsOn" : [ ],
+      "state" : "Inactive",
+      "description" : null,
+      "onInactiveMarkAs" : "Succeeded",
+      "typeProperties" : {
+        "waitTimeInSeconds" : 10
+      }
+    }, {
+      "name" : "SQL_EffectiveDate",
+      "type" : "Wait",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "Log_Package_Start",
+        "dependencyConditions" : [ "Completed" ]
+      } ],
+      "state" : "Inactive",
+      "description" : null,
+      "onInactiveMarkAs" : "Succeeded",
+      "typeProperties" : {
+        "waitTimeInSeconds" : 10
+      }
+    }, {
+      "name" : "Set_EffectiveDate_as_Today_0",
+      "type" : "IfCondition",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "SQL_EffectiveDate",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "expression" : {
+          "value" : "@equals(variables('EffectiveDateIsNow'),true)",
+          "type" : "Expression"
+        },
+        "ifFalseActivities" : [ ],
+        "ifTrueActivities" : [ {
+          "name" : "SETVAR_Set_EffectiveDate_as_Today",
+          "type" : "SetVariable",
+          "policy" : {
+            "timeout" : "00:30:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 0,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "description" : "Expression Task",
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "variableName" : "EffectiveDate",
+            "value" : {
+              "value" : "@concat(string(formatDateTime(utcNow(), 'yyyy')), '/', notConvertedectfunctionstringreplicate('0', sub(2, length(string(formatDateTime(utcNow(), 'MM'))))), string(formatDateTime(utcNow(), 'MM')), '/', notConvertedectfunctionstringreplicate('0', sub(2, length(string(dayOfMonth(utcNow()))))), string(dayOfMonth(utcNow())))",
+              "type" : "Expression"
+            }
+          }
+        }, {
+          "name" : "EP_TradeHistCancelled",
+          "type" : "ExecutePipeline",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "SETVAR_Set_EffectiveDate_as_Today",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "userProperties" : null,
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "pipeline" : {
+              "referenceName" : "ppl_set_effectivedate_as_today_0",
+              "type" : "PipelineReference"
+            },
+            "waitOnCompletion" : true,
+            "parameters" : { }
+          }
+        }, {
+          "name" : "CheckForEvents",
+          "type" : "AzureFunctionActivity",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ {
+            "activity" : "EP_TradeHistCancelled",
+            "dependencyConditions" : [ "Completed" ]
+          } ],
+          "state" : null,
+          "description" : "Script Task",
+          "onInactiveMarkAs" : null,
+          "linkedServiceName" : {
+            "referenceName" : "AzureFunction1",
+            "type" : "LinkedServiceReference"
+          },
+          "typeProperties" : {
+            "functionName" : {
+              "value" : "CheckForEvents",
+              "type" : "Expression"
+            },
+            "method" : "POST",
+            "headers" : { }
+          }
+        }, {
+          "name" : "Log_Package_Stop",
+          "type" : "Wait",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "CheckForEvents",
+            "dependencyConditions" : [ "Completed" ]
+          } ],
+          "state" : "Inactive",
+          "description" : null,
+          "onInactiveMarkAs" : "Succeeded",
+          "typeProperties" : {
+            "waitTimeInSeconds" : 10
+          }
+        }, {
+          "name" : "EP_Email_Errors_and_Warnings_0",
+          "type" : "ExecutePipeline",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "CheckForEvents",
+            "dependencyConditions" : [ "Completed" ]
+          } ],
+          "userProperties" : null,
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "pipeline" : {
+              "referenceName" : "ppl_set_effectivedate_as_today_0_2",
+              "type" : "PipelineReference"
+            },
+            "waitOnCompletion" : true,
+            "parameters" : { }
+          }
+        }, {
+          "name" : "EP_Log_OnError_EventDetails_0",
+          "type" : "ExecutePipeline",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "CheckForEvents",
+            "dependencyConditions" : [ "Completed" ]
+          } ],
+          "userProperties" : null,
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "pipeline" : {
+              "referenceName" : "ppl_set_effectivedate_as_today_0_3",
+              "type" : "PipelineReference"
+            },
+            "waitOnCompletion" : true,
+            "parameters" : { }
+          }
+        } ]
+      }
+    } ],
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "parameters" : { },
+    "variables" : {
+      "DTSXPath" : {
+        "type" : "String",
+        "defaultValue" : "Daily\\Daily\\"
+      },
+      "WarningMessage" : {
+        "type" : "String"
+      },
+      "AppProcessGroup1" : {
+        "type" : "String",
+        "defaultValue" : "TradeHist"
+      },
+      "AppProcessGroup2" : {
+        "type" : "String",
+        "defaultValue" : "TradeHistCancelled"
+      },
+      "OLEDB_Hydra_SurveillanceStage" : {
+        "type" : "String"
+      },
+      "TradeHistCancelledProcessName" : {
+        "type" : "String"
+      },
+      "OLEDB_Hydra_Logging" : {
+        "type" : "String"
+      },
+      "TradeHist" : {
+        "type" : "String"
+      },
+      "SQL_AppProcessGroup2" : {
+        "type" : "String",
+        "defaultValue" : "EXEC [ssis].[GetAppProcessPackage] 'ISP_Stage_BR2','TradeHistCancelled';"
+      },
+      "EffectiveDateIsNow" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "TradeHistProcessID" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "ErrorFlagGroup2" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "ApplicationFeedDirectory" : {
+        "type" : "String"
+      },
+      "ErrorFlagGroup1" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "SQL_AppProcessGroup1" : {
+        "type" : "String",
+        "defaultValue" : "EXEC [ssis].[GetAppProcessPackage] 'ISP_Stage_BR2','TradeHist';"
+      },
+      "LogFile" : {
+        "type" : "String",
+        "defaultValue" : "ISP_Stage_BR2_20260519.log"
+      },
+      "FailPackageOnFailure" : {
+        "type" : "Boolean",
+        "defaultValue" : true
+      },
+      "SQL_EffectiveDate" : {
+        "type" : "String",
+        "defaultValue" : "SELECT convert(varchar(10),dateadd(dd,0,day_curr_d),126) as EffectiveDate, [day_bus_first_o_mo_i] as FirstBusDayOfMonth FROM [dbo].[days_bus_usa]"
+      },
+      "TradeHistPackage" : {
+        "type" : "String"
+      },
+      "OLEDB_Hydra_compliance" : {
+        "type" : "String"
+      },
+      "EmailSubject" : {
+        "type" : "String"
+      },
+      "PackageExecStatus" : {
+        "type" : "String",
+        "defaultValue" : "1"
+      },
+      "TradeHistCancelledProcessID" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "TradeHistProcessName" : {
+        "type" : "String"
+      },
+      "vErrorMessage" : {
+        "type" : "String"
+      },
+      "LogsDirectory" : {
+        "type" : "String"
+      },
+      "EmailMessage" : {
+        "type" : "String"
+      },
+      "ProjectDirectory" : {
+        "type" : "String",
+        "defaultValue" : "Daily\\Daily\\"
+      },
+      "ApplicationName" : {
+        "type" : "String",
+        "defaultValue" : "ISP_Stage_BR2"
+      },
+      "ErrorFlag" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "TradeHistCancelledPackageGUID" : {
+        "type" : "String"
+      },
+      "TradeHistCancelledPackage" : {
+        "type" : "String"
+      },
+      "TradeHistPackageGUID" : {
+        "type" : "String"
+      },
+      "FirstBusDayOfMonth" : {
+        "type" : "String",
+        "defaultValue" : "N"
+      },
+      "EventDetails" : {
+        "type" : "String"
+      },
+      "SSISDirectory" : {
+        "type" : "String"
+      },
+      "SMTP_Mail" : {
+        "type" : "String"
+      },
+      "EmailRecipientForErrors" : {
+        "type" : "String",
+        "defaultValue" : "rodolfo.guadarrama@wellsfargo.com;chad.wortham@wellsfargo.com"
+      },
+      "Environment" : {
+        "type" : "String",
+        "defaultValue" : "LOCAL"
+      },
+      "TradeHistCancelled" : {
+        "type" : "String"
+      },
+      "SourceDirectory" : {
+        "type" : "String"
+      },
+      "ErrorMessage" : {
+        "type" : "String"
+      },
+      "EffectiveDate" : {
+        "type" : "String",
+        "defaultValue" : "'1/16/2019'"
+      },
+      "WarningFlag" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      }
+    }
+  }
+}

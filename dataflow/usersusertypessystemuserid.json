@@ -1,0 +1,42 @@
+{
+  "name" : "usersusertypessystemuserid",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "UsersUserTypesSystemUserIdfilesource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RowCountCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "Generic_File_TGT",
+          "type" : "DatasetReference"
+        },
+        "name" : "OutputPlaceHolderUsersUserTypesSystemUserId"
+      } ],
+      "transformations" : [ {
+        "name" : "addcolumns"
+      }, {
+        "name" : "convert"
+      }, {
+        "name" : "DataConversion"
+      }, {
+        "name" : "Sort"
+      }, {
+        "name" : "RowCount0"
+      } ],
+      "script" : "\n\nsource(output(\n\t\teffDate as string,\n\t\tendDate as string,\n\t\tsystemCode as string,\n\t\tsystemUserId as string,\n\t\tuserId as string,\n\t\tuserTypeCode as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> UsersUserTypesSystemUserIdfilesource\nUsersUserTypesSystemUserIdfilesource derive(endDate = iif(endDate == '', toString(null()), endDate),\n\t\tsystemUserId = upper(systemUserId),\n\t\tuserTypeCode = upper(userTypeCode),\n\t\tsystemCode = upper(systemCode),\n\t\teffTimestamp = toString('00:00:00'),\n\t\tendTimestamp = toString('23:59:59')) ~> addcolumns\naddcolumns derive(endDate = (iif(isNull(endDate), toString(null()), (toString(endDate) + ' ' + toString(endTimestamp)))),\n\t\teffDate = (toString(effDate) + ' ' + toString(effTimestamp))) ~> convert\nconvert derive(effDate = toTimestamp(toString(effDate, 'MM/dd/yyyy'), 'MM/dd/yyyy'),\n\t\tendDate = toTimestamp(toString(endDate, 'MM/dd/yyyy'), 'MM/dd/yyyy')) ~> DataConversion\nDataConversion sort(asc(userId, false),asc(systemUserId, false),asc(systemCode, false),asc(userTypeCode, false),asc(endDate, false),asc(effDate, false)) ~> Sort\nSort sink(input(\n\t\t{UsersUserTypesSystemUserId file source.effDate} as string,\n\t\t{UsersUserTypesSystemUserId file source.endDate} as string,\n\t\t{UsersUserTypesSystemUserId file source.systemCode} as string,\n\t\t{UsersUserTypesSystemUserId file source.systemUserId} as string,\n\t\tuserId as string,\n\t\t{UsersUserTypesSystemUserId file source.userTypeCode} as string,\n\t\t{add columns.endDate} as string,\n\t\t{add columns.systemUserId} as string,\n\t\t{add columns.userTypeCode} as string,\n\t\t{add columns.systemCode} as string,\n\t\t{Data Conversion.systemCode} as string,\n\t\t{Data Conversion.systemUserId} as string,\n\t\t{Data Conversion.userTypeCode} as string,\n\t\t{Data Conversion.endDate} as timestamp 'ect.format.datetime.hypen.4year2month2day2hour24mmnute2secondsdot6nanoseconds',\n\t\t{Data Conversion.effDate} as timestamp 'ect.format.datetime.hypen.4year2month2day2hour24mmnute2secondsdot6nanoseconds'\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tmapColumn(\n\t\t{UsersUserTypesSystemUserId file source.effDate},\n\t\t{UsersUserTypesSystemUserId file source.endDate},\n\t\t{UsersUserTypesSystemUserId file source.systemCode},\n\t\t{UsersUserTypesSystemUserId file source.systemUserId},\n\t\tuserId,\n\t\t{UsersUserTypesSystemUserId file source.userTypeCode},\n\t\t{add columns.endDate},\n\t\t{add columns.systemUserId},\n\t\t{add columns.userTypeCode},\n\t\t{add columns.systemCode},\n\t\t{Data Conversion.systemCode},\n\t\t{Data Conversion.systemUserId},\n\t\t{Data Conversion.userTypeCode},\n\t\t{Data Conversion.endDate},\n\t\t{Data Conversion.effDate})) ~> OutputPlaceHolderUsersUserTypesSystemUserId\nSort aggregate(groupBy(),\n\trowcount = count(1)) ~> RowCount0\nRowCount0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RowCountCACHESINK"
+    }
+  }
+}

@@ -1,0 +1,474 @@
+{
+  "name" : "ppl_isp_zis_position_load",
+  "type" : "Microsoft.DataFactory/factories/pipelines",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "activities" : [ {
+      "name" : "Log_Package_Start",
+      "type" : "Wait",
+      "policy" : null,
+      "dependsOn" : [ ],
+      "state" : "Inactive",
+      "description" : null,
+      "onInactiveMarkAs" : "Succeeded",
+      "typeProperties" : {
+        "waitTimeInSeconds" : 10
+      }
+    }, {
+      "name" : "EventDetails",
+      "type" : "AzureFunctionActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "Log_Package_Start",
+        "dependencyConditions" : [ "Completed" ]
+      } ],
+      "state" : null,
+      "description" : "Script Task",
+      "onInactiveMarkAs" : null,
+      "linkedServiceName" : {
+        "referenceName" : "AzureFunction1",
+        "type" : "LinkedServiceReference"
+      },
+      "typeProperties" : {
+        "functionName" : {
+          "value" : "EventDetails",
+          "type" : "Expression"
+        },
+        "method" : "POST",
+        "headers" : { }
+      }
+    }, {
+      "name" : "SQL_EffectiveDate",
+      "type" : "Wait",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "EventDetails",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : "Inactive",
+      "description" : null,
+      "onInactiveMarkAs" : "Succeeded",
+      "typeProperties" : {
+        "waitTimeInSeconds" : 10
+      }
+    }, {
+      "name" : "Application_Configuration",
+      "type" : "IfCondition",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "SQL_EffectiveDate",
+        "dependencyConditions" : [ "Succeeded" ]
+      }, {
+        "activity" : "EventDetails",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "expression" : {
+          "value" : "@equals(1,1)",
+          "type" : "Expression"
+        },
+        "ifFalseActivities" : [ ],
+        "ifTrueActivities" : [ {
+          "name" : "Get_AppConfiguration",
+          "type" : "Wait",
+          "policy" : null,
+          "dependsOn" : [ ],
+          "state" : "Inactive",
+          "description" : null,
+          "onInactiveMarkAs" : "Succeeded",
+          "typeProperties" : {
+            "waitTimeInSeconds" : 10
+          }
+        }, {
+          "name" : "EP_Foreach_App_Variable_0",
+          "type" : "ExecutePipeline",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "Get_AppConfiguration",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "userProperties" : null,
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "pipeline" : {
+              "referenceName" : "ppl_application_configuration",
+              "type" : "PipelineReference"
+            },
+            "waitOnCompletion" : true,
+            "parameters" : { }
+          }
+        } ]
+      }
+    }, {
+      "name" : "Set_EffectiveDate_as_Today_0",
+      "type" : "IfCondition",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "SQL_EffectiveDate",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "expression" : {
+          "value" : "@equals(variables('EffectiveDateIsNow'),true)",
+          "type" : "Expression"
+        },
+        "ifFalseActivities" : [ ],
+        "ifTrueActivities" : [ {
+          "name" : "SETVAR_Set_EffectiveDate_as_Today",
+          "type" : "SetVariable",
+          "policy" : {
+            "timeout" : "00:30:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 0,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "description" : "Expression Task",
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "variableName" : "EffectiveDate",
+            "value" : {
+              "value" : "@concat(string(formatDateTime(utcNow(), 'yyyy')), '/', notConvertedectfunctionstringreplicate('0', sub(2, length(string(formatDateTime(utcNow(), 'MM'))))), string(formatDateTime(utcNow(), 'MM')), '/', notConvertedectfunctionstringreplicate('0', sub(2, length(string(dayOfMonth(utcNow()))))), string(dayOfMonth(utcNow())))",
+              "type" : "Expression"
+            }
+          }
+        } ]
+      }
+    }, {
+      "name" : "PositionHistBr",
+      "type" : "IfCondition",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "Application_Configuration",
+        "dependencyConditions" : [ "Succeeded" ]
+      }, {
+        "activity" : "Set_EffectiveDate_as_Today_0",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "expression" : {
+          "value" : "@equals(1,1)",
+          "type" : "Expression"
+        },
+        "ifFalseActivities" : [ ],
+        "ifTrueActivities" : [ {
+          "name" : "SQL_PositionHistBr",
+          "type" : "Wait",
+          "policy" : null,
+          "dependsOn" : [ ],
+          "state" : "Inactive",
+          "description" : null,
+          "onInactiveMarkAs" : "Succeeded",
+          "typeProperties" : {
+            "waitTimeInSeconds" : 10
+          }
+        }, {
+          "name" : "EP_Foreach_AppProcessImport0_0",
+          "type" : "ExecutePipeline",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "SQL_PositionHistBr",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "userProperties" : null,
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "pipeline" : {
+              "referenceName" : "ppl_positionhistbr",
+              "type" : "PipelineReference"
+            },
+            "waitOnCompletion" : true,
+            "parameters" : { }
+          }
+        } ]
+      }
+    }, {
+      "name" : "CheckForEvents",
+      "type" : "AzureFunctionActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "PositionHistBr",
+        "dependencyConditions" : [ "Completed" ]
+      } ],
+      "state" : null,
+      "description" : "Script Task",
+      "onInactiveMarkAs" : null,
+      "linkedServiceName" : {
+        "referenceName" : "AzureFunction1",
+        "type" : "LinkedServiceReference"
+      },
+      "typeProperties" : {
+        "functionName" : {
+          "value" : "CheckForEvents",
+          "type" : "Expression"
+        },
+        "method" : "POST",
+        "headers" : { }
+      }
+    }, {
+      "name" : "Log_Package_Stop",
+      "type" : "Wait",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "CheckForEvents",
+        "dependencyConditions" : [ "Completed" ]
+      } ],
+      "state" : "Inactive",
+      "description" : null,
+      "onInactiveMarkAs" : "Succeeded",
+      "typeProperties" : {
+        "waitTimeInSeconds" : 10
+      }
+    }, {
+      "name" : "Email_Errors_and_Warnings_0",
+      "type" : "IfCondition",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "CheckForEvents",
+        "dependencyConditions" : [ "Completed" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "expression" : {
+          "value" : "@and(not(equals(variables('Environment'),'LOCAL')), (or(equals(variables('ErrorFlag'),true), equals(variables('WarningFlag'),true))))",
+          "type" : "Expression"
+        },
+        "ifFalseActivities" : [ ],
+        "ifTrueActivities" : [ {
+          "name" : "EP_Email_Errors_and_Warnings",
+          "type" : "ExecutePipeline",
+          "policy" : null,
+          "dependsOn" : [ ],
+          "userProperties" : null,
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "pipeline" : {
+              "referenceName" : "Generic_email",
+              "type" : "PipelineReference"
+            },
+            "waitOnCompletion" : true,
+            "parameters" : {
+              "Pipeline_Name" : {
+                "value" : "@pipeline().Pipeline",
+                "type" : "Expression"
+              }
+            }
+          }
+        } ]
+      }
+    }, {
+      "name" : "Log_OnError_EventDetails_0",
+      "type" : "IfCondition",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "CheckForEvents",
+        "dependencyConditions" : [ "Completed" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "expression" : {
+          "value" : "@or(equals(variables('ErrorFlag'),true), equals(variables('WarningFlag'),true))",
+          "type" : "Expression"
+        },
+        "ifFalseActivities" : [ ],
+        "ifTrueActivities" : [ {
+          "name" : "Log_OnError_EventDetails",
+          "type" : "Wait",
+          "policy" : null,
+          "dependsOn" : [ ],
+          "state" : "Inactive",
+          "description" : null,
+          "onInactiveMarkAs" : "Succeeded",
+          "typeProperties" : {
+            "waitTimeInSeconds" : 10
+          }
+        } ]
+      }
+    } ],
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "parameters" : { },
+    "variables" : {
+      "SQL_CustPostHist" : {
+        "type" : "String",
+        "defaultValue" : "EXEC [ssis].[GetAppProcessPackage] 'ISP_ZIS_Position_Load','ISP_ZIS_CustPostHist'"
+      },
+      "DTSXPath" : {
+        "type" : "String",
+        "defaultValue" : "G:\\dev\\git\\SSIS\\Shared Services\\SSIS\\Daily\\Daily\\"
+      },
+      "WarningMessage" : {
+        "type" : "String"
+      },
+      "CustPostHistPackage" : {
+        "type" : "String"
+      },
+      "OLEDB_Hydra_SurveillanceStage" : {
+        "type" : "String"
+      },
+      "PostHistBr" : {
+        "type" : "String"
+      },
+      "PostHistBrPackageGUID" : {
+        "type" : "String"
+      },
+      "OLEDB_Hydra_Logging" : {
+        "type" : "String"
+      },
+      "CustPostHist" : {
+        "type" : "String"
+      },
+      "EffectiveDateIsNow" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "ApplicationFeedDirectory" : {
+        "type" : "String"
+      },
+      "SQL_PostHistBr" : {
+        "type" : "String",
+        "defaultValue" : "EXEC [ssis].[GetAppProcessPackage] 'ISP_ZIS_Position_Load','ISP_ZIS_PositionHistBr'"
+      },
+      "ErrorFlagMultiImports" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "LogFile" : {
+        "type" : "String",
+        "defaultValue" : "ISP_ZIS_Position_Load_20260519.log"
+      },
+      "FailPackageOnFailure" : {
+        "type" : "Boolean",
+        "defaultValue" : true
+      },
+      "SQL_EffectiveDate" : {
+        "type" : "String",
+        "defaultValue" : "SELECT convert(varchar(10),dateadd(dd,0,day_curr_d),126) as EffectiveDate, [day_bus_first_o_mo_i] as FirstBusDayOfMonth FROM [dbo].[days_bus_usa]"
+      },
+      "PostHistBrPackage" : {
+        "type" : "String"
+      },
+      "OLEDB_Hydra_compliance" : {
+        "type" : "String"
+      },
+      "EmailSubject" : {
+        "type" : "String"
+      },
+      "PackageExecStatus" : {
+        "type" : "String",
+        "defaultValue" : "1"
+      },
+      "vErrorMessage" : {
+        "type" : "String"
+      },
+      "LogsDirectory" : {
+        "type" : "String",
+        "defaultValue" : "G:\\dev\\git\\SSIS\\Shared Services\\Logs\\"
+      },
+      "EmailMessage" : {
+        "type" : "String"
+      },
+      "ProjectDirectory" : {
+        "type" : "String",
+        "defaultValue" : "Daily\\Daily\\"
+      },
+      "ApplicationName" : {
+        "type" : "String",
+        "defaultValue" : "ISP_ZIS_Position_Load"
+      },
+      "ErrorFlag" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "CustPostHistProcessID" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "CustPostHistProcessName" : {
+        "type" : "String"
+      },
+      "PostHistBrProcessName" : {
+        "type" : "String"
+      },
+      "FirstBusDayOfMonth" : {
+        "type" : "String",
+        "defaultValue" : "N"
+      },
+      "EventDetails" : {
+        "type" : "String"
+      },
+      "SSISDirectory" : {
+        "type" : "String",
+        "defaultValue" : "G:\\dev\\git\\SSIS\\Shared Services\\SSIS\\"
+      },
+      "PostHistBrProcessID" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "SMTP_Mail" : {
+        "type" : "String",
+        "defaultValue" : "SmtpServer=mail-relay.cps.wellsfargo.net;UseWindowsAuthentication=True;EnableSsl=False;"
+      },
+      "EmailRecipientForErrors" : {
+        "type" : "String",
+        "defaultValue" : "Chad.Wortham@wellsfargo.com;Rodolfo.Guadarrama@wellsfargo.com;sujay.wagh@wellsfargo.com"
+      },
+      "Environment" : {
+        "type" : "String",
+        "defaultValue" : "LOCAL"
+      },
+      "SourceDirectory" : {
+        "type" : "String",
+        "defaultValue" : "G:\\dev\\NDM\\InBound\\"
+      },
+      "ErrorMessage" : {
+        "type" : "String"
+      },
+      "CustPostHistPackageGUID" : {
+        "type" : "String"
+      },
+      "EffectiveDate" : {
+        "type" : "String",
+        "defaultValue" : "'1/16/2019'"
+      },
+      "WarningFlag" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      }
+    }
+  }
+}

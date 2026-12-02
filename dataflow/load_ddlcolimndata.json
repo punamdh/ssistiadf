@@ -1,0 +1,33 @@
+{
+  "name" : "load_ddlcolimndata",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "OLEDBDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "DerivedColumn"
+      }, {
+        "name" : "DataConversion"
+      } ],
+      "script" : "parameters{\n\tOLEDBDestination_outputfilename as string ()\n}\n\nsource(output(\n\t\tddlColSeq as string,\n\t\tddlColDataSeq as string,\n\t\tcolDisplayData as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource derive(status = ' ',\n\t\tcolCodeData = ' ') ~> DerivedColumn\nDerivedColumn derive({Copy of ddlColDataSeq} = toInteger(ddlColDataSeq),\n\t\t{Copy of colCodeData} = colCodeData,\n\t\t{Copy of colDisplayData} = colDisplayData,\n\t\t{Copy of status} = status,\n\t\t{Copy of ddlColSeq} = toInteger(ddlColSeq)) ~> DataConversion\nDataConversion sink(input(\n\t\tddlColDataSeq as integer,\n\t\tcolCodeData as string,\n\t\tcolDisplayData as string,\n\t\tddlColSeq as integer,\n\t\tstatus as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tddlColDataSeq = {Copy of ddlColDataSeq},\n\t\tcolCodeData = {Copy of colCodeData},\n\t\tcolDisplayData = {Copy of colDisplayData},\n\t\tddlColSeq = {Copy of ddlColSeq},\n\t\tstatus = {Copy of status}),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination"
+    }
+  }
+}

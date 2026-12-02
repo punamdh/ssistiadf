@@ -1,0 +1,914 @@
+{
+  "name" : "ppl_usm_exporthost",
+  "type" : "Microsoft.DataFactory/factories/pipelines",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "activities" : [ {
+      "name" : "AppProcessConfiguration",
+      "type" : "IfCondition",
+      "policy" : null,
+      "dependsOn" : [ ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "expression" : {
+          "value" : "@equals(1,1)",
+          "type" : "Expression"
+        },
+        "ifFalseActivities" : [ ],
+        "ifTrueActivities" : [ {
+          "name" : "Get_AppProcessConfiguration",
+          "type" : "Wait",
+          "policy" : null,
+          "dependsOn" : [ ],
+          "state" : "Inactive",
+          "description" : null,
+          "onInactiveMarkAs" : "Succeeded",
+          "typeProperties" : {
+            "waitTimeInSeconds" : 10
+          }
+        }, {
+          "name" : "EP_Foreach_CFG_Variable_0",
+          "type" : "ExecutePipeline",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "Get_AppProcessConfiguration",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "userProperties" : null,
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "pipeline" : {
+              "referenceName" : "ppl_appprocessconfiguration",
+              "type" : "PipelineReference"
+            },
+            "waitOnCompletion" : true,
+            "parameters" : { }
+          }
+        }, {
+          "name" : "Set_CFG_FileName_from_EffDate",
+          "type" : "AzureFunctionActivity",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ {
+            "activity" : "EP_Foreach_CFG_Variable_0",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : "Inactive",
+          "description" : "Script Task",
+          "onInactiveMarkAs" : "Succeeded",
+          "linkedServiceName" : {
+            "referenceName" : "AzureFunction1",
+            "type" : "LinkedServiceReference"
+          },
+          "typeProperties" : {
+            "functionName" : {
+              "value" : "Set_CFG_FileName_from_EffDate",
+              "type" : "Expression"
+            },
+            "method" : "POST",
+            "headers" : { }
+          }
+        } ]
+      }
+    }, {
+      "name" : "SetEffectiveDateANDStartStep",
+      "type" : "AzureFunctionActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "AppProcessConfiguration",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : "Script Task",
+      "onInactiveMarkAs" : null,
+      "linkedServiceName" : {
+        "referenceName" : "AzureFunction1",
+        "type" : "LinkedServiceReference"
+      },
+      "typeProperties" : {
+        "functionName" : {
+          "value" : "SetEffectiveDateANDStartStep",
+          "type" : "Expression"
+        },
+        "method" : "POST",
+        "headers" : { }
+      }
+    }, {
+      "name" : "Cleanup_-_STEP_1",
+      "type" : "IfCondition",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "SetEffectiveDateANDStartStep",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "expression" : {
+          "value" : "@equals(variables('CFG_StartStep'),1)",
+          "type" : "Expression"
+        },
+        "ifFalseActivities" : [ ],
+        "ifTrueActivities" : [ {
+          "name" : "Delete_Previous_File",
+          "type" : "AzureFunctionActivity",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "description" : "Script Task",
+          "onInactiveMarkAs" : null,
+          "linkedServiceName" : {
+            "referenceName" : "AzureFunction1",
+            "type" : "LinkedServiceReference"
+          },
+          "typeProperties" : {
+            "functionName" : {
+              "value" : "Delete_Previous_File",
+              "type" : "Expression"
+            },
+            "method" : "POST",
+            "headers" : { }
+          }
+        }, {
+          "name" : "SET_CFG_StartStep_AND_CFG_FileName",
+          "type" : "Wait",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "Delete_Previous_File",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : "Inactive",
+          "description" : null,
+          "onInactiveMarkAs" : "Succeeded",
+          "typeProperties" : {
+            "waitTimeInSeconds" : 10
+          }
+        }, {
+          "name" : "SETVAR_CFG_StartStep",
+          "type" : "SetVariable",
+          "policy" : {
+            "timeout" : "00:30:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 0,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ {
+            "activity" : "SET_CFG_StartStep_AND_CFG_FileName",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "description" : "Expression Task",
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "variableName" : "CFG_StartStep",
+            "value" : {
+              "value" : "@concat(variables('CFG_StartStep'), 1)",
+              "type" : "Expression"
+            }
+          }
+        }, {
+          "name" : "Log_Cleanup",
+          "type" : "Wait",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "SETVAR_CFG_StartStep",
+            "dependencyConditions" : [ "Completed" ]
+          } ],
+          "state" : "Inactive",
+          "description" : null,
+          "onInactiveMarkAs" : "Succeeded",
+          "typeProperties" : {
+            "waitTimeInSeconds" : 10
+          }
+        } ]
+      }
+    }, {
+      "name" : "PreValidation_-_STEP_2",
+      "type" : "IfCondition",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "Cleanup_-_STEP_1",
+        "dependencyConditions" : [ "Succeeded" ]
+      }, {
+        "activity" : "SetEffectiveDateANDStartStep",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "expression" : {
+          "value" : "@equals(variables('CFG_StartStep'),2)",
+          "type" : "Expression"
+        },
+        "ifFalseActivities" : [ ],
+        "ifTrueActivities" : [ {
+          "name" : "Log_Validate_Start",
+          "type" : "Wait",
+          "policy" : null,
+          "dependsOn" : [ ],
+          "state" : "Inactive",
+          "description" : null,
+          "onInactiveMarkAs" : "Succeeded",
+          "typeProperties" : {
+            "waitTimeInSeconds" : 10
+          }
+        }, {
+          "name" : "Get_TableRowCount",
+          "type" : "Wait",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "Log_Validate_Start",
+            "dependencyConditions" : [ "Completed" ]
+          } ],
+          "state" : "Inactive",
+          "description" : null,
+          "onInactiveMarkAs" : "Succeeded",
+          "typeProperties" : {
+            "waitTimeInSeconds" : 10
+          }
+        }, {
+          "name" : "Set_PreValDetails",
+          "type" : "AzureFunctionActivity",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ {
+            "activity" : "Get_TableRowCount",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "description" : "Script Task",
+          "onInactiveMarkAs" : null,
+          "linkedServiceName" : {
+            "referenceName" : "AzureFunction1",
+            "type" : "LinkedServiceReference"
+          },
+          "typeProperties" : {
+            "functionName" : {
+              "value" : "Set_PreValDetails",
+              "type" : "Expression"
+            },
+            "method" : "POST",
+            "headers" : { }
+          }
+        }, {
+          "name" : "Log_Validate_Stop",
+          "type" : "Wait",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "Set_PreValDetails",
+            "dependencyConditions" : [ "Completed" ]
+          } ],
+          "state" : "Inactive",
+          "description" : null,
+          "onInactiveMarkAs" : "Succeeded",
+          "typeProperties" : {
+            "waitTimeInSeconds" : 10
+          }
+        }, {
+          "name" : "SET_CFG_StartStep_-_CFG_PkgSummaryID1",
+          "type" : "Wait",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "Log_Validate_Stop",
+            "dependencyConditions" : [ "Succeeded" ]
+          }, {
+            "activity" : "Set_PreValDetails",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : "Inactive",
+          "description" : null,
+          "onInactiveMarkAs" : "Succeeded",
+          "typeProperties" : {
+            "waitTimeInSeconds" : 10
+          }
+        }, {
+          "name" : "SETVAR_CFG_StartStep2",
+          "type" : "SetVariable",
+          "policy" : {
+            "timeout" : "00:30:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 0,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ {
+            "activity" : "SET_CFG_StartStep_-_CFG_PkgSummaryID1",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "description" : "Expression Task",
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "variableName" : "CFG_StartStep",
+            "value" : {
+              "value" : "@concat(variables('CFG_StartStep'), 1)",
+              "type" : "Expression"
+            }
+          }
+        }, {
+          "name" : "Log_PreValidation",
+          "type" : "Wait",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "SETVAR_CFG_StartStep2",
+            "dependencyConditions" : [ "Completed" ]
+          } ],
+          "state" : "Inactive",
+          "description" : null,
+          "onInactiveMarkAs" : "Succeeded",
+          "typeProperties" : {
+            "waitTimeInSeconds" : 10
+          }
+        } ]
+      }
+    }, {
+      "name" : "Export_Data_-_STEP_3",
+      "type" : "IfCondition",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "PreValidation_-_STEP_2",
+        "dependencyConditions" : [ "Succeeded" ]
+      }, {
+        "activity" : "SetEffectiveDateANDStartStep",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "expression" : {
+          "value" : "@equals(variables('CFG_StartStep'),3)",
+          "type" : "Expression"
+        },
+        "ifFalseActivities" : [ ],
+        "ifTrueActivities" : [ {
+          "name" : "Log_Load_Start",
+          "type" : "Wait",
+          "policy" : null,
+          "dependsOn" : [ ],
+          "state" : "Inactive",
+          "description" : null,
+          "onInactiveMarkAs" : "Succeeded",
+          "typeProperties" : {
+            "waitTimeInSeconds" : 10
+          }
+        }, {
+          "name" : "Log_Load_Stop",
+          "type" : "Wait",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "Log_Load_Start",
+            "dependencyConditions" : [ "Completed" ]
+          } ],
+          "state" : "Inactive",
+          "description" : null,
+          "onInactiveMarkAs" : "Succeeded",
+          "typeProperties" : {
+            "waitTimeInSeconds" : 10
+          }
+        }, {
+          "name" : "SET_CFG_StartStep_-_CFG_PkgSummaryID",
+          "type" : "Wait",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "Log_Load_Stop",
+            "dependencyConditions" : [ "Succeeded" ]
+          }, {
+            "activity" : "Log_Load_Start",
+            "dependencyConditions" : [ "Completed" ]
+          } ],
+          "state" : "Inactive",
+          "description" : null,
+          "onInactiveMarkAs" : "Succeeded",
+          "typeProperties" : {
+            "waitTimeInSeconds" : 10
+          }
+        }, {
+          "name" : "SETVAR_CFG_StartStep0",
+          "type" : "SetVariable",
+          "policy" : {
+            "timeout" : "00:30:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 0,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ {
+            "activity" : "SET_CFG_StartStep_-_CFG_PkgSummaryID",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "description" : "Expression Task",
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "variableName" : "CFG_StartStep",
+            "value" : {
+              "value" : "@concat(variables('CFG_StartStep'), 1)",
+              "type" : "Expression"
+            }
+          }
+        }, {
+          "name" : "Log_Export",
+          "type" : "Wait",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "SETVAR_CFG_StartStep0",
+            "dependencyConditions" : [ "Completed" ]
+          } ],
+          "state" : "Inactive",
+          "description" : null,
+          "onInactiveMarkAs" : "Succeeded",
+          "typeProperties" : {
+            "waitTimeInSeconds" : 10
+          }
+        } ]
+      }
+    }, {
+      "name" : "PostValidation_-_STEP_4",
+      "type" : "IfCondition",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "Export_Data_-_STEP_3",
+        "dependencyConditions" : [ "Succeeded" ]
+      }, {
+        "activity" : "SetEffectiveDateANDStartStep",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "expression" : {
+          "value" : "@equals(variables('CFG_StartStep'),4)",
+          "type" : "Expression"
+        },
+        "ifFalseActivities" : [ ],
+        "ifTrueActivities" : [ {
+          "name" : "GetRowCounts",
+          "type" : "Wait",
+          "policy" : null,
+          "dependsOn" : [ ],
+          "state" : "Inactive",
+          "description" : null,
+          "onInactiveMarkAs" : "Succeeded",
+          "typeProperties" : {
+            "waitTimeInSeconds" : 10
+          }
+        }, {
+          "name" : "RowCount_Check",
+          "type" : "AzureFunctionActivity",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ {
+            "activity" : "GetRowCounts",
+            "dependencyConditions" : [ "Completed" ]
+          } ],
+          "state" : null,
+          "description" : "Script Task",
+          "onInactiveMarkAs" : null,
+          "linkedServiceName" : {
+            "referenceName" : "AzureFunction1",
+            "type" : "LinkedServiceReference"
+          },
+          "typeProperties" : {
+            "functionName" : {
+              "value" : "RowCount_Check",
+              "type" : "Expression"
+            },
+            "method" : "POST",
+            "headers" : { }
+          }
+        }, {
+          "name" : "LogPackageSummaryPostVal",
+          "type" : "Wait",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "RowCount_Check",
+            "dependencyConditions" : [ "Completed" ]
+          } ],
+          "state" : "Inactive",
+          "description" : null,
+          "onInactiveMarkAs" : "Succeeded",
+          "typeProperties" : {
+            "waitTimeInSeconds" : 10
+          }
+        }, {
+          "name" : "SET_CFG_StartStep_-_CFG_PkgSummaryID0",
+          "type" : "Wait",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "LogPackageSummaryPostVal",
+            "dependencyConditions" : [ "Succeeded" ]
+          }, {
+            "activity" : "RowCount_Check",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : "Inactive",
+          "description" : null,
+          "onInactiveMarkAs" : "Succeeded",
+          "typeProperties" : {
+            "waitTimeInSeconds" : 10
+          }
+        }, {
+          "name" : "SETVAR_CFG_StartStep1",
+          "type" : "SetVariable",
+          "policy" : {
+            "timeout" : "00:30:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 0,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ {
+            "activity" : "SET_CFG_StartStep_-_CFG_PkgSummaryID0",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "description" : "Expression Task",
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "variableName" : "CFG_StartStep",
+            "value" : {
+              "value" : "@concat(variables('CFG_StartStep'), 1)",
+              "type" : "Expression"
+            }
+          }
+        }, {
+          "name" : "Log_PostValidation",
+          "type" : "Wait",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "SETVAR_CFG_StartStep1",
+            "dependencyConditions" : [ "Completed" ]
+          } ],
+          "state" : "Inactive",
+          "description" : null,
+          "onInactiveMarkAs" : "Succeeded",
+          "typeProperties" : {
+            "waitTimeInSeconds" : 10
+          }
+        } ]
+      }
+    }, {
+      "name" : "Archive_-_STEP_5_0",
+      "type" : "IfCondition",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "PostValidation_-_STEP_4",
+        "dependencyConditions" : [ "Succeeded" ]
+      }, {
+        "activity" : "SetEffectiveDateANDStartStep",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "expression" : {
+          "value" : "@equals(variables('CFG_StartStep'),5)",
+          "type" : "Expression"
+        },
+        "ifFalseActivities" : [ ],
+        "ifTrueActivities" : [ {
+          "name" : "Archive_-_STEP_5",
+          "type" : "Wait",
+          "policy" : null,
+          "dependsOn" : [ ],
+          "state" : "Inactive",
+          "description" : null,
+          "onInactiveMarkAs" : "Succeeded",
+          "typeProperties" : {
+            "waitTimeInSeconds" : 10
+          }
+        }, {
+          "name" : "Log_Archival",
+          "type" : "Wait",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "Archive_-_STEP_5",
+            "dependencyConditions" : [ "Completed" ]
+          } ],
+          "state" : "Inactive",
+          "description" : null,
+          "onInactiveMarkAs" : "Succeeded",
+          "typeProperties" : {
+            "waitTimeInSeconds" : 10
+          }
+        } ]
+      }
+    }, {
+      "name" : "SETVAR_Success_vMessage",
+      "type" : "SetVariable",
+      "policy" : {
+        "timeout" : "00:30:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 0,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "Archive_-_STEP_5_0",
+        "dependencyConditions" : [ "Succeeded" ]
+      }, {
+        "activity" : "Cleanup_-_STEP_1",
+        "dependencyConditions" : [ "Succeeded" ]
+      }, {
+        "activity" : "Export_Data_-_STEP_3",
+        "dependencyConditions" : [ "Succeeded" ]
+      }, {
+        "activity" : "PostValidation_-_STEP_4",
+        "dependencyConditions" : [ "Succeeded" ]
+      }, {
+        "activity" : "PreValidation_-_STEP_2",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : "Expression Task",
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "variableName" : "vMessage",
+        "value" : {
+          "value" : "@if(not(equals(variables('CFG_StartStep'),0)), concat(variables('AppProcessName'), ' - [COMPLETE]'), concat(variables('AppProcessName'), '- [SKIPPED]'))",
+          "type" : "Expression"
+        }
+      }
+    }, {
+      "name" : "SETVAR_Failure_vMessage",
+      "type" : "SetVariable",
+      "policy" : {
+        "timeout" : "00:30:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 0,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "Archive_-_STEP_5_0",
+        "dependencyConditions" : [ "Failed" ]
+      }, {
+        "activity" : "Cleanup_-_STEP_1",
+        "dependencyConditions" : [ "Failed" ]
+      }, {
+        "activity" : "Export_Data_-_STEP_3",
+        "dependencyConditions" : [ "Failed" ]
+      }, {
+        "activity" : "PostValidation_-_STEP_4",
+        "dependencyConditions" : [ "Failed" ]
+      }, {
+        "activity" : "PreValidation_-_STEP_2",
+        "dependencyConditions" : [ "Failed" ]
+      } ],
+      "state" : null,
+      "description" : "Expression Task",
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "variableName" : "vMessage",
+        "value" : {
+          "value" : "@concat(variables('AppProcessName'), ' - [FAILURE]')",
+          "type" : "Expression"
+        }
+      }
+    }, {
+      "name" : "Log_Package_Execution_Event",
+      "type" : "Wait",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "SETVAR_Success_vMessage",
+        "dependencyConditions" : [ "Completed" ]
+      }, {
+        "activity" : "SETVAR_Failure_vMessage",
+        "dependencyConditions" : [ "Completed" ]
+      } ],
+      "state" : "Inactive",
+      "description" : null,
+      "onInactiveMarkAs" : "Succeeded",
+      "typeProperties" : {
+        "waitTimeInSeconds" : 10
+      }
+    } ],
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "parameters" : { },
+    "variables" : {
+      "CFG_ForceRun" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "PostValIsValid" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "LoadRowCountLoaded" : {
+        "type" : "String",
+        "defaultValue" : "-1"
+      },
+      "DatePatternFormat" : {
+        "type" : "String",
+        "defaultValue" : "yyyyMMdd"
+      },
+      "OLEDB_Hydra_Logging" : {
+        "type" : "String"
+      },
+      "PreValTotalRowCount" : {
+        "type" : "String",
+        "defaultValue" : "-1"
+      },
+      "AppProcessName" : {
+        "type" : "String"
+      },
+      "FeedSourceDirectory" : {
+        "type" : "String"
+      },
+      "hostErrorFlag" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "FileFullPath" : {
+        "type" : "String"
+      },
+      "vErrorMessage" : {
+        "type" : "String"
+      },
+      "DatePattern" : {
+        "type" : "String",
+        "defaultValue" : "<date>"
+      },
+      "CFG_WarningOnZeroRows" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "DTSXExport" : {
+        "type" : "String",
+        "defaultValue" : ".dtsx"
+      },
+      "strEffectiveDate" : {
+        "type" : "String",
+        "defaultValue" : "'12/30/1899'"
+      },
+      "CFG_FileName" : {
+        "type" : "String"
+      },
+      "vLoadId" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "CFG_PkgSummaryID" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "LoadRowCountErrorRows" : {
+        "type" : "String",
+        "defaultValue" : "-1"
+      },
+      "AppProcessID" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "AppProcessPackage" : {
+        "type" : "String"
+      },
+      "PreValDetails" : {
+        "type" : "String"
+      },
+      "CFG_prevEffDate" : {
+        "type" : "String",
+        "defaultValue" : "'1/1/2018'"
+      },
+      "CommonToolsPath" : {
+        "type" : "String"
+      },
+      "Environment" : {
+        "type" : "String"
+      },
+      "SQL_GetConfiguration" : {
+        "type" : "String",
+        "defaultValue" : "EXEC [ssis].[GetAppProcessConfigurationByID] 0"
+      },
+      "DTSXPath" : {
+        "type" : "String"
+      },
+      "ParentExecutionInstanceGUID" : {
+        "type" : "String"
+      },
+      "vArchiveFileId" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "vValidateId" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "FeedWorkingDirectory" : {
+        "type" : "String"
+      },
+      "vCFGConfiguredValueType" : {
+        "type" : "String"
+      },
+      "CFG_ForcedEffectiveDate" : {
+        "type" : "String"
+      },
+      "LoadRowCountFile" : {
+        "type" : "String",
+        "defaultValue" : "-1"
+      },
+      "_PkgIDVars" : {
+        "type" : "String",
+        "defaultValue" : "'','',''"
+      },
+      "CFG_SourceTable" : {
+        "type" : "String"
+      },
+      "PreValIsValid" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "vCFGVariables" : {
+        "type" : "String"
+      },
+      "SQL_SetConfigurationValue" : {
+        "type" : "String",
+        "defaultValue" : "EXEC  [ssis].[SetAppProcessConfigurationByID]"
+      },
+      "LoadRowCountSkipped" : {
+        "type" : "String",
+        "defaultValue" : "-1"
+      },
+      "vMessage" : {
+        "type" : "String"
+      },
+      "CFG_StartStep" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "SQL_GetTableRowCount" : {
+        "type" : "String",
+        "defaultValue" : "SELECT COUNT(*) FROM"
+      },
+      "StepErrorCode" : {
+        "type" : "String",
+        "defaultValue" : "90999"
+      },
+      "LoadDetails" : {
+        "type" : "String"
+      },
+      "vCFGConfigurationVariable" : {
+        "type" : "String"
+      },
+      "vCFGConfiguredValue" : {
+        "type" : "String"
+      },
+      "PostValDetails" : {
+        "type" : "String"
+      },
+      "ArchiveFileEnabled" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "OLEDB_Hydra_usm" : {
+        "type" : "String"
+      },
+      "AppProcessPackageGUID" : {
+        "type" : "String"
+      },
+      "EffectiveDate" : {
+        "type" : "String",
+        "defaultValue" : "'12:00:00 AM'"
+      }
+    }
+  }
+}

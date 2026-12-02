@@ -1,0 +1,290 @@
+{
+  "name" : "ppl_tradinghub_uncompress",
+  "type" : "Microsoft.DataFactory/factories/pipelines",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "activities" : [ {
+      "name" : "Delete_Previously_Extracted_Files",
+      "type" : "AzureFunctionActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ ],
+      "state" : null,
+      "description" : "Script Task",
+      "onInactiveMarkAs" : null,
+      "linkedServiceName" : {
+        "referenceName" : "AzureFunction1",
+        "type" : "LinkedServiceReference"
+      },
+      "typeProperties" : {
+        "functionName" : {
+          "value" : "Delete_Previously_Extracted_Files",
+          "type" : "Expression"
+        },
+        "method" : "POST",
+        "headers" : { }
+      }
+    }, {
+      "name" : "7-Zip_Extract_TAR_GZ",
+      "type" : "Custom",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "Delete_Previously_Extracted_Files",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : "Execute Process Task",
+      "onInactiveMarkAs" : null,
+      "linkedServiceName" : {
+        "referenceName" : "Generic_Azure_Batch",
+        "type" : "LinkedServiceReference"
+      },
+      "typeProperties" : {
+        "command" : {
+          "value" : "C:\\Program Files\\7-Zip\\7z.exe e THMAST_WORMReports_20220218_*.tar.gz",
+          "type" : "Expression"
+        },
+        "resourceLinkedService" : {
+          "referenceName" : "AzureBlobStorage1",
+          "type" : "LinkedServiceReference"
+        },
+        "folderPath" : null,
+        "retentionTimeInDays" : null,
+        "referenceObjects" : {
+          "linkedServices" : [ ],
+          "datasets" : [ ]
+        }
+      }
+    }, {
+      "name" : "7-Zip_Extract_TAR",
+      "type" : "Custom",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "7-Zip_Extract_TAR_GZ",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : "Execute Process Task",
+      "onInactiveMarkAs" : null,
+      "linkedServiceName" : {
+        "referenceName" : "Generic_Azure_Batch",
+        "type" : "LinkedServiceReference"
+      },
+      "typeProperties" : {
+        "command" : {
+          "value" : "C:\\Program Files\\7-Zip\\7z.exe e THMAST_WORMReports_20220218_*.tar",
+          "type" : "Expression"
+        },
+        "resourceLinkedService" : {
+          "referenceName" : "AzureBlobStorage1",
+          "type" : "LinkedServiceReference"
+        },
+        "folderPath" : null,
+        "retentionTimeInDays" : null,
+        "referenceObjects" : {
+          "linkedServices" : [ ],
+          "datasets" : [ ]
+        }
+      }
+    }, {
+      "name" : "Delete_Temporary_TAR_File_generated_during_extract",
+      "type" : "AzureFunctionActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "7-Zip_Extract_TAR",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : "Script Task",
+      "onInactiveMarkAs" : null,
+      "linkedServiceName" : {
+        "referenceName" : "AzureFunction1",
+        "type" : "LinkedServiceReference"
+      },
+      "typeProperties" : {
+        "functionName" : {
+          "value" : "Delete_Temporary_TAR_File_generated_during_extract",
+          "type" : "Expression"
+        },
+        "method" : "POST",
+        "headers" : { }
+      }
+    }, {
+      "name" : "SendOutput_to_LogFile1",
+      "type" : "AzureFunctionActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "Delete_Temporary_TAR_File_generated_during_extract",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : "Script Task",
+      "onInactiveMarkAs" : null,
+      "linkedServiceName" : {
+        "referenceName" : "AzureFunction1",
+        "type" : "LinkedServiceReference"
+      },
+      "typeProperties" : {
+        "functionName" : {
+          "value" : "SendOutput_to_LogFile1",
+          "type" : "Expression"
+        },
+        "method" : "POST",
+        "headers" : { }
+      }
+    }, {
+      "name" : "Set_Parent_Variables_0",
+      "type" : "IfCondition",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "SendOutput_to_LogFile1",
+        "dependencyConditions" : [ "Completed" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "expression" : {
+          "value" : "@greater(length(variables('ParentExecutionInstanceGUID')),0)",
+          "type" : "Expression"
+        },
+        "ifFalseActivities" : [ ],
+        "ifTrueActivities" : [ {
+          "name" : "Set_Parent_Variables",
+          "type" : "AzureFunctionActivity",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : "Inactive",
+          "description" : "Script Task to return values back to Parent package. ",
+          "onInactiveMarkAs" : "Succeeded",
+          "linkedServiceName" : {
+            "referenceName" : "AzureFunction1",
+            "type" : "LinkedServiceReference"
+          },
+          "typeProperties" : {
+            "functionName" : {
+              "value" : "Set_Parent_Variables",
+              "type" : "Expression"
+            },
+            "method" : "POST",
+            "headers" : { }
+          }
+        } ]
+      }
+    } ],
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "parameters" : { },
+    "variables" : {
+      "ParentExecutionInstanceGUID" : {
+        "type" : "String"
+      },
+      "EffectiveDateYYYYMMDD" : {
+        "type" : "String",
+        "defaultValue" : "20220218_"
+      },
+      "Zip_ProcessMessage" : {
+        "type" : "String"
+      },
+      "ArchiveFileMessage" : {
+        "type" : "String"
+      },
+      "SourceFolderPath" : {
+        "type" : "String",
+        "defaultValue" : "G:\\dev\\NDM\\InBound\\MAST\\"
+      },
+      "Zip_ProcessErrorMessage" : {
+        "type" : "String"
+      },
+      "OLEDB_Hydra_Logging" : {
+        "type" : "String",
+        "defaultValue" : "Data Source=CDPWD00A0013,11001;Initial Catalog=compliance;Provider=SQLNCLI11.1;Integrated Security=SSPI;Auto Translate=False;"
+      },
+      "Zip_FileName2" : {
+        "type" : "String",
+        "defaultValue" : "THMAST_WORMReports_20220218_*.tar"
+      },
+      "Zip_Argument2" : {
+        "type" : "String",
+        "defaultValue" : "e THMAST_WORMReports_20220218_*.tar"
+      },
+      "Zip_FileName" : {
+        "type" : "String",
+        "defaultValue" : "THMAST_WORMReports_20220218_*.tar.gz"
+      },
+      "TimeStamp" : {
+        "type" : "String"
+      },
+      "FileSizeBytes" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "Zip_Password" : {
+        "type" : "String"
+      },
+      "RetentionYears" : {
+        "type" : "String",
+        "defaultValue" : "3"
+      },
+      "FileFullPath" : {
+        "type" : "String",
+        "defaultValue" : "G:\\dev\\NDM\\InBound\\MAST\\THMAST_WORMReports"
+      },
+      "Zip_Argument" : {
+        "type" : "String",
+        "defaultValue" : "e THMAST_WORMReports_20220218_*.tar.gz"
+      },
+      "Zip_ProcessEXEPath" : {
+        "type" : "String",
+        "defaultValue" : "C:\\Program Files\\7-Zip\\7z.exe"
+      },
+      "Zip_SourceFileName" : {
+        "type" : "String",
+        "defaultValue" : "THMAST_WORMReports"
+      },
+      "SourceFileModifiedDate" : {
+        "type" : "String"
+      },
+      "EffectiveDate" : {
+        "type" : "String",
+        "defaultValue" : "'2/18/2022'"
+      }
+    }
+  }
+}

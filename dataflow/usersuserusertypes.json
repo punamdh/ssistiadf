@@ -1,0 +1,42 @@
+{
+  "name" : "usersuserusertypes",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "UsersUserUserTypesfilesource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RowCountCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "Generic_File_TGT",
+          "type" : "DatasetReference"
+        },
+        "name" : "OutputPlaceHolderUsersUserUserTypes"
+      } ],
+      "transformations" : [ {
+        "name" : "addcolumns"
+      }, {
+        "name" : "convert"
+      }, {
+        "name" : "DataConversion"
+      }, {
+        "name" : "Sort"
+      }, {
+        "name" : "RowCount0"
+      } ],
+      "script" : "\n\nsource(output(\n\t\teffDate as string,\n\t\tendDate as string,\n\t\tuserId as string,\n\t\tactAsUserId as string,\n\t\tactAsUserTypeCode as string,\n\t\tviewActInd as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> UsersUserUserTypesfilesource\nUsersUserUserTypesfilesource derive(endTimestamp = toString('23:59:59'),\n\t\teffTimestamp = toString('00:00:00'),\n\t\tendDate = (iif(endDate == '', toString(null()), endDate))) ~> addcolumns\naddcolumns derive(effDate = (toString(effDate) + ' ' + toString(effTimestamp)),\n\t\tendDate = (iif(isNull(endDate), toString(null()), (toString(endDate) + ' ' + toString(endTimestamp))))) ~> convert\nconvert derive(effDate = toTimestamp(toString(effDate, 'MM/dd/yyyy'), 'MM/dd/yyyy'),\n\t\tendDate = toTimestamp(toString(endDate, 'MM/dd/yyyy'), 'MM/dd/yyyy')) ~> DataConversion\nDataConversion sort(asc(userId, false),asc(actAsUserId, false),asc(actAsUserTypeCode, false),asc(viewActInd, false),asc(endDate, false),asc(effDate, false)) ~> Sort\nSort sink(input(\n\t\t{UsersUserUserTypes file source.effDate} as string,\n\t\tuserId as string,\n\t\tactAsUserId as string,\n\t\t{UsersUserUserTypes file source.actAsUserTypeCode} as string,\n\t\t{UsersUserUserTypes file source.viewActInd} as string,\n\t\t{add columns.endDate} as string,\n\t\t{Data Conversion.actAsUserTypeCode} as string,\n\t\t{Data Conversion.viewActInd} as string,\n\t\t{UsersUserUserTypes file source.endDate} as string,\n\t\t{Data Conversion.endDate} as timestamp 'ect.format.datetime.hypen.4year2month2day2hour24mmnute2secondsdot6nanoseconds',\n\t\t{Data Conversion.effDate} as timestamp 'ect.format.datetime.hypen.4year2month2day2hour24mmnute2secondsdot6nanoseconds'\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tmapColumn(\n\t\t{UsersUserUserTypes file source.effDate},\n\t\tuserId,\n\t\tactAsUserId,\n\t\t{UsersUserUserTypes file source.actAsUserTypeCode},\n\t\t{UsersUserUserTypes file source.viewActInd},\n\t\t{add columns.endDate},\n\t\t{Data Conversion.actAsUserTypeCode},\n\t\t{Data Conversion.viewActInd},\n\t\t{UsersUserUserTypes file source.endDate},\n\t\t{Data Conversion.endDate},\n\t\t{Data Conversion.effDate})) ~> OutputPlaceHolderUsersUserUserTypes\nSort aggregate(groupBy(),\n\trowcount = count(1)) ~> RowCount0\nRowCount0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RowCountCACHESINK"
+    }
+  }
+}

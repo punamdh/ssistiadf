@@ -1,0 +1,38 @@
+{
+  "name" : "load_file_into_target_table_97",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RCFileCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "OLEDBDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "SplitOutHeaderandFooter"
+      }, {
+        "name" : "RCFile0"
+      }, {
+        "name" : "DerivedColumn"
+      } ],
+      "script" : "parameters{\n\tFileFullPath as string ('G:\\\\dev\\\\NDM\\\\InBound\\\\1ZIS\\\\Mercury\\\\mercury_deriv_trd_orders_20230124_20230220_040416.dat'),\n\tvLoadId as integer (0),\n\tOLEDBDestination_outputfilename as string ()\n}\n\nsource(output(\n\t\tas_of_dt as string,\n\t\tbus_dt as string,\n\t\tord_id as string,\n\t\torig_ord_id as string,\n\t\tgnrc_multi_leg_prod_prod_id as string,\n\t\tuniq_trans_id as string,\n\t\tusi as string,\n\t\tco_abbrtn as string,\n\t\tcprty_acct_id as string,\n\t\tcprty_acct_cd as string,\n\t\tudly_tckr_symbl as string,\n\t\tord_qty as string,\n\t\tqty as string,\n\t\texectn_prc as string,\n\t\tnotl_amt as string,\n\t\tsettl_dt as string,\n\t\ttrdr_inits as string,\n\t\tsettl_typ as string,\n\t\ttrd_side as string,\n\t\ttrd_curr as string,\n\t\tlc_evnt as string,\n\t\tlc_sub_evnt as string,\n\t\tord_edge_amt as string,\n\t\tinvy_nm as string,\n\t\tcomm as string,\n\t\torgttn_src as string,\n\t\tfo_sor as string,\n\t\ttrd_dt as string,\n\t\tord_entrd_tm as string,\n\t\tacct_id as string,\n\t\tbid_prc as string,\n\t\tfidessa_ord_id as string,\n\t\tcpltn_rsn as string,\n\t\tcomposite_ord_id as string,\n\t\talt_fidessa_ord_id as string,\n\t\tfidessa_instm_mne_cd as string,\n\t\tglbl_ord_id as string,\n\t\tinstm_cd_typ as string,\n\t\tnum_of_leg as string,\n\t\tofr_prc as string,\n\t\tbrkr_ord as string,\n\t\tord_flag as string,\n\t\tord_stat as string,\n\t\tbook_ord_typ as string,\n\t\tord_ver as string,\n\t\tord_typ as string,\n\t\tfidessa_ord_orgter_id as string,\n\t\tpri_mkt_instm_cd as string,\n\t\torig_parn_ord_id as string,\n\t\torgter_ord_id as string,\n\t\troutd_ord_cd as string,\n\t\tsec_exch as string,\n\t\tsec_id as string,\n\t\tsec_typ as string,\n\t\ttm_in_frce as string,\n\t\ttrdg_ent as string,\n\t\twkfl_ind as string,\n\t\tord_cpty as string,\n\t\tbus_trans as string,\n\t\tclrg_acct as string,\n\t\tcmta_acct as string,\n\t\tclrg_typ as string,\n\t\tcont_size as string,\n\t\tsettl_curr as string,\n\t\texch_cont_cd as string,\n\t\texer_typ as string,\n\t\tmat_dt as string,\n\t\tmat_day as string,\n\t\tmat_mon_yr as string,\n\t\topt_typ as string,\n\t\tpos_eff as string,\n\t\tstrk_prc as string,\n\t\tord_exectn_tm as string,\n\t\tpkg_id as string,\n\t\trisk_tfr_typ as string,\n\t\tsales_cr as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource split(trim(as_of_dt) == 'as_of_dt', disjoint: true) ~> SplitOutHeaderandFooter@(Header,Data)\nFlatFileSource aggregate(groupBy(),\n\trowcount = count(1)) ~> RCFile0\nRCFile0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RCFileCACHESINK\nSplitOutHeaderandFooter@Data derive(Source = $FileFullPath,\n\t\tDRVD_sales_cr = iif(locate('^|^', sales_cr, 1) > 0, iif(length(trim(substring(toString(sales_cr), toInteger(1), toInteger(locate('^|^', sales_cr, 1) - 1)))) == 0, toString(null()), substring(toString(sales_cr), toInteger(1), toInteger(locate('^|^', sales_cr, 1) - 1))), sales_cr),\n\t\tDRDV_LoadId = $vLoadId) ~> DerivedColumn\nDerivedColumn sink(input(\n\t\tlc_evnt as string,\n\t\torgttn_src as string,\n\t\tusi as string,\n\t\tas_of_dt as date 'dd-MM-yyyy',\n\t\tbus_dt as date 'dd-MM-yyyy',\n\t\tSource as string,\n\t\tord_qty as integer,\n\t\tlc_sub_evnt as string,\n\t\tgnrc_multi_leg_prod_prod_id as string,\n\t\tsettl_dt as date 'dd-MM-yyyy',\n\t\tord_edge_amt as integer,\n\t\tpkg_id as string,\n\t\tsettl_typ as string,\n\t\torig_ord_id as string,\n\t\tcomm as integer,\n\t\ttrdr_inits as string,\n\t\tord_exectn_tm as timestamp 'dd-MM-yyyy',\n\t\tord_id as string,\n\t\tord_entrd_tm as timestamp 'dd-MM-yyyy',\n\t\tnotl_amt as integer,\n\t\tinvy_nm as string,\n\t\ttrd_dt as timestamp 'dd-MM-yyyy',\n\t\tsales_cr as integer,\n\t\tcprty_acct_id as string,\n\t\ttrd_side as string,\n\t\tqty as integer,\n\t\texectn_prc as integer,\n\t\ttrd_curr as string,\n\t\tfo_sor as string,\n\t\tcprty_acct_cd as string,\n\t\tudly_tckr_symbl as string,\n\t\trisk_tfr_typ as string,\n\t\tLoadId as integer,\n\t\tco_abbrtn as string,\n\t\tuniq_trans_id as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tlc_evnt,\n\t\torgttn_src,\n\t\tusi,\n\t\tas_of_dt,\n\t\tbus_dt,\n\t\tSource,\n\t\tord_qty,\n\t\tlc_sub_evnt,\n\t\tgnrc_multi_leg_prod_prod_id,\n\t\tsettl_dt,\n\t\tord_edge_amt,\n\t\tpkg_id,\n\t\tsettl_typ,\n\t\torig_ord_id,\n\t\tcomm,\n\t\ttrdr_inits,\n\t\tord_exectn_tm,\n\t\tord_id,\n\t\tord_entrd_tm,\n\t\tnotl_amt,\n\t\tinvy_nm,\n\t\ttrd_dt,\n\t\tsales_cr = DRVD_sales_cr,\n\t\tcprty_acct_id,\n\t\ttrd_side,\n\t\tqty,\n\t\texectn_prc,\n\t\ttrd_curr,\n\t\tfo_sor,\n\t\tcprty_acct_cd,\n\t\tudly_tckr_symbl,\n\t\trisk_tfr_typ,\n\t\tLoadId = DRDV_LoadId,\n\t\tco_abbrtn,\n\t\tuniq_trans_id),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination"
+    }
+  }
+}

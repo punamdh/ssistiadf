@@ -1,0 +1,38 @@
+{
+  "name" : "load_file_into_target_table_10",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RCFileCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "OLEDBDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "SplitOutHeaderandFooter"
+      }, {
+        "name" : "RCFile0"
+      }, {
+        "name" : "DerivedColumn"
+      } ],
+      "script" : "parameters{\n\tFileFullPath as string ('C:\\\\Users\\\\u794351\\\\Dev\\\\NDM\\\\Inbound\\\\1ZIS\\\\ATMS\\\\ALLOCRPT_ORDALL_20220217.txt'),\n\tvLoadId as integer (8),\n\tOLEDBDestination_outputfilename as string ()\n}\n\nsource(output(\n\t\tFIXML_ALLOCRPT_ID as string,\n\t\tAVGPX as string,\n\t\tBKNGQTY as string,\n\t\tCLORDID as string,\n\t\tCLORDID2 as string,\n\t\tLISTID as string,\n\t\tORDID as string,\n\t\tORDID2 as string,\n\t\tQTY as string,\n\t\tFIXML_ALLOCRPT_ORDALL_ID as string,\n\t\tATH_GROUP_INDEX as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource split(!((isNull(FIXML_ALLOCRPT_ORDALL_ID))) && trim(FIXML_ALLOCRPT_ORDALL_ID) == 'FIXML_ALLOCRPT_ORDALL_ID',!((isNull(AVGPX))) && trim(left(AVGPX, 5)) == 'TR,', disjoint: true) ~> SplitOutHeaderandFooter@(Header,Footer,Data)\nFlatFileSource aggregate(groupBy(),\n\trowcount = count(1)) ~> RCFile0\nRCFile0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RCFileCACHESINK\nSplitOutHeaderandFooter@Data derive(BKNGQTY_NUM = toInteger(iif(isNull(BKNGQTY), toDecimal(null(),30,10), toDecimal(toInteger(BKNGQTY),30,10))),\n\t\tQTY_NUM = toInteger(iif(isNull(QTY), toDecimal(null(),30,10), toDecimal(toInteger(QTY),30,10))),\n\t\tATH_GROUP_INDEX_NUM = toInteger(iif(isNull(ATH_GROUP_INDEX), toDecimal(null(),30,10), toDecimal(toInteger(ATH_GROUP_INDEX),30,10))),\n\t\tAVGPX_NUM = toInteger(iif(isNull(AVGPX), toDecimal(null(),30,10), toDecimal(toInteger(AVGPX),30,10))),\n\t\tSource = $FileFullPath,\n\t\tDRDV_LoadId = $vLoadId) ~> DerivedColumn\nDerivedColumn sink(input(\n\t\tCLORDID as string,\n\t\tFIXML_ALLOCRPT_ORDALL_ID as string,\n\t\tORDID as string,\n\t\tFIXML_ALLOCRPT_ID as string,\n\t\tORDID2 as string,\n\t\tCLORDID2 as string,\n\t\tLISTID as string,\n\t\tAVGPX as integer,\n\t\tSource as string,\n\t\tBKNGQTY as integer,\n\t\tQTY as integer,\n\t\tATH_GROUP_INDEX as integer,\n\t\tLoadId as integer\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tCLORDID,\n\t\tFIXML_ALLOCRPT_ORDALL_ID,\n\t\tORDID,\n\t\tFIXML_ALLOCRPT_ID,\n\t\tORDID2,\n\t\tCLORDID2,\n\t\tLISTID,\n\t\tAVGPX = AVGPX_NUM,\n\t\tSource,\n\t\tBKNGQTY = BKNGQTY_NUM,\n\t\tQTY = QTY_NUM,\n\t\tATH_GROUP_INDEX = ATH_GROUP_INDEX_NUM,\n\t\tLoadId = DRDV_LoadId),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination"
+    }
+  }
+}

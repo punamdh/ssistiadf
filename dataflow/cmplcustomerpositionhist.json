@@ -1,0 +1,38 @@
+{
+  "name" : "cmplcustomerpositionhist",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "ISPCustPositionSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "CustPostHistRowCountCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "Generic_File_TGT",
+          "type" : "DatasetReference"
+        },
+        "name" : "OutputPlaceHolderODBCDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "CustPostHistDerivedColumn"
+      }, {
+        "name" : "CustPostHistDataConversion"
+      }, {
+        "name" : "CustPostHistRowCount0"
+      } ],
+      "script" : "\n\nsource(output(\n\t\tclientNbr as string,\n\t\taccount as string,\n\t\tcusip as string,\n\t\texternalSecId as string,\n\t\tlegalEntity as string,\n\t\tlegalSubEntity as string,\n\t\tccyCd as string,\n\t\tproductId as integer,\n\t\ttickerSymbol as string,\n\t\tisin as string,\n\t\tcins as string,\n\t\tsedol as string,\n\t\tassetClass as string,\n\t\tassetSubClass as string,\n\t\ttradeDtQty as double,\n\t\tsettleDtQt as double,\n\t\tmktValueCcy as double,\n\t\tprice as double,\n\t\teodMktPrice as double,\n\t\teodFxRate as double,\n\t\tlongShortFlatInd as string,\n\t\tequityInd as string,\n\t\tsrcSysCusip as string,\n\t\tcusipExt as string,\n\t\twhenIssueInd as string,\n\t\tstrikePrice as double,\n\t\texpireDt as integer,\n\t\tcallPutInd as string,\n\t\tnumOfContracts as integer,\n\t\tfactor as double,\n\t\tsecurityFactor as double,\n\t\tbusAcctId as integer,\n\t\tprocessingDt as string,\n\t\tsystemCd as string,\n\t\taccountType as string,\n\t\tseqNbr as integer\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> ISPCustPositionSource\nISPCustPositionSource derive(factor = iif(isNull(factor), toDouble(null()), toDouble(factor)),\n\t\tprocessingDt = iif(length(trim(processingDt)) == 0, toTimestamp(null()), toTimestamp(toString((substring(toString(processingDt), toInteger(1), toInteger(4)) + '-' + substring(toString(processingDt), toInteger(5), toInteger(2)) + '-' + substring(toString(processingDt), toInteger(7), toInteger(2)) + ' ' + substring(toString(processingDt), toInteger(10), toInteger(21))), 'MM/dd/yyyy'), 'MM/dd/yyyy')),\n\t\ttblInsUser = toString(''),\n\t\ttblInsTime = toTimestamp(toString(currentTimestamp(), 'MM/dd/yyyy'), 'MM/dd/yyyy'),\n\t\ttblUpdUser = toString(''),\n\t\ttblUpdTime = toTimestamp(toString(currentTimestamp(), 'MM/dd/yyyy'), 'MM/dd/yyyy'),\n\t\tsrcSysId = toString(''),\n\t\tproductId = iif(isNull(productId), toInteger(null()), toInteger(productId)),\n\t\tmktValueCcy = toDouble(iif(isNull(mktValueCcy), 0, toInteger(toDouble(mktValueCcy)))),\n\t\tcusip = iif(length(trim(cusip)) == 0 || isNull(cusip), toString(''), toString(cusip)),\n\t\ttradeDtQty = toDouble(iif(isNull(tradeDtQty), 0, toInteger(toDouble(tradeDtQty)))),\n\t\tsettleDtQt = toDouble(iif(isNull(settleDtQt), 0, toInteger(toDouble(settleDtQt)))),\n\t\tmktValueUsd = toDouble(iif(isNull(mktValueCcy) || isNull(eodFxRate), 0, toInteger(toDouble((mktValueCcy * eodFxRate))))),\n\t\tprice = toDouble(iif(isNull(price), 0, toInteger(toDouble(price)))),\n\t\teodMktPrice = toDouble(iif(isNull(eodMktPrice), 0, toInteger(toDouble(eodMktPrice)))),\n\t\teodFxRate = toDouble(iif(isNull(eodFxRate), 0, toInteger(toDouble(eodFxRate)))),\n\t\tequityInd = iif(length(trim(equityInd)) == 0 || isNull(equityInd), toString(''), toString(equityInd)),\n\t\tsrcSysCusip = iif(length(trim(srcSysCusip)) == 0 || isNull(srcSysCusip), toString(''), toString(srcSysCusip)),\n\t\tcusipExt = iif(length(trim(cusipExt)) == 0 || isNull(cusipExt), toString(''), toString(cusipExt)),\n\t\twhenIssueInd = iif(length(trim(whenIssueInd)) == 0 || isNull(whenIssueInd), toString(''), toString(whenIssueInd)),\n\t\tcallPutInd = iif(length(trim(callPutInd)) == 0 || isNull(callPutInd), toString(''), toString(callPutInd))) ~> CustPostHistDerivedColumn\nCustPostHistDerivedColumn derive(legalEntity = legalEntity,\n\t\tassetClass = assetClass,\n\t\tsedol = sedol,\n\t\tccyCd = ccyCd,\n\t\tassetSubClass = assetSubClass,\n\t\taccountType = accountType,\n\t\taccount = account,\n\t\tsrcSysId = srcSysId,\n\t\tclientNbr = clientNbr,\n\t\tsystemCd = systemCd,\n\t\tlongShortFlatInd = longShortFlatInd,\n\t\texternalSecId = externalSecId,\n\t\tlegalSubEntity = legalSubEntity,\n\t\tcins = cins,\n\t\tisin = isin,\n\t\ttickerSymbol = tickerSymbol) ~> CustPostHistDataConversion\nCustPostHistDataConversion sink(input(\n\t\tclientNbr as string,\n\t\texternalSecId as string,\n\t\tlegalSubEntity as string,\n\t\tccyCd as string,\n\t\ttickerSymbol as string,\n\t\tisin as string,\n\t\tcins as string,\n\t\tsedol as string,\n\t\taccount as string,\n\t\tsystemCd as string,\n\t\tsrcSysId as string,\n\t\tlegalEntity as string,\n\t\tlongShortFlatInd as string,\n\t\tassetClass as string,\n\t\tassetSubClass as string,\n\t\taccountType as string,\n\t\tfactor as double,\n\t\tprocessingDt as timestamp 'ect.format.datetime.hypen.4year2month2day2hour24mmnute2secondsdot6nanoseconds',\n\t\ttblInsUser as string,\n\t\ttblInsTime as timestamp 'ect.format.datetime.hypen.4year2month2day2hour24mmnute2secondsdot6nanoseconds',\n\t\ttblUpdUser as string,\n\t\ttblUpdTime as timestamp 'ect.format.datetime.hypen.4year2month2day2hour24mmnute2secondsdot6nanoseconds',\n\t\tproductId as integer,\n\t\tmktValueCcy as double,\n\t\tcusip as string,\n\t\ttradeDtQty as double,\n\t\tsettleDtQt as double,\n\t\tmktValueUsd as double,\n\t\tprice as double,\n\t\teodMktPrice as double,\n\t\teodFxRate as double,\n\t\tequityInd as string,\n\t\tsrcSysCusip as string,\n\t\tcusipExt as string,\n\t\twhenIssueInd as string,\n\t\tcallPutInd as string,\n\t\tstrikePrice as double,\n\t\texpireDt as integer,\n\t\tnumOfContracts as integer,\n\t\tsecurityFactor as double,\n\t\tbusAcctId as integer,\n\t\tseqNbr as integer\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tmapColumn(\n\t\tclientNbr,\n\t\texternalSecId,\n\t\tlegalSubEntity,\n\t\tccyCd,\n\t\ttickerSymbol,\n\t\tisin,\n\t\tcins,\n\t\tsedol,\n\t\taccount,\n\t\tsystemCd,\n\t\tsrcSysId,\n\t\tlegalEntity,\n\t\tlongShortFlatInd,\n\t\tassetClass,\n\t\tassetSubClass,\n\t\taccountType,\n\t\tfactor,\n\t\tprocessingDt,\n\t\ttblInsUser,\n\t\ttblInsTime,\n\t\ttblUpdUser,\n\t\ttblUpdTime,\n\t\tproductId,\n\t\tmktValueCcy,\n\t\tcusip,\n\t\ttradeDtQty,\n\t\tsettleDtQt,\n\t\tmktValueUsd,\n\t\tprice,\n\t\teodMktPrice,\n\t\teodFxRate,\n\t\tequityInd,\n\t\tsrcSysCusip,\n\t\tcusipExt,\n\t\twhenIssueInd,\n\t\tcallPutInd,\n\t\tstrikePrice,\n\t\texpireDt,\n\t\tnumOfContracts,\n\t\tsecurityFactor,\n\t\tbusAcctId,\n\t\tseqNbr)) ~> OutputPlaceHolderODBCDestination\nCustPostHistDataConversion aggregate(groupBy(),\n\trowcount = count(1)) ~> CustPostHistRowCount0\nCustPostHistRowCount0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> CustPostHistRowCountCACHESINK"
+    }
+  }
+}

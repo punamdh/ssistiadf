@@ -1,0 +1,45 @@
+{
+  "name" : "exttradefips",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RowCountCACHESINK"
+      }, {
+        "dataset" : null,
+        "name" : "RowCount1CACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "Generic_File_TGT",
+          "type" : "DatasetReference"
+        },
+        "name" : "OutputPlaceHolderODBCDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "DerivedColumn1"
+      }, {
+        "name" : "RowCount0"
+      }, {
+        "name" : "DerivedColumn"
+      }, {
+        "name" : "DataConversion"
+      }, {
+        "name" : "RowCount10"
+      } ],
+      "script" : "\n\nsource(output(\n\t\tcancelDate as string,\n\t\toriginalTradeNumber as string,\n\t\tstatusCode as string,\n\t\tstatusString as string,\n\t\tstatusUpdateTime as string,\n\t\tticketNumber as string,\n\t\ttradeNumber as string,\n\t\treportTime as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource derive(reportTime = iif(trim(toString((reportTime))) == '', toString(null()), trim(toString((reportTime))))) ~> DerivedColumn1\nFlatFileSource aggregate(groupBy(),\n\trowcount = count(1)) ~> RowCount0\nDerivedColumn1 derive(mmId = ' ',\n\t\tdelayInd = ' ',\n\t\tsuppressReportInd = ' ',\n\t\tticketNumber = iif(ticketNumber == '' || isNull(ticketNumber), ' -1', ticketNumber),\n\t\tcancelDate = toDate(toString(toDate(statusUpdateTime, \"MM/dd/yyyy\"), 'MM/dd/yyyy'), \"MM/dd/yyyy\"),\n\t\tstatusUpdateTime = toDate(toString(toDate(statusUpdateTime, \"MM/dd/yyyy\"), 'MM/dd/yyyy'), \"MM/dd/yyyy\"),\n\t\tstatusCode = iif(statusCode == '' || isNull(statusCode), ' -1', statusCode)) ~> DerivedColumn\nRowCount0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RowCountCACHESINK\nDerivedColumn derive({Copy of reportTime} = toTimestamp(toString(reportTime, 'MM/dd/yyyy'), 'MM/dd/yyyy'),\n\t\t{Copy of tradeNumber} = tradeNumber,\n\t\t{Copy of cancelDate} = toTimestamp(toString(cancelDate, 'MM/dd/yyyy'), 'MM/dd/yyyy'),\n\t\t{Copy of statusUpdateTime} = toTimestamp(toString(statusUpdateTime, 'MM/dd/yyyy'), 'MM/dd/yyyy'),\n\t\t{Copy of ticketNumber} = toInteger(ticketNumber),\n\t\t{Copy of originalTradeNumber} = originalTradeNumber,\n\t\t{Copy of suppressReportInd} = suppressReportInd,\n\t\t{Copy of mmId} = mmId,\n\t\t{Copy of delayInd} = delayInd,\n\t\t{Copy of statusString} = statusString,\n\t\t{Copy of statusCode} = toInteger(statusCode)) ~> DataConversion\nDataConversion sink(input(\n\t\t{Copy of tradeNumber} as string,\n\t\t{Copy of mmId} as string,\n\t\t{Copy of delayInd} as string,\n\t\t{Copy of suppressReportInd} as string,\n\t\t{Copy of reportTime} as timestamp 'ect.format.datetime.hypen.4year2month2day2hour24mmnute2secondsdot6nanoseconds',\n\t\t{Copy of statusUpdateTime} as timestamp 'ect.format.datetime.hypen.4year2month2day2hour24mmnute2secondsdot6nanoseconds',\n\t\t{Copy of cancelDate} as timestamp 'ect.format.datetime.hypen.4year2month2day2hour24mmnute2secondsdot6nanoseconds',\n\t\t{Copy of originalTradeNumber} as string,\n\t\t{Copy of statusString} as string,\n\t\t{Copy of ticketNumber} as integer,\n\t\t{Copy of statusCode} as integer,\n\t\ttradeNumber as string,\n\t\tticketNumber as string,\n\t\tcancelDate as string,\n\t\toriginalTradeNumber as string,\n\t\tstatusString as string,\n\t\tmmId as string,\n\t\tdelayInd as string,\n\t\tsuppressReportInd as string,\n\t\tstatusUpdateTime as string,\n\t\treportTime as string,\n\t\tstatusCode as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tmapColumn(\n\t\t{Copy of tradeNumber},\n\t\t{Copy of mmId},\n\t\t{Copy of delayInd},\n\t\t{Copy of suppressReportInd},\n\t\t{Copy of reportTime},\n\t\t{Copy of statusUpdateTime},\n\t\t{Copy of cancelDate},\n\t\t{Copy of originalTradeNumber},\n\t\t{Copy of statusString},\n\t\t{Copy of ticketNumber},\n\t\t{Copy of statusCode},\n\t\ttradeNumber,\n\t\tticketNumber,\n\t\tcancelDate,\n\t\toriginalTradeNumber,\n\t\tstatusString,\n\t\tmmId,\n\t\tdelayInd,\n\t\tsuppressReportInd,\n\t\tstatusUpdateTime,\n\t\treportTime,\n\t\tstatusCode)) ~> OutputPlaceHolderODBCDestination\nDataConversion aggregate(groupBy(),\n\trowcount = count(1)) ~> RowCount10\nRowCount10 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RowCount1CACHESINK"
+    }
+  }
+}

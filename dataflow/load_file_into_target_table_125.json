@@ -1,0 +1,38 @@
+{
+  "name" : "load_file_into_target_table_125",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RCFileCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "OLEDBDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "SplitOutHeaderandFooter"
+      }, {
+        "name" : "RCFile0"
+      }, {
+        "name" : "DerivedColumn"
+      } ],
+      "script" : "parameters{\n\tFileFullPath as string ('G:\\\\dev\\\\NDM\\\\InBound\\\\usm\\\\USM_PositionGroups_20220831.dat'),\n\tvLoadId as integer (0),\n\tOLEDBDestination_outputfilename as string ()\n}\n\nsource(output(\n\t\taveragePriceInventory as string,\n\t\tdefaultInventory as string,\n\t\tdummyInventory as string,\n\t\teffDate as string,\n\t\tendDate as string,\n\t\tfundingIndicator as string,\n\t\tfutureTradingInd as string,\n\t\townerId as string,\n\t\tplType as string,\n\t\tpositionGroupDesc as string,\n\t\tpositionGroupId as string,\n\t\tpositionGroupShortDesc as string,\n\t\trccode as string,\n\t\tsubsidiaryId as string,\n\t\tsupressProfitLossInd as string,\n\t\tsyndicateInd as string,\n\t\tunderwritingInd as string,\n\t\tuserGroupId as string,\n\t\tuserId as string,\n\t\tuserTypeCode as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource split((left(averagePriceInventory, 7) == 'TRAILER') || (left(averagePriceInventory, 6) == 'HEADER') || (left(averagePriceInventory, 21) == 'averagePriceInventory'), disjoint: true) ~> SplitOutHeaderandFooter@(Header,Data)\nFlatFileSource aggregate(groupBy(),\n\trowcount = count(1)) ~> RCFile0\nRCFile0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RCFileCACHESINK\nSplitOutHeaderandFooter@Data derive(DRVD_Source = substring(toString($FileFullPath), toInteger(1), toInteger(400)),\n\t\tDRVD_LoadId = $vLoadId,\n\t\tDRVD_positionGroupId = toDouble(positionGroupId),\n\t\tDRVD_userId = toDouble(userId),\n\t\tDRVD_userTypeCode = iif(isNull(userTypeCode), '', toString(trim(substring(toString(userTypeCode), toInteger(1), toInteger(8))))),\n\t\tDRVD_positionGroupDesc = iif(isNull(positionGroupDesc), '', toString(trim(substring(toString(positionGroupDesc), toInteger(1), toInteger(40))))),\n\t\tDRVD_positionGroupShortDesc = iif(isNull(positionGroupShortDesc), '', toString(trim(substring(toString(positionGroupShortDesc), toInteger(1), toInteger(30))))),\n\t\tDRVD_userGroupId = toDouble(userGroupId),\n\t\tDRVD_syndicateInd = iif(isNull(syndicateInd), '', toString(trim(substring(toString(syndicateInd), toInteger(1), toInteger(1))))),\n\t\tDRVD_futureTradingInd = iif(isNull(futureTradingInd), '', toString(trim(substring(toString(futureTradingInd), toInteger(1), toInteger(1))))),\n\t\tDRVD_effDate = toDate(effDate, \"MM/dd/yyyy\"),\n\t\tDRVD_endDate = toDate(toString((endDate + ' 23:59:59'), 'MM/dd/yyyy'), \"MM/dd/yyyy\"),\n\t\tDRVD_underwritingInd = iif(isNull(underwritingInd), '', toString(trim(substring(toString(underwritingInd), toInteger(1), toInteger(1))))),\n\t\tDRVD_supressProfitLossInd = iif(isNull(supressProfitLossInd), '', toString(trim(substring(toString(supressProfitLossInd), toInteger(1), toInteger(1))))),\n\t\tDRVD_subsidiaryId = toDouble(subsidiaryId),\n\t\tDRVD_defaultInventory = iif(isNull(defaultInventory), '', toString(trim(substring(toString(defaultInventory), toInteger(1), toInteger(1))))),\n\t\tDRVD_fundingIndicator = iif(isNull(fundingIndicator), '', toString(trim(substring(toString(fundingIndicator), toInteger(1), toInteger(1))))),\n\t\tDRVD_rccode = toDouble(rccode),\n\t\tDRVD_plType = iif(isNull(plType), '', toString(trim(substring(toString(plType), toInteger(1), toInteger(20))))),\n\t\tDRVD_dummyInventory = iif(isNull(dummyInventory), '', toString(trim(substring(toString(dummyInventory), toInteger(1), toInteger(1))))),\n\t\tDRVD_averagePriceInventory = iif(isNull(averagePriceInventory), '', toString(trim(substring(toString(averagePriceInventory), toInteger(1), toInteger(1))))),\n\t\tDRVD_ownerId = iif(isNull(ownerId), '', toString(trim(substring(toString(ownerId), toInteger(1), toInteger(10)))))) ~> DerivedColumn\nDerivedColumn sink(input(\n\t\tfundingIndicator as string,\n\t\tendDate as timestamp 'dd-MM-yyyy',\n\t\tsyndicateInd as string,\n\t\townerId as string,\n\t\tuserId as integer,\n\t\tSource as string,\n\t\tplType as string,\n\t\tuserGroupId as integer,\n\t\tuserTypeCode as string,\n\t\teffDate as timestamp 'dd-MM-yyyy',\n\t\trccode as integer,\n\t\tdummyInventory as string,\n\t\tpositionGroupId as integer,\n\t\tpositionGroupDesc as string,\n\t\tsubsidiaryId as integer,\n\t\tLoadId as integer,\n\t\taveragePriceInventory as string,\n\t\tfutureTradingInd as string,\n\t\tsupressProfitLossInd as string,\n\t\tunderwritingInd as string,\n\t\tpositionGroupShortDesc as string,\n\t\tdefaultInventory as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tfundingIndicator = DRVD_fundingIndicator,\n\t\tendDate = DRVD_endDate,\n\t\tsyndicateInd = DRVD_syndicateInd,\n\t\townerId = DRVD_ownerId,\n\t\tuserId = DRVD_userId,\n\t\tSource = DRVD_Source,\n\t\tplType = DRVD_plType,\n\t\tuserGroupId = DRVD_userGroupId,\n\t\tuserTypeCode = DRVD_userTypeCode,\n\t\teffDate = DRVD_effDate,\n\t\trccode = DRVD_rccode,\n\t\tdummyInventory = DRVD_dummyInventory,\n\t\tpositionGroupId = DRVD_positionGroupId,\n\t\tpositionGroupDesc = DRVD_positionGroupDesc,\n\t\tsubsidiaryId = DRVD_subsidiaryId,\n\t\tLoadId = DRVD_LoadId,\n\t\taveragePriceInventory = DRVD_averagePriceInventory,\n\t\tfutureTradingInd = DRVD_futureTradingInd,\n\t\tsupressProfitLossInd = DRVD_supressProfitLossInd,\n\t\tunderwritingInd = DRVD_underwritingInd,\n\t\tpositionGroupShortDesc = DRVD_positionGroupShortDesc,\n\t\tdefaultInventory = DRVD_defaultInventory),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination"
+    }
+  }
+}

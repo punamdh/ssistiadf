@@ -1,0 +1,38 @@
+{
+  "name" : "load_file_into_target_table_29",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RCFileCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "OLEDBDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "SplitOutHeaderandFooter"
+      }, {
+        "name" : "RCFile0"
+      }, {
+        "name" : "DerivedColumn"
+      } ],
+      "script" : "parameters{\n\tEffectiveDate as timestamp (toTimestamp('2/21/2025')),\n\tFileFullPath as string (),\n\tvLoadId as integer (0),\n\tOLEDBDestination_outputfilename as string ()\n}\n\nsource(output(\n\t\tUUID as string,\n\t\tLOCATION as string,\n\t\tCREATEDATE as string,\n\t\tLASTNAME as string,\n\t\tFIRSTNAME as string,\n\t\tFIRMID as string,\n\t\tCUSTOMERID as string,\n\t\tCUSTOMERNAME as string,\n\t\tUSERTYPE as string,\n\t\tMARKFORDELETEDATE as string,\n\t\tDELETEDATE as string,\n\t\tCORPORATEEMAIL as string,\n\t\tLOGINNAME as string,\n\t\tLASTLOGICALTUID as string,\n\t\tLASTLOGICALSN as string,\n\t\tHISTORICALLOGINNAMES as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource split(trim(UUID) == 'UUID', disjoint: true) ~> SplitOutHeaderandFooter@(Header,Data)\nFlatFileSource aggregate(groupBy(),\n\trowcount = count(1)) ~> RCFile0\nRCFile0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RCFileCACHESINK\nSplitOutHeaderandFooter@Data derive(Source = $FileFullPath,\n\t\tDRDV_LoadId = $vLoadId,\n\t\tDRDV_EffDate = $EffectiveDate) ~> DerivedColumn\nDerivedColumn sink(input(\n\t\tLoginName as string,\n\t\tCorporateEmail as string,\n\t\tFirstName as string,\n\t\tFirmId as integer,\n\t\tCustomerId as integer,\n\t\tCreateDate as date 'dd-MM-yyyy',\n\t\tSource as string,\n\t\tDeleteDate as date 'dd-MM-yyyy',\n\t\tHistoricalLoginNames as string,\n\t\tLastLogicalSN as integer,\n\t\tMarkForDeleteDate as date 'dd-MM-yyyy',\n\t\tLoadId as integer,\n\t\tCustomerName as string,\n\t\tLastName as string,\n\t\tUUID as integer,\n\t\tUserType as string,\n\t\tLastLogicalTUID as integer,\n\t\tLocation as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tLoginName = LOGINNAME,\n\t\tCorporateEmail = CORPORATEEMAIL,\n\t\tFirstName = FIRSTNAME,\n\t\tFirmId = FIRMID,\n\t\tCustomerId = CUSTOMERID,\n\t\tCreateDate = CREATEDATE,\n\t\tSource,\n\t\tDeleteDate = DELETEDATE,\n\t\tHistoricalLoginNames = HISTORICALLOGINNAMES,\n\t\tLastLogicalSN = LASTLOGICALSN,\n\t\tMarkForDeleteDate = MARKFORDELETEDATE,\n\t\tLoadId = DRDV_LoadId,\n\t\tCustomerName = CUSTOMERNAME,\n\t\tLastName = LASTNAME,\n\t\tUUID,\n\t\tUserType = USERTYPE,\n\t\tLastLogicalTUID = LASTLOGICALTUID,\n\t\tLocation = LOCATION),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination"
+    }
+  }
+}

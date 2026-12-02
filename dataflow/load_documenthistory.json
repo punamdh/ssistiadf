@@ -1,0 +1,33 @@
+{
+  "name" : "load_documenthistory",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "OLEDBDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "DerivedColumn"
+      }, {
+        "name" : "DataConversion"
+      } ],
+      "script" : "parameters{\n\tOLEDBDestination_outputfilename as string ()\n}\n\nsource(output(\n\t\tdateWaived as string,\n\t\tdocumentDateReceived as string,\n\t\tdocumentId as string,\n\t\tdocumentOwner as string,\n\t\tdocumentStatus as string,\n\t\tiieLetterStatus as string,\n\t\tlegalId as string,\n\t\tsmmpLetterStatus as string,\n\t\tmailingDate1 as string,\n\t\tmailingDate2 as string,\n\t\tmailingDate3 as string,\n\t\tmailingDate4 as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource derive(ownerRequired = ' ',\n\t\tdocumentDateReceived = iif(length(documentDateReceived) < 2, toString(null()), documentDateReceived),\n\t\tdateWaived = iif(length(dateWaived) < 2, toString(null()), dateWaived)) ~> DerivedColumn\nDerivedColumn derive({Copy of documentOwner} = toInteger(documentOwner),\n\t\t{Copy of documentStatus} = documentStatus,\n\t\t{Copy of documentId} = toInteger(documentId),\n\t\t{Copy of dateWaived} = toTimestamp(toString(dateWaived, 'MM/dd/yyyy'), 'MM/dd/yyyy'),\n\t\t{Copy of smmpLetterStatus} = smmpLetterStatus,\n\t\t{Copy of legalId} = toInteger(legalId),\n\t\t{Copy of ownerRequired} = ownerRequired,\n\t\t{Copy of documentDateReceived} = toTimestamp(toString(documentDateReceived, 'MM/dd/yyyy'), 'MM/dd/yyyy'),\n\t\t{Copy of iieLetterStatus} = iieLetterStatus) ~> DataConversion\nDataConversion sink(input(\n\t\tiieLetterStatus as string,\n\t\tlegalId as integer,\n\t\tdocumentDateReceived as timestamp 'dd-MM-yyyy',\n\t\tsmmpLetterStatus as string,\n\t\townerRequired as string,\n\t\tmailingDate2 as timestamp 'dd-MM-yyyy',\n\t\tmailingDate1 as timestamp 'dd-MM-yyyy',\n\t\tdocumentOwner as integer,\n\t\tmailingDate4 as timestamp 'dd-MM-yyyy',\n\t\tdocumentId as integer,\n\t\tdocumentStatus as string,\n\t\tmailingDate3 as timestamp 'dd-MM-yyyy',\n\t\tdateWaived as timestamp 'dd-MM-yyyy'\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tiieLetterStatus = {Copy of iieLetterStatus},\n\t\tlegalId = {Copy of legalId},\n\t\tdocumentDateReceived = {Copy of documentDateReceived},\n\t\tsmmpLetterStatus = {Copy of smmpLetterStatus},\n\t\townerRequired = {Copy of ownerRequired},\n\t\tmailingDate2,\n\t\tmailingDate1,\n\t\tdocumentOwner = {Copy of documentOwner},\n\t\tmailingDate4,\n\t\tdocumentId = {Copy of documentId},\n\t\tdocumentStatus = {Copy of documentStatus},\n\t\tmailingDate3,\n\t\tdateWaived = {Copy of dateWaived}),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination"
+    }
+  }
+}

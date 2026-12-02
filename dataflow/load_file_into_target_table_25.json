@@ -1,0 +1,40 @@
+{
+  "name" : "load_file_into_target_table_25",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RCFileCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "OLEDBDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "SplitOutHeaderandFooter"
+      }, {
+        "name" : "RCFile0"
+      }, {
+        "name" : "UnionAll"
+      }, {
+        "name" : "DerivedColumn"
+      } ],
+      "script" : "parameters{\n\tFileFullPath as string (),\n\tvLoadId as integer (0),\n\tOLEDBDestination_outputfilename as string ()\n}\n\nsource(output(\n\t\tFIXML_TRDCAP_SIDEREGTS_ID as string,\n\t\tFIXML_TRDCAP_SIDE_ID as string,\n\t\tTS as string,\n\t\tTYP as string,\n\t\tSRC as string,\n\t\tATH_GROUP_INDEX as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource split(!((isNull(FIXML_TRDCAP_SIDEREGTS_ID))) && trim(FIXML_TRDCAP_SIDEREGTS_ID) == 'FIXML_TRDCAP_SIDEREGTS_ID',!((isNull(FIXML_TRDCAP_SIDEREGTS_ID))) && left(trim(FIXML_TRDCAP_SIDEREGTS_ID), 5) == 'TR,', disjoint: true) ~> SplitOutHeaderandFooter@(Header,Footer,Data)\nFlatFileSource aggregate(groupBy(),\n\trowcount = count(1)) ~> RCFile0\nRCFile0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RCFileCACHESINK\nSplitOutHeaderandFooter@Header,SplitOutHeaderandFooter@Footer union(byName: true) ~> UnionAll\nSplitOutHeaderandFooter@Data derive(TS_TIMESTAMP = iif(isNull(TS), toTimestamp(null()), toTimestamp(toString(TS, 'MM/dd/yyyy'), 'MM/dd/yyyy')),\n\t\tTYPE_NUM = toInteger(iif(isNull(TYP), toDecimal(null(),30,10), toDecimal(toInteger(TYP),30,10))),\n\t\tATH_GROUP_INDEX_NUM = toInteger(iif(isNull(ATH_GROUP_INDEX), toDecimal(null(),30,10), toDecimal(toInteger(ATH_GROUP_INDEX),30,10))),\n\t\tSource = $FileFullPath,\n\t\tDRVD_LOADID = $vLoadId) ~> DerivedColumn\nDerivedColumn sink(input(\n\t\tFIXML_TRDCAP_SIDEREGTS_ID as string,\n\t\tSRC as string,\n\t\tATH_GROUP_INDEX as integer,\n\t\tTYP as integer,\n\t\tLoadId as integer,\n\t\tFIXML_TRDCAP_SIDE_ID as string,\n\t\tSource as string,\n\t\tTS as timestamp 'dd-MM-yyyy'\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,batchSize: 100000,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tFIXML_TRDCAP_SIDEREGTS_ID,\n\t\tSRC,\n\t\tATH_GROUP_INDEX = ATH_GROUP_INDEX_NUM,\n\t\tTYP = TYPE_NUM,\n\t\tLoadId = DRVD_LOADID,\n\t\tFIXML_TRDCAP_SIDE_ID,\n\t\tSource,\n\t\tTS = TS_TIMESTAMP),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination"
+    }
+  }
+}

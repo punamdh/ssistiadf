@@ -1,0 +1,389 @@
+{
+  "name" : "ppl_catalyst_tsdsstage",
+  "type" : "Microsoft.DataFactory/factories/pipelines",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "activities" : [ {
+      "name" : "ST_Log_Package_Start_0",
+      "type" : "Script",
+      "policy" : null,
+      "dependsOn" : [ ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "linkedServiceName" : {
+        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "type" : "LinkedServiceReference"
+      },
+      "typeProperties" : {
+        "scripts" : [ {
+          "type" : "NonQuery",
+          "text" : {
+            "value" : "EXEC [ssis].[LogPackageStart] System::PackageID, System::PackageName, System::ExecutionInstanceGUID",
+            "type" : "Expression"
+          }
+        } ],
+        "scriptBlockExecutionTimeout" : null
+      }
+    }, {
+      "name" : "ST_SQL_EffectiveDate_0",
+      "type" : "Script",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "ST_Log_Package_Start_0",
+        "dependencyConditions" : [ "Completed" ]
+      } ],
+      "state" : "Inactive",
+      "description" : null,
+      "onInactiveMarkAs" : "Succeeded",
+      "linkedServiceName" : {
+        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "type" : "LinkedServiceReference"
+      },
+      "typeProperties" : {
+        "scripts" : [ {
+          "type" : "Query",
+          "text" : {
+            "value" : "EXEC [dbo].[ActimizeWeekendDate] @{variables('CFG_SaturdaySunday')}",
+            "type" : "Expression"
+          }
+        } ],
+        "scriptBlockExecutionTimeout" : null
+      }
+    }, {
+      "name" : "SETVAR_EffectiveDate",
+      "type" : "SetVariable",
+      "policy" : {
+        "timeout" : "00:30:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 0,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "ST_SQL_EffectiveDate_0",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : "Inactive",
+      "description" : null,
+      "onInactiveMarkAs" : "Succeeded",
+      "typeProperties" : {
+        "variableName" : "EffectiveDate",
+        "value" : "@string(activity('ST_SQL_EffectiveDate_0').output.resultSets[0].rows[0].0)"
+      }
+    }, {
+      "name" : "SETVAR_FirstBusDayOfMonth",
+      "type" : "SetVariable",
+      "policy" : {
+        "timeout" : "00:30:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 0,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "ST_SQL_EffectiveDate_0",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : "Inactive",
+      "description" : null,
+      "onInactiveMarkAs" : "Succeeded",
+      "typeProperties" : {
+        "variableName" : "FirstBusDayOfMonth",
+        "value" : "@string(activity('ST_SQL_EffectiveDate_0').output.resultSets[0].rows[0].1)"
+      }
+    }, {
+      "name" : "Set_EffectiveDate_as_Today_0",
+      "type" : "IfCondition",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "SETVAR_FirstBusDayOfMonth",
+        "dependencyConditions" : [ "Succeeded" ]
+      }, {
+        "activity" : "SETVAR_EffectiveDate",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "expression" : {
+          "value" : "@equals(variables('EffectiveDateIsNow'),true)",
+          "type" : "Expression"
+        },
+        "ifFalseActivities" : [ ],
+        "ifTrueActivities" : [ {
+          "name" : "SETVAR_Set_EffectiveDate_as_Today",
+          "type" : "SetVariable",
+          "policy" : {
+            "timeout" : "00:30:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 0,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : "Inactive",
+          "description" : "Expression Task",
+          "onInactiveMarkAs" : "Succeeded",
+          "typeProperties" : {
+            "variableName" : "EffectiveDate",
+            "value" : {
+              "value" : "@concat(string(formatDateTime(utcNow(), 'yyyy')), '/', notConvertedectfunctionstringreplicate('0', sub(2, length(string(formatDateTime(utcNow(), 'MM'))))), string(formatDateTime(utcNow(), 'MM')), '/', notConvertedectfunctionstringreplicate('0', sub(2, length(string(dayOfMonth(utcNow()))))), string(dayOfMonth(utcNow())))",
+              "type" : "Expression"
+            }
+          }
+        }, {
+          "name" : "EP_IMPORTS",
+          "type" : "ExecutePipeline",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "SETVAR_Set_EffectiveDate_as_Today",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "userProperties" : null,
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "pipeline" : {
+              "referenceName" : "ppl_set_effectivedate_as_today_0",
+              "type" : "PipelineReference"
+            },
+            "waitOnCompletion" : true,
+            "parameters" : { }
+          }
+        }, {
+          "name" : "CheckForEvents",
+          "type" : "AzureFunctionActivity",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ {
+            "activity" : "EP_IMPORTS",
+            "dependencyConditions" : [ "Completed" ]
+          } ],
+          "state" : null,
+          "description" : "Script Task",
+          "onInactiveMarkAs" : null,
+          "linkedServiceName" : {
+            "referenceName" : "AzureFunction1",
+            "type" : "LinkedServiceReference"
+          },
+          "typeProperties" : {
+            "functionName" : {
+              "value" : "CheckForEvents",
+              "type" : "Expression"
+            },
+            "method" : "POST",
+            "headers" : { }
+          }
+        }, {
+          "name" : "ST_Log_Package_Stop_0",
+          "type" : "Script",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "CheckForEvents",
+            "dependencyConditions" : [ "Completed" ]
+          } ],
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "linkedServiceName" : {
+            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "type" : "LinkedServiceReference"
+          },
+          "typeProperties" : {
+            "scripts" : [ {
+              "type" : "NonQuery",
+              "text" : {
+                "value" : "EXEC [ssis].[LogPackageStop] System::ExecutionInstanceGUID",
+                "type" : "Expression"
+              }
+            } ],
+            "scriptBlockExecutionTimeout" : null
+          }
+        }, {
+          "name" : "EP_Email_Errors_and_Warnings_0",
+          "type" : "ExecutePipeline",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "CheckForEvents",
+            "dependencyConditions" : [ "Completed" ]
+          } ],
+          "userProperties" : null,
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "pipeline" : {
+              "referenceName" : "ppl_set_effectivedate_as_today_0_2",
+              "type" : "PipelineReference"
+            },
+            "waitOnCompletion" : true,
+            "parameters" : { }
+          }
+        }, {
+          "name" : "EP_Log_OnError_EventDetails_0_0",
+          "type" : "ExecutePipeline",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "CheckForEvents",
+            "dependencyConditions" : [ "Completed" ]
+          } ],
+          "userProperties" : null,
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "pipeline" : {
+              "referenceName" : "ppl_set_effectivedate_as_today_0_3",
+              "type" : "PipelineReference"
+            },
+            "waitOnCompletion" : true,
+            "parameters" : { }
+          }
+        } ]
+      }
+    } ],
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "parameters" : { },
+    "variables" : {
+      "DTSXPath" : {
+        "type" : "String",
+        "defaultValue" : "G:\\dev\\git\\CA03324_1ZIS\\src\\Shared Services\\SSIS\\Daily\\Daily\\"
+      },
+      "WarningMessage" : {
+        "type" : "String"
+      },
+      "OLEDB_Hydra_SurveillanceStage" : {
+        "type" : "String",
+        "defaultValue" : "Data Source=DWDW0440V1,11001;Initial Catalog=surveillancestage;Provider=SQLNCLI11.1;Integrated Security=SSPI;Auto Translate=False;"
+      },
+      "CFG_SaturdaySunday" : {
+        "type" : "String"
+      },
+      "OLEDB_Hydra_Logging" : {
+        "type" : "String",
+        "defaultValue" : "Data Source=DWDW0440V1,11001;Initial Catalog=compliance;Provider=SQLNCLI11.1;Integrated Security=SSPI;Auto Translate=False;"
+      },
+      "AppProcessName" : {
+        "type" : "String"
+      },
+      "EffectiveDateIsNow" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "ApplicationFeedDirectory" : {
+        "type" : "String",
+        "defaultValue" : "1ZIS\\Catalyst\\"
+      },
+      "ErrorFlagMultiImports" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "LogFile" : {
+        "type" : "String",
+        "defaultValue" : "Catalyst_TsdsStage_20260702.log"
+      },
+      "OLEDB_Hydra_compliance" : {
+        "type" : "String",
+        "defaultValue" : "Data Source=DWDW0440V1,11001;Initial Catalog=compliance;Provider=SQLNCLI11.1;Integrated Security=SSPI;Auto Translate=False;"
+      },
+      "SQL_Mercury_Loads" : {
+        "type" : "String",
+        "defaultValue" : "EXEC [dbo].[ActimizeWeekendDataLoads] 'Catalyst','Catalyst_Load'"
+      },
+      "EmailSubject" : {
+        "type" : "String"
+      },
+      "PackageExecStatus" : {
+        "type" : "String",
+        "defaultValue" : "1"
+      },
+      "vErrorMessage" : {
+        "type" : "String"
+      },
+      "LogsDirectory" : {
+        "type" : "String",
+        "defaultValue" : "G:\\dev\\git\\CA03324_1ZIS\\src\\Shared Services\\Logs\\1ZIS\\"
+      },
+      "EmailMessage" : {
+        "type" : "String"
+      },
+      "ProjectDirectory" : {
+        "type" : "String",
+        "defaultValue" : "Daily\\Daily\\"
+      },
+      "ApplicationName" : {
+        "type" : "String",
+        "defaultValue" : "Catalyst"
+      },
+      "ErrorFlag" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "AppProcessGroup" : {
+        "type" : "String",
+        "defaultValue" : "Catalyst_Load"
+      },
+      "FirstBusDayOfMonth" : {
+        "type" : "String",
+        "defaultValue" : "N"
+      },
+      "EventDetails" : {
+        "type" : "String"
+      },
+      "SSISDirectory" : {
+        "type" : "String",
+        "defaultValue" : "G:\\dev\\git\\CA03324_1ZIS\\src\\Shared Services\\SSIS\\"
+      },
+      "AppProcess" : {
+        "type" : "String"
+      },
+      "AppProcessID" : {
+        "type" : "String",
+        "defaultValue" : "1980"
+      },
+      "AppProcessPackage" : {
+        "type" : "String"
+      },
+      "SMTP_Mail" : {
+        "type" : "String",
+        "defaultValue" : "SmtpServer=mail-relay.cps.wellsfargo.net;UseWindowsAuthentication=True;EnableSsl=False;"
+      },
+      "EmailRecipientForErrors" : {
+        "type" : "String",
+        "defaultValue" : "mauricio.Toloza@Wellsfargo.com"
+      },
+      "Environment" : {
+        "type" : "String",
+        "defaultValue" : "LOCAL"
+      },
+      "SourceDirectory" : {
+        "type" : "String",
+        "defaultValue" : "G:\\DEV\\NDM\\InBound\\"
+      },
+      "ErrorMessage" : {
+        "type" : "String"
+      },
+      "AppProcessPackageGUID" : {
+        "type" : "String"
+      },
+      "EffectiveDate" : {
+        "type" : "String",
+        "defaultValue" : "'12:00:00 AM'"
+      },
+      "WarningFlag" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      }
+    }
+  }
+}

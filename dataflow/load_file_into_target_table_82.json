@@ -1,0 +1,40 @@
+{
+  "name" : "load_file_into_target_table_82",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "GMIPositionSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RCFileCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "GMIPositionDest"
+      } ],
+      "transformations" : [ {
+        "name" : "ConditionalSplit"
+      }, {
+        "name" : "RCFile0"
+      }, {
+        "name" : "UnionAll"
+      }, {
+        "name" : "GMIPositionDerivedColumn"
+      } ],
+      "script" : "parameters{\n\tGMIPositionDest_outputfilename as string ()\n}\n\nsource(output(\n\t\tp_id_c as string,\n\t\tport_c as string,\n\t\tt_trans_no_l as string,\n\t\tcur_iso_c as string,\n\t\tlong_short_c as string,\n\t\tp_cusip_id_c as string,\n\t\tp_expir_d as string,\n\t\tp_strike_price_m as string,\n\t\tp_type_c as string,\n\t\tposition_m as string,\n\t\tsystem_c as string,\n\t\tt_num_contracts_m as string,\n\t\tt_price_m as string,\n\t\ttrader_no_c as string,\n\t\tposition_eff_x as string,\n\t\tp_px_yld_m as string,\n\t\tgain_loss_m as string,\n\t\tsubsidiaryId as string,\n\t\tequityInd as string,\n\t\teod_fxRate as string,\n\t\tbus_a_extl_id_c as string,\n\t\tbus_a_id_c as string,\n\t\tmarket_value_m as string,\n\t\tp_delivery_d as string,\n\t\tp_exch_type_c as string,\n\t\tp_futopt_i as string,\n\t\tp_id_key_c as string,\n\t\tt_tran_c as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> GMIPositionSource\nGMIPositionSource split(position_eff_x == 'position_eff_x',notConvertedectfunctionstringtokencount(position_eff_x, '|') == 2, disjoint: true) ~> ConditionalSplit@(Header,Footer,Data)\nGMIPositionSource aggregate(groupBy(),\n\trowcount = count(1)) ~> RCFile0\nRCFile0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RCFileCACHESINK\nConditionalSplit@Header,ConditionalSplit@Footer union(byName: true) ~> UnionAll\nConditionalSplit@Data derive(p_expir_d = iif(length(trim(p_expir_d)) == 0, toTimestamp(null()), toTimestamp(toString((substring(toString(p_expir_d), toInteger(1), toInteger(4)) + '-' + substring(toString(p_expir_d), toInteger(5), toInteger(2)) + '-' + substring(toString(p_expir_d), toInteger(7), toInteger(2)) + ' ' + substring(toString(p_expir_d), toInteger(10), toInteger(21))), 'MM/dd/yyyy'), 'MM/dd/yyyy')),\n\t\tposition_stat_c = toString(''),\n\t\tadd_x = toTimestamp(toString(currentTimestamp(), 'MM/dd/yyyy'), 'MM/dd/yyyy'),\n\t\tadd_opr_id_c = toString(''),\n\t\tp_delivery_d = iif(length(trim(p_delivery_d)) == 0, toTimestamp(null()), toTimestamp(toString((substring(toString(p_delivery_d), toInteger(1), toInteger(4)) + '-' + substring(toString(p_delivery_d), toInteger(5), toInteger(2)) + '-' + substring(toString(p_delivery_d), toInteger(7), toInteger(2)) + ' ' + substring(toString(p_delivery_d), toInteger(10), toInteger(21))), 'MM/dd/yyyy'), 'MM/dd/yyyy')),\n\t\tsettled_pos_m = toDouble(iif(isNull(position_m), 0, toInteger(toDouble(position_m)))),\n\t\tprin_cost_m = toDouble(iif(isNull(position_m), 0, toInteger(toDouble(position_m)))),\n\t\tsettled_market_value_m = toDouble(iif(isNull(market_value_m), 0, toInteger(toDouble(market_value_m)))),\n\t\ttraded_market_value_m = toDouble(iif(isNull(market_value_m), 0, toInteger(toDouble(market_value_m)))),\n\t\treport_i = toString('Y'),\n\t\tp_id_key_c = iif(isNull(p_id_key_c), toString(''), toString(p_id_key_c)),\n\t\tp_type_c = iif(isNull(p_type_c), toString(''), toString(p_type_c)),\n\t\tposition_eff_x = iif(length(trim(position_eff_x)) == 0, toTimestamp(null()), toTimestamp(toString((substring(toString(position_eff_x), toInteger(1), toInteger(4)) + '-' + substring(toString(position_eff_x), toInteger(5), toInteger(2)) + '-' + substring(toString(position_eff_x), toInteger(7), toInteger(2)) + ' ' + substring(toString(position_eff_x), toInteger(10), toInteger(21))), 'MM/dd/yyyy'), 'MM/dd/yyyy'))) ~> GMIPositionDerivedColumn\nGMIPositionDerivedColumn sink(input(\n\t\tp_cusip_id_c as string,\n\t\tp_exch_type_c as string,\n\t\tposition_stat_c as string,\n\t\ttraded_market_value_m as double,\n\t\tsettled_pos_m as double,\n\t\tposition_m as double,\n\t\tp_type_c as string,\n\t\tp_id_key_c as string,\n\t\tbus_a_id_c as integer,\n\t\tprin_cost_m as double,\n\t\tport_c as string,\n\t\tbus_a_extl_id_c as string,\n\t\treport_i as string,\n\t\tt_trans_no_l as string,\n\t\tsubsidiaryId as integer,\n\t\tsystem_c as string,\n\t\tp_delivery_d as timestamp 'dd-MM-yyyy',\n\t\tp_futopt_i as string,\n\t\tadd_x as timestamp 'dd-MM-yyyy',\n\t\tadd_opr_id_c as string,\n\t\tp_id_c as integer,\n\t\tt_tran_c as string,\n\t\tlong_short_c as string,\n\t\tt_price_m as double,\n\t\tgain_loss_m as double,\n\t\tcur_iso_c as string,\n\t\tp_expir_d as timestamp 'dd-MM-yyyy',\n\t\teod_fxRate as double,\n\t\tsettled_market_value_m as double,\n\t\tt_num_contracts_m as integer,\n\t\ttrader_no_c as string,\n\t\tp_strike_price_m as double,\n\t\tp_px_yld_m as double,\n\t\tmarket_value_m as double,\n\t\tposition_eff_x as timestamp 'dd-MM-yyyy',\n\t\tequityInd as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,batchSize: 100000,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tp_cusip_id_c,\n\t\tp_exch_type_c,\n\t\tposition_stat_c,\n\t\ttraded_market_value_m,\n\t\tsettled_pos_m,\n\t\tposition_m,\n\t\tp_type_c,\n\t\tp_id_key_c,\n\t\tbus_a_id_c,\n\t\tprin_cost_m,\n\t\tport_c,\n\t\tbus_a_extl_id_c,\n\t\treport_i,\n\t\tt_trans_no_l,\n\t\tsubsidiaryId,\n\t\tsystem_c,\n\t\tp_delivery_d,\n\t\tp_futopt_i,\n\t\tadd_x,\n\t\tadd_opr_id_c,\n\t\tp_id_c,\n\t\tt_tran_c,\n\t\tlong_short_c,\n\t\tt_price_m,\n\t\tgain_loss_m,\n\t\tcur_iso_c,\n\t\tp_expir_d,\n\t\teod_fxRate,\n\t\tsettled_market_value_m,\n\t\tt_num_contracts_m,\n\t\ttrader_no_c,\n\t\tp_strike_price_m,\n\t\tp_px_yld_m,\n\t\tmarket_value_m,\n\t\tposition_eff_x,\n\t\tequityInd),\n\tpartitionFileNames:[($GMIPositionDest_outputfilename)],\n\tpartitionBy('hash', 1)) ~> GMIPositionDest"
+    }
+  }
+}

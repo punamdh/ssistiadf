@@ -1,0 +1,38 @@
+{
+  "name" : "load_input",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RCFileCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "CSCSUKTakeOverISINBatch"
+      } ],
+      "transformations" : [ {
+        "name" : "PlaceHolderrowDetails"
+      }, {
+        "name" : "RCFile0"
+      }, {
+        "name" : "DCErrorHandling"
+      } ],
+      "script" : "parameters{\n\tCFG_SourceTable as string ('CSCSUKTakeoverISIN'),\n\tEffectiveDate as timestamp (toTimestamp('12:00:00 AM')),\n\tFileFullPath as string ('disclosuretable'),\n\tParentExecutionInstanceGUID as string (),\n\tCSCSUKTakeOverISINBatch_outputfilename as string (),\n\tpackageID as string (),\n\texecutionInstanceGUID as string ()\n}\n\nsource(output(\n\t\tISIN as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource derive(ISIN = ISIN) ~> PlaceHolderrowDetails\nFlatFileSource aggregate(groupBy(),\n\trowcount = count(1)) ~> RCFile0\nPlaceHolderrowDetails derive(sourceFile = toString(reverse(left(reverse($FileFullPath), locate('\\\\', reverse($FileFullPath), 1) - 1))),\n\t\tsourceTable = toString($CFG_SourceTable),\n\t\tpackageGuid = (BINARY) $packageID,\n\t\tpackageExecutionGuid = (BINARY) (iif(length($ParentExecutionInstanceGUID) > 0, $ParentExecutionInstanceGUID, $executionInstanceGUID)),\n\t\tentryDate = currentTimestamp(),\n\t\teffDate = $EffectiveDate) ~> DCErrorHandling\nRCFile0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RCFileCACHESINK\nDCErrorHandling sink(input(\n\t\tisin as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,batchSize: 100000,errorHandlingOption: 'allErrors', outputRejectedData: true,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tisin = ISIN),\n\tpartitionFileNames:[($CSCSUKTakeOverISINBatch_outputfilename)],\n\tpartitionBy('hash', 1)) ~> CSCSUKTakeOverISINBatch"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "name" : "load_ddlcolumn",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "OLEDBDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "DerivedColumn"
+      }, {
+        "name" : "DataConversion"
+      } ],
+      "script" : "parameters{\n\tOLEDBDestination_outputfilename as string ()\n}\n\nsource(output(\n\t\ttableName as string,\n\t\tcolName as string,\n\t\tlabel as string,\n\t\tstatus as string,\n\t\tddlWidth as string,\n\t\tddlWidth2 as string,\n\t\tddlColSeq as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource derive(ddlWidth = iif(trim(toString((ddlWidth))) == '', toString(null()), trim(toString((ddlWidth)))),\n\t\tddlWidth2 = iif(trim(toString((ddlWidth2))) == '', toString(null()), trim(toString((ddlWidth2)))),\n\t\tddlColSeq = replace(ddlColSeq, toString('\\n'), toString(''))) ~> DerivedColumn\nDerivedColumn derive({Copy of label} = label,\n\t\t{Copy of status} = status,\n\t\t{Copy of ddlWidth} = toInteger(ddlWidth),\n\t\t{Copy of colName} = colName,\n\t\t{Copy of ddlWidth2} = toInteger(ddlWidth2),\n\t\t{Copy of ddlColSeq} = toInteger(ddlColSeq),\n\t\t{Copy of tableName} = tableName) ~> DataConversion\nDataConversion sink(input(\n\t\tddlWidth as integer,\n\t\tcolName as string,\n\t\tddlWidth2 as integer,\n\t\tlabel as string,\n\t\tddlColSeq as integer,\n\t\ttableName as string,\n\t\tstatus as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tddlWidth = {Copy of ddlWidth},\n\t\tcolName = {Copy of colName},\n\t\tddlWidth2 = {Copy of ddlWidth2},\n\t\tlabel = {Copy of label},\n\t\tddlColSeq = {Copy of ddlColSeq},\n\t\ttableName = {Copy of tableName},\n\t\tstatus = {Copy of status}),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination"
+    }
+  }
+}

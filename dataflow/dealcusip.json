@@ -1,0 +1,38 @@
+{
+  "name" : "dealcusip",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RowCountCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "Generic_File_TGT",
+          "type" : "DatasetReference"
+        },
+        "name" : "OutputPlaceHolderODBCDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "DerivedColumn"
+      }, {
+        "name" : "DataConversion"
+      }, {
+        "name" : "RowCount0"
+      } ],
+      "script" : "\n\nsource(output(\n\t\tdeal_id as decimal(18,0),\n\t\tcusip as string,\n\t\tdeal_size as string,\n\t\toffer_price as double\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource derive(deal_id = iif(trim(toString((deal_id))) == '', toInteger(null()), toInteger(trim(toString((deal_id))))),\n\t\tdeal_size = iif(deal_size == '' || isNull(deal_size), toString(null()), deal_size)) ~> DerivedColumn\nDerivedColumn derive({Copy of deal_id} = deal_id,\n\t\t{Copy of deal_size} = toFloat(deal_size),\n\t\t{Copy of offer_price} = offer_price,\n\t\t{Copy of cusip} = cusip) ~> DataConversion\nDataConversion sink(input(\n\t\t{Copy of offer_price} as double,\n\t\t{Copy of deal_size} as float,\n\t\t{Copy of cusip} as string,\n\t\t{Copy of deal_id} as decimal(18,0),\n\t\tcusip as string,\n\t\tdeal_id as integer,\n\t\tdeal_size as string,\n\t\toffer_price as double\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tmapColumn(\n\t\t{Copy of offer_price},\n\t\t{Copy of deal_size},\n\t\t{Copy of cusip},\n\t\t{Copy of deal_id},\n\t\tcusip,\n\t\tdeal_id,\n\t\tdeal_size,\n\t\toffer_price)) ~> OutputPlaceHolderODBCDestination\nDataConversion aggregate(groupBy(),\n\trowcount = count(1)) ~> RowCount0\nRowCount0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RowCountCACHESINK"
+    }
+  }
+}

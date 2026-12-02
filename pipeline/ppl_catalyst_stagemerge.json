@@ -1,0 +1,792 @@
+{
+  "name" : "ppl_catalyst_stagemerge",
+  "type" : "Microsoft.DataFactory/factories/pipelines",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "activities" : [ {
+      "name" : "Get_AppProcessConfiguration",
+      "type" : "Wait",
+      "policy" : null,
+      "dependsOn" : [ ],
+      "state" : "Inactive",
+      "description" : null,
+      "onInactiveMarkAs" : "Succeeded",
+      "typeProperties" : {
+        "waitTimeInSeconds" : 10
+      }
+    }, {
+      "name" : "FRE_Foreach_CFG_Variable_0",
+      "type" : "ForEach",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "Get_AppProcessConfiguration",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "items" : {
+          "value" : "@activity('Get_AppProcessConfiguration').output.value",
+          "type" : "Expression"
+        },
+        "activities" : [ {
+          "name" : "Set_CFG_Variable_Value",
+          "type" : "AzureFunctionActivity",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "description" : "Script Task",
+          "onInactiveMarkAs" : null,
+          "linkedServiceName" : {
+            "referenceName" : "AzureFunction1",
+            "type" : "LinkedServiceReference"
+          },
+          "typeProperties" : {
+            "functionName" : {
+              "value" : "Set_CFG_Variable_Value",
+              "type" : "Expression"
+            },
+            "method" : "POST",
+            "headers" : { }
+          }
+        } ],
+        "isSequential" : true
+      }
+    }, {
+      "name" : "SetEffectiveDateANDStartStep",
+      "type" : "AzureFunctionActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "FRE_Foreach_CFG_Variable_0",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : "Script Task",
+      "onInactiveMarkAs" : null,
+      "linkedServiceName" : {
+        "referenceName" : "AzureFunction1",
+        "type" : "LinkedServiceReference"
+      },
+      "typeProperties" : {
+        "functionName" : {
+          "value" : "SetEffectiveDateANDStartStep",
+          "type" : "Expression"
+        },
+        "method" : "POST",
+        "headers" : { }
+      }
+    }, {
+      "name" : "STEP_1_-_Archive_Data_0",
+      "type" : "IfCondition",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "SetEffectiveDateANDStartStep",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "expression" : {
+          "value" : "@equals(variables('CFG_StartStep'),1)",
+          "type" : "Expression"
+        },
+        "ifFalseActivities" : [ ],
+        "ifTrueActivities" : [ {
+          "name" : "STEP_1_-_Archive_Data",
+          "type" : "Wait",
+          "policy" : null,
+          "dependsOn" : [ ],
+          "state" : "Inactive",
+          "description" : null,
+          "onInactiveMarkAs" : "Succeeded",
+          "typeProperties" : {
+            "waitTimeInSeconds" : 10
+          }
+        } ]
+      }
+    }, {
+      "name" : "STEP_2_-_PreValidation",
+      "type" : "IfCondition",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "STEP_1_-_Archive_Data_0",
+        "dependencyConditions" : [ "Succeeded" ]
+      }, {
+        "activity" : "SetEffectiveDateANDStartStep",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "expression" : {
+          "value" : "@equals(variables('CFG_StartStep'),2)",
+          "type" : "Expression"
+        },
+        "ifFalseActivities" : [ ],
+        "ifTrueActivities" : [ {
+          "name" : "Validate_File",
+          "type" : "AzureFunctionActivity",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : "Inactive",
+          "description" : "Script Task",
+          "onInactiveMarkAs" : "Succeeded",
+          "linkedServiceName" : {
+            "referenceName" : "AzureFunction1",
+            "type" : "LinkedServiceReference"
+          },
+          "typeProperties" : {
+            "functionName" : {
+              "value" : "Validate_File",
+              "type" : "Expression"
+            },
+            "method" : "POST",
+            "headers" : { }
+          }
+        }, {
+          "name" : "EP_Set_Variables_0",
+          "type" : "ExecutePipeline",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "Validate_File",
+            "dependencyConditions" : [ "Completed" ]
+          } ],
+          "userProperties" : null,
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "pipeline" : {
+              "referenceName" : "ppl_step_2_-_prevalidation",
+              "type" : "PipelineReference"
+            },
+            "waitOnCompletion" : true,
+            "parameters" : { }
+          }
+        } ]
+      }
+    }, {
+      "name" : "STEP_3_-_Load_Data",
+      "type" : "IfCondition",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "STEP_2_-_PreValidation",
+        "dependencyConditions" : [ "Succeeded" ]
+      }, {
+        "activity" : "SetEffectiveDateANDStartStep",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "expression" : {
+          "value" : "@equals(variables('CFG_StartStep'),3)",
+          "type" : "Expression"
+        },
+        "ifFalseActivities" : [ ],
+        "ifTrueActivities" : [ {
+          "name" : "Exec_Stored_Proc",
+          "type" : "Wait",
+          "policy" : null,
+          "dependsOn" : [ ],
+          "state" : "Inactive",
+          "description" : null,
+          "onInactiveMarkAs" : "Succeeded",
+          "typeProperties" : {
+            "waitTimeInSeconds" : 10
+          }
+        }, {
+          "name" : "SETVAR_Set_LoadDetails",
+          "type" : "SetVariable",
+          "policy" : {
+            "timeout" : "00:30:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 0,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ {
+            "activity" : "Exec_Stored_Proc",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "description" : "Expression Task",
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "variableName" : "LoadDetails",
+            "value" : {
+              "value" : "@concat('Executed successfully ::', variables('SQL_ExecProc'))",
+              "type" : "Expression"
+            }
+          }
+        } ]
+      }
+    }, {
+      "name" : "STEP_4_-_PostValidation",
+      "type" : "IfCondition",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "STEP_3_-_Load_Data",
+        "dependencyConditions" : [ "Succeeded" ]
+      }, {
+        "activity" : "SetEffectiveDateANDStartStep",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "expression" : {
+          "value" : "@equals(variables('CFG_StartStep'),4)",
+          "type" : "Expression"
+        },
+        "ifFalseActivities" : [ ],
+        "ifTrueActivities" : [ {
+          "name" : "RowCount_Check",
+          "type" : "AzureFunctionActivity",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : "Inactive",
+          "description" : "Script Task",
+          "onInactiveMarkAs" : "Succeeded",
+          "linkedServiceName" : {
+            "referenceName" : "AzureFunction1",
+            "type" : "LinkedServiceReference"
+          },
+          "typeProperties" : {
+            "functionName" : {
+              "value" : "RowCount_Check",
+              "type" : "Expression"
+            },
+            "method" : "POST",
+            "headers" : { }
+          }
+        }, {
+          "name" : "Validate_ErrorRowCount",
+          "type" : "AzureFunctionActivity",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ {
+            "activity" : "RowCount_Check",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : "Inactive",
+          "description" : "Script Task",
+          "onInactiveMarkAs" : "Succeeded",
+          "linkedServiceName" : {
+            "referenceName" : "AzureFunction1",
+            "type" : "LinkedServiceReference"
+          },
+          "typeProperties" : {
+            "functionName" : {
+              "value" : "Validate_ErrorRowCount",
+              "type" : "Expression"
+            },
+            "method" : "POST",
+            "headers" : { }
+          }
+        } ]
+      }
+    }, {
+      "name" : "STEP_5_-_Cleanup",
+      "type" : "IfCondition",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "STEP_4_-_PostValidation",
+        "dependencyConditions" : [ "Succeeded" ]
+      }, {
+        "activity" : "SetEffectiveDateANDStartStep",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "expression" : {
+          "value" : "@equals(variables('CFG_StartStep'),5)",
+          "type" : "Expression"
+        },
+        "ifFalseActivities" : [ ],
+        "ifTrueActivities" : [ {
+          "name" : "SETVAR_ArchivalFlag0",
+          "type" : "SetVariable",
+          "policy" : {
+            "timeout" : "00:30:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 0,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : "Inactive",
+          "description" : "Expression Task",
+          "onInactiveMarkAs" : "Succeeded",
+          "typeProperties" : {
+            "variableName" : "ArchiveFileEnabled",
+            "value" : {
+              "value" : "@if(equals(variables('Environment'),'PROD'), variables('True'), variables('ArchiveFileEnabled'))",
+              "type" : "Expression"
+            }
+          }
+        }, {
+          "name" : "EP_Delete_Source_Files_0",
+          "type" : "ExecutePipeline",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "SETVAR_ArchivalFlag0",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "userProperties" : null,
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "pipeline" : {
+              "referenceName" : "ppl_step_5_-_cleanup",
+              "type" : "PipelineReference"
+            },
+            "waitOnCompletion" : true,
+            "parameters" : { }
+          }
+        } ]
+      }
+    } ],
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "parameters" : { },
+    "variables" : {
+      "CFG_ForceRun" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "LoadRowCountLoaded" : {
+        "type" : "String",
+        "defaultValue" : "-1"
+      },
+      "AppProcessName" : {
+        "type" : "String",
+        "defaultValue" : "CatalystStageMerge_Load"
+      },
+      "EffectiveDateIsNow" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "FailOnProcessSkipped" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "FileMetadataRowCount" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "AppID" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "EmailSubject" : {
+        "type" : "String"
+      },
+      "FeedSourceDirectory" : {
+        "type" : "String",
+        "defaultValue" : "G:\\DEV\\NDM\\InBound\\"
+      },
+      "CFG_FileRowsToSkip" : {
+        "type" : "String",
+        "defaultValue" : "1"
+      },
+      "PreValFileSize" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "CFG_DatePatternFormat" : {
+        "type" : "String",
+        "defaultValue" : "yyyyMMdd"
+      },
+      "CFG_ArchiveRetentionYears" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "CFG_FileName" : {
+        "type" : "String"
+      },
+      "vWarningMessage" : {
+        "type" : "String"
+      },
+      "FirstBusDayOfMonth" : {
+        "type" : "String"
+      },
+      "SSISDirectory" : {
+        "type" : "String",
+        "defaultValue" : "G:\\dev\\git\\CA03324_1ZIS\\src\\Shared Services\\SSIS\\"
+      },
+      "EmailRecipientForErrors" : {
+        "type" : "String",
+        "defaultValue" : "mauricio.Toloza@Wellsfargo.com"
+      },
+      "NotifyOnProcessSkipped" : {
+        "type" : "Boolean",
+        "defaultValue" : true
+      },
+      "DTSXPath" : {
+        "type" : "String",
+        "defaultValue" : "G:\\dev\\git\\CA03324_1ZIS\\src\\Shared Services\\SSIS\\"
+      },
+      "ParentExecutionInstanceGUID" : {
+        "type" : "String",
+        "defaultValue" : "{4A16675C-21A0-4105-96D0-14B780A21E0D}"
+      },
+      "vArchiveFileId" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "WarningMessage" : {
+        "type" : "String"
+      },
+      "vValidateId" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "OLEDB_Hydra_SurveillanceStage" : {
+        "type" : "String"
+      },
+      "PreValFileValidationDetails" : {
+        "type" : "String"
+      },
+      "CFG_ForcedEffectiveDate" : {
+        "type" : "String"
+      },
+      "LoadRowCountFile" : {
+        "type" : "String",
+        "defaultValue" : "-1"
+      },
+      "SQL_LogValidateStart" : {
+        "type" : "String",
+        "defaultValue" : "EXEC ssis.LogValidateStart 'FE57F51C-62DD-4336-8EC0-B7AAF28BD808','CatalystStageMerge_Load','{4A16675C-21A0-4105-96D0-14B780A21E0D}', ''"
+      },
+      "LogFile" : {
+        "type" : "String",
+        "defaultValue" : "CatalystStageMerge_Load_20260519.log"
+      },
+      "BkpFileExtension" : {
+        "type" : "String",
+        "defaultValue" : ".bkp"
+      },
+      "FailPackageOnFailure" : {
+        "type" : "Boolean",
+        "defaultValue" : true
+      },
+      "OLEDB_Hydra_compliance" : {
+        "type" : "String"
+      },
+      "vCFGVariables" : {
+        "type" : "String"
+      },
+      "SQL_SetConfigurationValue" : {
+        "type" : "String",
+        "defaultValue" : "EXEC [ssis].[SetAppProcessConfigurationByID]"
+      },
+      "LoadRowCountSkipped" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "LogsDirectory" : {
+        "type" : "String",
+        "defaultValue" : "G:\\dev\\git\\CA03324_1ZIS\\src\\Shared Services\\Logs\\1ZIS\\"
+      },
+      "vMessage" : {
+        "type" : "String"
+      },
+      "AppProcessPackageID" : {
+        "type" : "String",
+        "defaultValue" : "FE57F51C-62DD-4336-8EC0-B7AAF28BD808"
+      },
+      "ErrorFlag" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "SQL_GetAppProcessConfigurationByID" : {
+        "type" : "String",
+        "defaultValue" : "EXEC ssis.GetAppProcessConfigurationById 0;"
+      },
+      "PreValFileDataRowCount" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "vCFGConfiguredValue" : {
+        "type" : "String"
+      },
+      "FileValidationDetails" : {
+        "type" : "String"
+      },
+      "ArchiveFileEnabled" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "SQL_LogLoadStart" : {
+        "type" : "String",
+        "defaultValue" : "EXEC ssis.LogLoadStart 'FE57F51C-62DD-4336-8EC0-B7AAF28BD808','CatalystStageMerge_Load','{4A16675C-21A0-4105-96D0-14B780A21E0D}', ''"
+      },
+      "SMTP_Mail" : {
+        "type" : "String",
+        "defaultValue" : "SmtpServer=mail-relay.cps.wellsfargo.net;UseWindowsAuthentication=True;EnableSsl=False;"
+      },
+      "ErrorMessage" : {
+        "type" : "String"
+      },
+      "SQL_LogLoadStop" : {
+        "type" : "String",
+        "defaultValue" : "EXEC ssis.LogLoadStop 'FE57F51C-62DD-4336-8EC0-B7AAF28BD808','CatalystStageMerge_Load','{4A16675C-21A0-4105-96D0-14B780A21E0D}', '',-1, '',0,0,-1"
+      },
+      "PostValIsValid" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "PreValFileIsValid" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "CFG_DeleteFiles" : {
+        "type" : "String"
+      },
+      "SQL_GetAppProcess" : {
+        "type" : "String",
+        "defaultValue" : "EXEC [ssis].[GetAppProcessPackage] 'CatalystStageMerge', 'CatalystStageMerge_Load';"
+      },
+      "OLEDB_Hydra_Logging" : {
+        "type" : "String"
+      },
+      "CFG_LoadLatestFile" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "CFG_AlwaysRuns" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "FileHasMetadataRows" : {
+        "type" : "Boolean",
+        "defaultValue" : true
+      },
+      "FileFullPath" : {
+        "type" : "String",
+        "defaultValue" : "G:\\DEV\\NDM\\InBound\\"
+      },
+      "PackageExecStatus" : {
+        "type" : "String",
+        "defaultValue" : "1"
+      },
+      "FileIsValid" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "vErrorMessage" : {
+        "type" : "String"
+      },
+      "IgnoreNoDataWarnings" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "WorkingDirectory" : {
+        "type" : "String",
+        "defaultValue" : "G:\\DEV\\NDM\\OutBound\\"
+      },
+      "AppProcessPackageName" : {
+        "type" : "String",
+        "defaultValue" : "CatalystStageMerge_Load"
+      },
+      "EmailMessage" : {
+        "type" : "String"
+      },
+      "strEffectiveDate" : {
+        "type" : "String",
+        "defaultValue" : "'20220315'"
+      },
+      "FileHeaderFormat" : {
+        "type" : "String",
+        "defaultValue" : "TRADE_ID:TRADE_ID[\\w | \\|]+"
+      },
+      "PreValFileMetadataRowCount" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "AppProcessGroup" : {
+        "type" : "String",
+        "defaultValue" : "CatalystStageMerge_Load"
+      },
+      "vLoadId" : {
+        "type" : "String",
+        "defaultValue" : "1"
+      },
+      "EventDetails" : {
+        "type" : "String"
+      },
+      "SQL_ExecProc" : {
+        "type" : "String",
+        "defaultValue" : "EXECUTE SurveillanceStage.dbo.CatalystIntraDayTrades"
+      },
+      "CFG_PkgSummaryID" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "LoadRowCountErrorRows" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "Table_Data" : {
+        "type" : "String",
+        "defaultValue" : "SurveillanceStage.dbo.CalypsoFOTrade"
+      },
+      "AppProcessID" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "CFG_DatePattern" : {
+        "type" : "String",
+        "defaultValue" : "yyyyMMdd"
+      },
+      "CFG_prevEffDate" : {
+        "type" : "String",
+        "defaultValue" : "'1/1/2018'"
+      },
+      "CommonToolsPath" : {
+        "type" : "String",
+        "defaultValue" : "G:\\dev\\git\\CA03324_1ZIS\\src\\Shared Services\\SSIS\\"
+      },
+      "Environment" : {
+        "type" : "String",
+        "defaultValue" : "LOCAL"
+      },
+      "SourceDirectory" : {
+        "type" : "String",
+        "defaultValue" : "G:\\DEV\\NDM\\InBound\\"
+      },
+      "FileSize" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "WarningFlag" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "FileDataRowCount" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "vCFGConfiguredValueType" : {
+        "type" : "String"
+      },
+      "ApplicationFeedDirectory" : {
+        "type" : "String"
+      },
+      "_PkgIDVars" : {
+        "type" : "String",
+        "defaultValue" : "'FE57F51C-62DD-4336-8EC0-B7AAF28BD808','CatalystStageMerge_Load','{4A16675C-21A0-4105-96D0-14B780A21E0D}'"
+      },
+      "FileRowDelimiter" : {
+        "type" : "String"
+      },
+      "SQL_EffectiveDate" : {
+        "type" : "String",
+        "defaultValue" : "SELECT convert(varchar(10),dateadd(dd,0,day_curr_d),126) as EffectiveDate, [day_bus_first_o_mo_i] as FirstBusDayOfMonth FROM [dbo].[days_bus_usa]"
+      },
+      "SQL_LogValidateStop" : {
+        "type" : "String",
+        "defaultValue" : "EXEC ssis.LogValidateStop 'FE57F51C-62DD-4336-8EC0-B7AAF28BD808','CatalystStageMerge_Load','{4A16675C-21A0-4105-96D0-14B780A21E0D}', ?, ?,0, ?"
+      },
+      "SQL_LogEvent" : {
+        "type" : "String",
+        "defaultValue" : "EXEC ssis.LogPackageExecutionEvent  'FE57F51C-62DD-4336-8EC0-B7AAF28BD808','CatalystStageMerge_Load','{4A16675C-21A0-4105-96D0-14B780A21E0D}',"
+      },
+      "CFG_StartStep" : {
+        "type" : "String",
+        "defaultValue" : "1"
+      },
+      "ProjectDirectory" : {
+        "type" : "String"
+      },
+      "ApplicationName" : {
+        "type" : "String",
+        "defaultValue" : "CatalystStageMerge"
+      },
+      "FileTotalRowCount" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "PreValFileFooterRowCount" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "PreValFileTotalRowCount" : {
+        "type" : "String",
+        "defaultValue" : "-1"
+      },
+      "CFG_MinExpectedRowCount" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "CFG_ErrorRowsTreshold" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "StepErrorCode" : {
+        "type" : "String",
+        "defaultValue" : "90999"
+      },
+      "LoadDetails" : {
+        "type" : "String"
+      },
+      "FileFooterRowCount" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "vCFGConfigurationVariable" : {
+        "type" : "String"
+      },
+      "FileFooterFormat" : {
+        "type" : "String",
+        "defaultValue" : "#TR#:(?<=#TR#\\,)\\d+\\b"
+      },
+      "PostValDetails" : {
+        "type" : "String"
+      },
+      "EffectiveDate" : {
+        "type" : "String",
+        "defaultValue" : "'8/23/2018'"
+      }
+    }
+  }
+}

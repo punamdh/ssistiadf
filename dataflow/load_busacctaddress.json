@@ -1,0 +1,31 @@
+{
+  "name" : "load_busacctaddress",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "OLEDBDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "DataConversion"
+      } ],
+      "script" : "parameters{\n\tOLEDBDestination_outputfilename as string ()\n}\n\nsource(output(\n\t\taddrType as string,\n\t\taddressId as string,\n\t\tbusAcctId as string,\n\t\tlegalId as string,\n\t\ttin as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource derive({Copy of addressId} = toInteger(addressId),\n\t\t{Copy of addrType} = addrType,\n\t\t{Copy of legalId} = toInteger(legalId),\n\t\t{Copy of tin} = tin,\n\t\t{Copy of busAcctId} = toInteger(busAcctId)) ~> DataConversion\nDataConversion sink(input(\n\t\tlegalId as integer,\n\t\ttin as string,\n\t\tbusAcctId as integer,\n\t\taddrType as string,\n\t\taddressId as integer\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tlegalId = {Copy of legalId},\n\t\ttin = {Copy of tin},\n\t\tbusAcctId = {Copy of busAcctId},\n\t\taddrType = {Copy of addrType},\n\t\taddressId = {Copy of addressId}),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination"
+    }
+  }
+}

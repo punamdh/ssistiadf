@@ -1,0 +1,40 @@
+{
+  "name" : "nasd_express",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RowCountCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "OLEDBDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "DerivedColumn1"
+      }, {
+        "name" : "RowCount0"
+      }, {
+        "name" : "DerivedColumn"
+      }, {
+        "name" : "DataConversion"
+      } ],
+      "script" : "parameters{\n\tOLEDBDestination_outputfilename as string ()\n}\n\nsource(output(\n\t\tbzdate as string,\n\t\tprocess_time as string,\n\t\tmd5key as string,\n\t\tclass as string,\n\t\tcontrolNo as string,\n\t\tfunction as string,\n\t\tnasdTime as string,\n\t\treferenceNo as string,\n\t\treversalInd as string,\n\t\trpid as string,\n\t\tsource as string,\n\t\tstatus as string,\n\t\tstatusString as string,\n\t\tstatusTime as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource derive(nasdTime = iif(trim(toString((nasdTime))) == '', toString(null()), trim(toString((nasdTime))))) ~> DerivedColumn1\nFlatFileSource aggregate(groupBy(),\n\trowcount = count(1)) ~> RowCount0\nDerivedColumn1 derive(nasdTime = toDate(toString(toDate(nasdTime, \"MM/dd/yyyy\"), 'MM/dd/yyyy'), \"MM/dd/yyyy\"),\n\t\tstatusTime = notConvertedectfunctiondatedateAdd) ~> DerivedColumn\nRowCount0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RowCountCACHESINK\nDerivedColumn derive({Copy of function} = function,\n\t\t{Copy of rpid} = rpid,\n\t\t{Copy of source} = source,\n\t\t{Copy of statusTime} = toTimestamp(toString(statusTime, 'MM/dd/yyyy'), 'MM/dd/yyyy'),\n\t\t{Copy of nasdTime} = toTimestamp(toString(nasdTime, 'MM/dd/yyyy'), 'MM/dd/yyyy'),\n\t\t{Copy of reversalInd} = reversalInd,\n\t\t{Copy of referenceNo} = referenceNo,\n\t\t{Copy of controlNo} = controlNo) ~> DataConversion\nDataConversion sink(input(\n\t\treferenceNo as string,\n\t\tnasdTime as timestamp 'dd-MM-yyyy',\n\t\tstatusString as string,\n\t\tfunction as string,\n\t\tstatusTime as timestamp 'dd-MM-yyyy',\n\t\tsource as string,\n\t\trpid as string,\n\t\tcontrolNo as string,\n\t\treversalInd as string,\n\t\tstatus as integer\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\treferenceNo = {Copy of referenceNo},\n\t\tnasdTime = {Copy of nasdTime},\n\t\tstatusString,\n\t\tfunction = {Copy of function},\n\t\tstatusTime = {Copy of statusTime},\n\t\tsource = {Copy of source},\n\t\trpid = {Copy of rpid},\n\t\tcontrolNo = {Copy of controlNo},\n\t\treversalInd = {Copy of reversalInd},\n\t\tstatus),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination"
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "name" : "load_file_into_target_table_119",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RCFileCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "OLEDBDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "DerivedColumn"
+      }, {
+        "name" : "RCFile0"
+      } ],
+      "script" : "parameters{\n\tFileFullPath as string ('G:\\\\Dev\\\\NDM\\\\InBound\\\\MAST\\\\AlertHistory_20240808_.csv'),\n\tvLoadId as integer (0),\n\tOLEDBDestination_outputfilename as string ()\n}\n\nsource(output(\n\t\tAlertHistoryID as string,\n\t\tFromUser as string,\n\t\tToUser as string,\n\t\tSentTime as date,\n\t\tPortfolio as string,\n\t\tBusinessUnit as string,\n\t\tRegion as string,\n\t\tInstrument as string,\n\t\tCurve as string,\n\t\tContent as string,\n\t\tEvent as string,\n\t\tMetric as string,\n\t\tAlertTrigger as float,\n\t\tMetricThreshold as float,\n\t\tCreatedDate as date,\n\t\tBreachDay as date,\n\t\tStatus as string,\n\t\tAlertID as decimal(18,0)\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource derive(Source = $FileFullPath,\n\t\tDRDV_LoadId = $vLoadId) ~> DerivedColumn\nFlatFileSource aggregate(groupBy(),\n\trowcount = count(1)) ~> RCFile0\nDerivedColumn sink(input(\n\t\tStatus as string,\n\t\tAlertTrigger as double,\n\t\tBreachDay as timestamp 'dd-MM-yyyy',\n\t\tAlertHistoryID as string,\n\t\tPortfolio as string,\n\t\tCurve as string,\n\t\tSource as string,\n\t\tAlertID as integer,\n\t\tSentTime as timestamp 'dd-MM-yyyy',\n\t\tBusinessUnit as string,\n\t\tContent as string,\n\t\tInstrument as string,\n\t\tCreatedDate as timestamp 'dd-MM-yyyy',\n\t\tRegion as string,\n\t\tMetricThreshold as double,\n\t\tEvent as string,\n\t\tMetric as string,\n\t\tLoadId as integer,\n\t\tToUser as string,\n\t\tFromUser as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tStatus,\n\t\tAlertTrigger,\n\t\tBreachDay,\n\t\tAlertHistoryID,\n\t\tPortfolio,\n\t\tCurve,\n\t\tSource,\n\t\tAlertID,\n\t\tSentTime,\n\t\tBusinessUnit,\n\t\tContent,\n\t\tInstrument,\n\t\tCreatedDate,\n\t\tRegion,\n\t\tMetricThreshold,\n\t\tEvent,\n\t\tMetric,\n\t\tLoadId = DRDV_LoadId,\n\t\tToUser,\n\t\tFromUser),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination\nRCFile0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RCFileCACHESINK"
+    }
+  }
+}

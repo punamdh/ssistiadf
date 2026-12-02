@@ -1,0 +1,36 @@
+{
+  "name" : "export_data_into_destination_file_from_sqlquery",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "PositionGroups",
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RCFileCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "Generic_File_TGT",
+          "type" : "DatasetReference"
+        },
+        "name" : "DestinationFilePositionsGroup"
+      } ],
+      "transformations" : [ {
+        "name" : "DCUSMFile"
+      }, {
+        "name" : "RCFile0"
+      } ],
+      "script" : "\n\nsource(output(\n\t\tTableRow as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> PositionGroups\nPositionGroups derive(TableRow = toString(replace(TableRow, toString('NUL'), toString(' ')))) ~> DCUSMFile\nPositionGroups aggregate(groupBy(),\n\trowcount = count(1)) ~> RCFile0\nDCUSMFile sink(input(\n\t\tColumn_0 as integer\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tColumn_0 = TableRow)) ~> DestinationFilePositionsGroup\nRCFile0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RCFileCACHESINK"
+    }
+  }
+}

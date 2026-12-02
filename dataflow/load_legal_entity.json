@@ -1,0 +1,33 @@
+{
+  "name" : "load_legal_entity",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "OLEDBDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "DerivedColumn"
+      }, {
+        "name" : "DataConversion"
+      } ],
+      "script" : "parameters{\n\tOLEDBDestination_outputfilename as string ()\n}\n\nsource(output(\n\t\tlgle_eff_x as string,\n\t\tlgle_full_n as string,\n\t\tlgle_id_c as string,\n\t\tlgle_n_c as string,\n\t\tlgle_tax_id_c as string,\n\t\tlgle_type_c as string,\n\t\tadd_x as string,\n\t\tlgle_end_x as string,\n\t\tlgle_ss_id_c as string,\n\t\tlgle_stat_c as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource derive(lgle_tefra_c = ' ',\n\t\ttrans_pgm_id_c = ' ',\n\t\tlgle_eff_x = toTimestamp(toString((iif(isNull(lgle_eff_x), ' 1900-01-01', lgle_eff_x)), 'MM/dd/yyyy'), 'MM/dd/yyyy'),\n\t\tlgle_end_x = iif(length(lgle_end_x) < 2, toString(null()), lgle_end_x),\n\t\tadd_x = toTimestamp(toString((iif(isNull(add_x), ' 1900-01-01', add_x)), 'MM/dd/yyyy'), 'MM/dd/yyyy')) ~> DerivedColumn\nDerivedColumn derive({Copy of lgle_full_n} = lgle_full_n,\n\t\t{Copy of lgle_stat_c} = lgle_stat_c,\n\t\t{Copy of lgle_n_c} = lgle_n_c,\n\t\t{Copy of lgle_type_c} = lgle_type_c,\n\t\t{Copy of lgle_id_c} = toInteger(lgle_id_c),\n\t\t{Copy of lgle_ss_id_c} = lgle_ss_id_c,\n\t\t{Copy of trans_pgm_id_c} = trans_pgm_id_c,\n\t\t{Copy of lgle_tax_id_c} = lgle_tax_id_c,\n\t\t{Copy of lgle_tefra_c} = lgle_tefra_c) ~> DataConversion\nDataConversion sink(input(\n\t\tlgle_tefra_c as string,\n\t\tlgle_id_c as integer,\n\t\tlgle_type_c as string,\n\t\tlgle_ss_id_c as string,\n\t\tlgle_full_n as string,\n\t\tlgle_eff_x as timestamp 'dd-MM-yyyy',\n\t\tlgle_stat_c as string,\n\t\tlgle_end_x as timestamp 'dd-MM-yyyy',\n\t\tlgle_tax_id_c as string,\n\t\ttrans_pgm_id_c as string,\n\t\tadd_x as timestamp 'dd-MM-yyyy',\n\t\tlgle_n_c as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tlgle_tefra_c = {Copy of lgle_tefra_c},\n\t\tlgle_id_c = {Copy of lgle_id_c},\n\t\tlgle_type_c = {Copy of lgle_type_c},\n\t\tlgle_ss_id_c = {Copy of lgle_ss_id_c},\n\t\tlgle_full_n = {Copy of lgle_full_n},\n\t\tlgle_eff_x,\n\t\tlgle_stat_c = {Copy of lgle_stat_c},\n\t\tlgle_end_x,\n\t\tlgle_tax_id_c = {Copy of lgle_tax_id_c},\n\t\ttrans_pgm_id_c = {Copy of trans_pgm_id_c},\n\t\tadd_x,\n\t\tlgle_n_c = {Copy of lgle_n_c}),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination"
+    }
+  }
+}

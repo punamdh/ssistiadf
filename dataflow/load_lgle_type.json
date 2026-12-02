@@ -1,0 +1,33 @@
+{
+  "name" : "load_lgle_type",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "OLEDBDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "DerivedColumn"
+      }, {
+        "name" : "DataConversion"
+      } ],
+      "script" : "parameters{\n\tOLEDBDestination_outputfilename as string ()\n}\n\nsource(output(\n\t\tlgle_org_l as string,\n\t\tlgle_type_c as string,\n\t\tlgle_stat_c as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource derive(add_x = '1900/01/01',\n\t\ttrans_pgm_id_c = ' ',\n\t\tNASDAccountGroupId = 0,\n\t\tNASDAccountSubGroup = ' ',\n\t\ttefraCode = ' ',\n\t\tshowInd = ' ') ~> DerivedColumn\nDerivedColumn derive({Copy of trans_pgm_id_c} = trans_pgm_id_c,\n\t\t{Copy of tefraCode} = tefraCode,\n\t\t{Copy of add_x} = toTimestamp(toString(add_x, 'MM/dd/yyyy'), 'MM/dd/yyyy'),\n\t\t{Copy of NASDAccountSubGroup} = NASDAccountSubGroup,\n\t\t{Copy of showInd} = showInd) ~> DataConversion\nDataConversion sink(input(\n\t\tlgle_org_l as string,\n\t\tlgle_type_c as string,\n\t\tNASDAccountSubGroup as string,\n\t\ttefraCode as string,\n\t\tNASDAccountGroupId as integer,\n\t\tlgle_stat_c as string,\n\t\tshowInd as string,\n\t\ttrans_pgm_id_c as string,\n\t\tadd_x as timestamp 'dd-MM-yyyy'\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tlgle_org_l,\n\t\tlgle_type_c,\n\t\tNASDAccountSubGroup = {Copy of NASDAccountSubGroup},\n\t\ttefraCode = {Copy of tefraCode},\n\t\tNASDAccountGroupId,\n\t\tlgle_stat_c,\n\t\tshowInd = {Copy of showInd},\n\t\ttrans_pgm_id_c = {Copy of trans_pgm_id_c},\n\t\tadd_x),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination"
+    }
+  }
+}

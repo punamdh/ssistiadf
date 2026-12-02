@@ -1,0 +1,38 @@
+{
+  "name" : "load_file_into_target_table_107",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RCFileCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "OLEDBDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "SplitOutHeaderandFooter"
+      }, {
+        "name" : "RCFile0"
+      }, {
+        "name" : "DerivedColumn"
+      } ],
+      "script" : "parameters{\n\tFileFullPath as string ('G:\\\\dev\\\\NDM\\\\InBound\\\\POQ\\\\poq_trading_category_20221216.DAT'),\n\tvLoadId as integer (0),\n\tOLEDBDestination_outputfilename as string ()\n}\n\nsource(output(\n\t\ttrading_category_id as string,\n\t\ttrading_category as string,\n\t\tstatus as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource split(trim(trading_category_id) == 'trading_category_id' || (left(trading_category_id, 7) == 'TRAILER'), disjoint: true) ~> SplitOutHeaderandFooter@(Header,Data)\nFlatFileSource aggregate(groupBy(),\n\trowcount = count(1)) ~> RCFile0\nRCFile0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RCFileCACHESINK\nSplitOutHeaderandFooter@Data derive(DRVD_Source = $FileFullPath,\n\t\tDRVD_LoadId = $vLoadId,\n\t\tDRVD_trading_category_id = toDouble(trading_category_id),\n\t\tDRVD_trading_category = toString(trim(substring(toString(trading_category), toInteger(1), toInteger(30)))),\n\t\tDRVD_status = toString(trim(substring(toString(status), toInteger(1), toInteger(8))))) ~> DerivedColumn\nDerivedColumn sink(input(\n\t\ttrading_category_id as integer,\n\t\ttrading_category as string,\n\t\tLoadId as integer,\n\t\tSource as string,\n\t\tstatus as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\ttrading_category_id = DRVD_trading_category_id,\n\t\ttrading_category = DRVD_trading_category,\n\t\tLoadId = DRVD_LoadId,\n\t\tSource = DRVD_Source,\n\t\tstatus = DRVD_status),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination"
+    }
+  }
+}

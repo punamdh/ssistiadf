@@ -1,0 +1,33 @@
+{
+  "name" : "busaccttrader",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "BusAcctTrader",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "BusAcctTraderDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "DerivedColumn"
+      }, {
+        "name" : "DataConversion"
+      } ],
+      "script" : "parameters{\n\tBusAcctTraderDestination_outputfilename as string ()\n}\n\nsource(output(\n\t\tbusAcctId as string,\n\t\tuserId as string,\n\t\teffDate as string,\n\t\tendDate as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> BusAcctTrader\nBusAcctTrader derive(endDate = iif(isNull(endDate) || endDate == '', toTimestamp(null()), toTimestamp(toString(endDate, 'MM/dd/yyyy'), 'MM/dd/yyyy'))) ~> DerivedColumn\nDerivedColumn derive(effDate = toTimestamp(toString(effDate, 'MM/dd/yyyy'), 'MM/dd/yyyy')) ~> DataConversion\nDataConversion sink(input(\n\t\teffDate as timestamp 'dd-MM-yyyy',\n\t\tendDate as timestamp 'dd-MM-yyyy',\n\t\tbusAcctId as integer,\n\t\tuserId as integer\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,batchSize: 10000,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\teffDate,\n\t\tendDate,\n\t\tbusAcctId,\n\t\tuserId),\n\tpartitionFileNames:[($BusAcctTraderDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> BusAcctTraderDestination"
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "name" : "load_file_into_target_table_11",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RCFileCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "OLEDBDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "SplitOutHeaderandFooter"
+      }, {
+        "name" : "RCFile0"
+      }, {
+        "name" : "DerivedColumn"
+      } ],
+      "script" : "parameters{\n\tOLEDBDestination_outputfilename as string ()\n}\n\nsource(output(\n\t\tR_NUM as integer,\n\t\tFIXML_ALLOCRPT_ID as string,\n\t\tSRC as string,\n\t\tATH_GROUP_INDEX_NUM as integer,\n\t\tID as string,\n\t\tDRDV_LoadId as integer,\n\t\tFIXML_ALLOCRPT_PTY_ID as string,\n\t\tSource as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> InputPlaceHolderDerivedColumn0\tsource(output(\n\t\tFIXML_ALLOCRPT_ID as string,\n\t\tID as string,\n\t\tR as string,\n\t\tSRC as string,\n\t\tFIXML_ALLOCRPT_PTY_ID as string,\n\t\tATH_GROUP_INDEX as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nInputPlaceHolderDerivedColumn0 sink(input(\n\t\tR as integer,\n\t\tFIXML_ALLOCRPT_ID as string,\n\t\tSRC as string,\n\t\tATH_GROUP_INDEX as integer,\n\t\tID as string,\n\t\tLoadId as integer,\n\t\tFIXML_ALLOCRPT_PTY_ID as string,\n\t\tSource as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tR = R_NUM,\n\t\tFIXML_ALLOCRPT_ID,\n\t\tSRC,\n\t\tATH_GROUP_INDEX = ATH_GROUP_INDEX_NUM,\n\t\tID,\n\t\tLoadId = DRDV_LoadId,\n\t\tFIXML_ALLOCRPT_PTY_ID,\n\t\tSource),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination\nFlatFileSource split(trim(FIXML_ALLOCRPT_PTY_ID) == 'FIXML_ALLOCRPT_PTY_ID',!((isNull(ATH_GROUP_INDEX))) && trim(left(ATH_GROUP_INDEX, 5)) == 'TR,', disjoint: true) ~> SplitOutHeaderandFooter@(Header,Footer,Data)\nFlatFileSource aggregate(groupBy(),\n\trowcount = count(1)) ~> RCFile0\nRCFile0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RCFileCACHESINK\nSplitOutHeaderandFooter@Data derive() ~> DerivedColumn"
+    }
+  }
+}

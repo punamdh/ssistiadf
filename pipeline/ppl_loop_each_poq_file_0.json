@@ -1,0 +1,548 @@
+{
+  "name" : "ppl_loop_each_poq_file_0",
+  "type" : "Microsoft.DataFactory/factories/pipelines",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "activities" : [ {
+      "name" : "LKP_Fetch_Param",
+      "type" : "Lookup",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "source" : {
+          "type" : "AzureSqlSource",
+          "sqlReaderStoredProcedureName" : null,
+          "sqlReaderQuery" : "SELECT (SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Sales_manager_Source_ContainerName' AND PIPELINE_NAME = 'ppl_qlikview_load' AND DATAFLOW_NAME = 'salesperson_manager') AS salesperson_Manager_SalesmanagerSource_ContainerName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Sales_manager_Source_FileName' AND PIPELINE_NAME = 'ppl_qlikview_load' AND DATAFLOW_NAME = 'salesperson_manager') AS salesperson_Manager_SalesmanagerSource_FileName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Sales_manager_Source_FilePath' AND PIPELINE_NAME = 'ppl_qlikview_load' AND DATAFLOW_NAME = 'salesperson_manager') AS salesperson_Manager_SalesmanagerSource_FilePath,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'sales_manager_Destination_ContainerName' AND PIPELINE_NAME = 'ppl_qlikview_load' AND DATAFLOW_NAME = 'salesperson_manager') AS salesperson_Manager_salesmanagerDestination_ContainerName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'sales_manager_Destination_FileName' AND PIPELINE_NAME = 'ppl_qlikview_load' AND DATAFLOW_NAME = 'salesperson_manager') AS salesperson_Manager_salesmanagerDestination_FileName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'sales_manager_Destination_FilePath' AND PIPELINE_NAME = 'ppl_qlikview_load' AND DATAFLOW_NAME = 'salesperson_manager') AS salesperson_Manager_salesmanagerDestination_FilePath,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'salesperson_Manager0_sink_SchemaName' AND PIPELINE_NAME = 'ppl_qlikview_load') AS salesperson_Manager0_sink_SchemaName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'salesperson_Manager0_sink_TableName' AND PIPELINE_NAME = 'ppl_qlikview_load') AS salesperson_Manager0_sink_TableName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'salesperson_Manager01_sink_SchemaName' AND PIPELINE_NAME = 'ppl_qlikview_load') AS salesperson_Manager01_sink_SchemaName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'salesperson_Manager01_sink_TableName' AND PIPELINE_NAME = 'ppl_qlikview_load') AS salesperson_Manager01_sink_TableName;",
+          "storedProcedureParameters" : null,
+          "queryTimeout" : "02:00:00",
+          "partitionOption" : "None"
+        },
+        "dataset" : {
+          "referenceName" : "DS_Metadata",
+          "type" : "DatasetReference",
+          "parameters" : {
+            "TableName" : {
+              "value" : "AZ_PARAMETERS",
+              "type" : "Expression"
+            },
+            "Schema" : {
+              "value" : "dbo",
+              "type" : "Expression"
+            }
+          }
+        },
+        "firstRowOnly" : true
+      }
+    }, {
+      "name" : "Truncate_salesperson_manager_0_0",
+      "type" : "IfCondition",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "LKP_Fetch_Param",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "expression" : {
+          "value" : "@equals(variables('FileName_poq'),'poq_salesperson_manager.dat')",
+          "type" : "Expression"
+        },
+        "ifFalseActivities" : [ ],
+        "ifTrueActivities" : [ {
+          "name" : "ST_Truncate_salesperson_manager_0",
+          "type" : "Script",
+          "policy" : null,
+          "dependsOn" : [ ],
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "linkedServiceName" : {
+            "referenceName" : "OLEDB_SQLNCLI11_1_3",
+            "type" : "LinkedServiceReference"
+          },
+          "typeProperties" : {
+            "scripts" : [ {
+              "type" : "NonQuery",
+              "text" : {
+                "value" : "Truncate Table [dbo].[salesperson_manager]",
+                "type" : "Expression"
+              }
+            } ],
+            "scriptBlockExecutionTimeout" : null
+          }
+        }, {
+          "name" : "EP_REPL_salesperson_Manager",
+          "type" : "ExecutePipeline",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "ST_Truncate_salesperson_manager_0",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "userProperties" : null,
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "pipeline" : {
+              "referenceName" : "Generic_db_replication_ppl",
+              "type" : "PipelineReference"
+            },
+            "waitOnCompletion" : true,
+            "parameters" : {
+              "SysDatetime" : {
+                "value" : "@formatDateTime(pipeline().TriggerTime,'yyyyMMddHHmmss')",
+                "type" : "Expression"
+              },
+              "Dataflow_Name" : "salesperson_Manager",
+              "FilePath_Date" : {
+                "value" : "@pipeline().TriggerTime",
+                "type" : "Expression"
+              },
+              "Pipeline_Name" : {
+                "value" : "@pipeline().Pipeline",
+                "type" : "Expression"
+              }
+            }
+          }
+        }, {
+          "name" : "EP_REPL_salesperson_Manager0",
+          "type" : "ExecutePipeline",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "EP_REPL_salesperson_Manager",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "userProperties" : null,
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "pipeline" : {
+              "referenceName" : "Generic_db_replication_ppl",
+              "type" : "PipelineReference"
+            },
+            "waitOnCompletion" : true,
+            "parameters" : {
+              "SysDatetime" : {
+                "value" : "@formatDateTime(pipeline().TriggerTime,'yyyyMMddHHmmss')",
+                "type" : "Expression"
+              },
+              "Dataflow_Name" : "salesperson_Manager",
+              "FilePath_Date" : {
+                "value" : "@pipeline().TriggerTime",
+                "type" : "Expression"
+              },
+              "Pipeline_Name" : {
+                "value" : "@pipeline().Pipeline",
+                "type" : "Expression"
+              }
+            }
+          }
+        }, {
+          "name" : "DF_salesperson_Manager",
+          "type" : "ExecuteDataFlow",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "EP_REPL_salesperson_Manager0",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "dataflow" : {
+              "referenceName" : "salesperson_manager",
+              "type" : "DataFlowReference",
+              "parameters" : {
+                "salesmanagerDestination_outputfilename" : {
+                  "type" : "Expression",
+                  "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.salesperson_Manager_salesmanagerDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
+                }
+              },
+              "datasetParameters" : {
+                "salesmanagerDestination" : {
+                  "Container" : {
+                    "value" : "@activity('LKP_Fetch_Param').output.firstRow.salesperson_Manager_salesmanagerDestination_ContainerName",
+                    "type" : "Expression"
+                  },
+                  "FileName" : {
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.salesperson_Manager_salesmanagerDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "type" : "Expression"
+                  },
+                  "Directory" : {
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.salesperson_Manager_salesmanagerDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                    "type" : "Expression"
+                  }
+                },
+                "SalesmanagerSource" : {
+                  "Container" : {
+                    "value" : "@activity('LKP_Fetch_Param').output.firstRow.salesperson_Manager_SalesmanagerSource_ContainerName",
+                    "type" : "Expression"
+                  },
+                  "FileName" : {
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.salesperson_Manager_SalesmanagerSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "type" : "Expression"
+                  },
+                  "Directory" : {
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.salesperson_Manager_SalesmanagerSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                    "type" : "Expression"
+                  },
+                  "ColumnDelimiter" : "|"
+                }
+              }
+            },
+            "compute" : null,
+            "staging" : {
+              "linkedService" : {
+                "referenceName" : "AzureBlobStorage1",
+                "type" : "LinkedServiceReference"
+              },
+              "folderPath" : {
+                "value" : "@pipeline().parameters.salesperson_Manager_StagingFolderPath",
+                "type" : "Expression"
+              }
+            }
+          }
+        }, {
+          "name" : "CPD_salesperson_Manager01",
+          "type" : "Copy",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "DF_salesperson_Manager",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "source" : {
+              "type" : "ParquetSource"
+            },
+            "sink" : {
+              "type" : "SqlServerSink"
+            }
+          },
+          "inputs" : [ {
+            "referenceName" : "genric_parquet",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.salesperson_Manager_salesmanagerDestination_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.salesperson_Manager_salesmanagerDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.salesperson_Manager_salesmanagerDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              }
+            }
+          } ],
+          "outputs" : [ {
+            "referenceName" : "OLEDB_Hydra_POQ",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "TableName" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.salesperson_Manager01_sink_TableName",
+                "type" : "Expression"
+              },
+              "Schema" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.salesperson_Manager01_sink_SchemaName",
+                "type" : "Expression"
+              }
+            }
+          } ]
+        }, {
+          "name" : "SETVAR_ActualRecordCount_poq0",
+          "type" : "SetVariable",
+          "policy" : {
+            "timeout" : "00:30:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 0,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ {
+            "activity" : "CPD_salesperson_Manager01",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "variableName" : "ActualRecordCount_poq",
+            "value" : "@int(coalesce(activity('DF_salesperson_Manager').output.runStatus.metrics?.RowCountActualCACHESINK?.rowsWritten, 0))"
+          }
+        }, {
+          "name" : "CPD_salesperson_Manager0",
+          "type" : "Copy",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "SETVAR_ActualRecordCount_poq0",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "source" : {
+              "type" : "ParquetSource"
+            },
+            "sink" : {
+              "type" : "SqlServerSink"
+            }
+          },
+          "inputs" : [ {
+            "referenceName" : "genric_parquet",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.salesperson_Manager_salesmanagerDestination_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.salesperson_Manager_salesmanagerDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.salesperson_Manager_salesmanagerDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              }
+            }
+          } ],
+          "outputs" : [ {
+            "referenceName" : "OLEDB_Hydra_POQ",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "TableName" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.salesperson_Manager0_sink_TableName",
+                "type" : "Expression"
+              },
+              "Schema" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.salesperson_Manager0_sink_SchemaName",
+                "type" : "Expression"
+              }
+            }
+          } ]
+        }, {
+          "name" : "SETVAR_ActualRecordCount_poq",
+          "type" : "SetVariable",
+          "policy" : {
+            "timeout" : "00:30:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 0,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ {
+            "activity" : "CPD_salesperson_Manager0",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "variableName" : "ActualRecordCount_poq",
+            "value" : "@int(coalesce(activity('DF_salesperson_Manager').output.runStatus.metrics?.RowCountActualCACHESINK?.rowsWritten, 0))"
+          }
+        }, {
+          "name" : "ST_Log_Load_Stop0_0",
+          "type" : "Script",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "SETVAR_ActualRecordCount_poq",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "linkedServiceName" : {
+            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "type" : "LinkedServiceReference"
+          },
+          "typeProperties" : {
+            "scripts" : [ {
+              "type" : "NonQuery",
+              "text" : {
+                "value" : "EXECUTE [ssis].[LogLoadStop] @item.name, @item.name, @item.name, @item.name, @item.name",
+                "type" : "Expression"
+              }
+            } ],
+            "scriptBlockExecutionTimeout" : null
+          }
+        }, {
+          "name" : "EP_Set_Log_Message0_0",
+          "type" : "ExecutePipeline",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "ST_Log_Load_Stop0_0",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "userProperties" : null,
+          "state" : null,
+          "description" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "pipeline" : {
+              "referenceName" : "ppl_truncate_salesperson_manager_0_0",
+              "type" : "PipelineReference"
+            },
+            "waitOnCompletion" : true,
+            "parameters" : { }
+          }
+        } ]
+      }
+    } ],
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "parameters" : {
+      "salesperson_Manager_StagingFolderPath" : {
+        "type" : "String",
+        "defaultValue" : ""
+      }
+    },
+    "variables" : {
+      "FailPackageOnFailure_cid" : {
+        "type" : "Boolean",
+        "defaultValue" : true
+      },
+      "FeedWorkingDirectory_cid" : {
+        "type" : "String",
+        "defaultValue" : "G:\\dev\\NDM\\InBound\\Working\\cid_qlik\\"
+      },
+      "FileLineEnding_cid" : {
+        "type" : "String",
+        "defaultValue" : "{LF}"
+      },
+      "FileRecordCountRegexPattern_cid" : {
+        "type" : "String",
+        "defaultValue" : "\\d+$"
+      },
+      "Message_cid" : {
+        "type" : "String"
+      },
+      "FeedSourceDirectory_poq" : {
+        "type" : "String",
+        "defaultValue" : "G:\\dev\\NDM\\InBound\\Drop\\poq_qlik\\"
+      },
+      "EffDate" : {
+        "type" : "String"
+      },
+      "ErrorMessage_poq" : {
+        "type" : "String"
+      },
+      "FileDateRegexPattern_cid" : {
+        "type" : "String",
+        "defaultValue" : "_\\d{8}"
+      },
+      "ActualRecordCount_cid" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "FileRecordCountRegexPattern_poq" : {
+        "type" : "String",
+        "defaultValue" : "\\d+$"
+      },
+      "FailPackageOnFailure_poq" : {
+        "type" : "Boolean",
+        "defaultValue" : true
+      },
+      "FileIsValid_poq" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "FileRecordDelimiter_poq" : {
+        "type" : "String",
+        "defaultValue" : "~~{LF}"
+      },
+      "Message_poq" : {
+        "type" : "String"
+      },
+      "WorkingDirectory" : {
+        "type" : "String",
+        "defaultValue" : "G:\\dev\\NDM\\InBound\\Working\\"
+      },
+      "FileIsValid_cid" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "ErrorMessage_cid" : {
+        "type" : "String"
+      },
+      "FileRecordDelimiter_cid" : {
+        "type" : "String",
+        "defaultValue" : "~~{LF}"
+      },
+      "FileName_poq" : {
+        "type" : "String"
+      },
+      "FileNameRaw_cid" : {
+        "type" : "String"
+      },
+      "FileRecordCount_cid" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "FeedWorkingDirectory_poq" : {
+        "type" : "String",
+        "defaultValue" : "G:\\dev\\NDM\\InBound\\Working\\poq_qlik\\"
+      },
+      "FeedSourceDirectory_cid" : {
+        "type" : "String",
+        "defaultValue" : "G:\\dev\\NDM\\InBound\\Drop\\cid_qlik\\"
+      },
+      "emailSent" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "FileName_cid" : {
+        "type" : "String"
+      },
+      "EmailRecipientForErrors" : {
+        "type" : "String",
+        "defaultValue" : "chad.wortham@wellsfargo.com;shehnaz.sheikh@wellsfargo.com;deepthi.munaga@wellsfargo.com"
+      },
+      "Environment" : {
+        "type" : "String",
+        "defaultValue" : "LOCAL"
+      },
+      "FileDateRegexPattern_poq" : {
+        "type" : "String",
+        "defaultValue" : "_\\d{8}"
+      },
+      "FileLineEnding_poq" : {
+        "type" : "String",
+        "defaultValue" : "{LF}"
+      },
+      "FileNameRaw_poq" : {
+        "type" : "String"
+      },
+      "SourceDirectory" : {
+        "type" : "String",
+        "defaultValue" : "G:\\dev\\NDM\\InBound\\Drop\\"
+      },
+      "FileRecordCount_poq" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "ActualRecordCount_poq" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      }
+    }
+  }
+}

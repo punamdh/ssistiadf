@@ -1,0 +1,40 @@
+{
+  "name" : "load_file_into_target_table_14",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RCFileCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "OLEDBDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "SplitOutHeaderandFooter"
+      }, {
+        "name" : "RCFile0"
+      }, {
+        "name" : "UnionAll"
+      }, {
+        "name" : "DerivedColumn"
+      } ],
+      "script" : "parameters{\n\tFileFullPath as string ('G:\\\\Dev\\\\NDM\\\\Inbound\\\\1ZIS\\\\ATMS\\\\EXECRPT_HDR_20220217.txt'),\n\tvLoadId as integer (2),\n\tOLEDBDestination_outputfilename as string ()\n}\n\nsource(output(\n\t\tAPPLVERID as string,\n\t\tD2ID as string,\n\t\tD2LOC as string,\n\t\tD2SUB as string,\n\t\tMSGENCD as string,\n\t\tMSGTYP as string,\n\t\tOBID as string,\n\t\tOBLOC as string,\n\t\tOBSUB as string,\n\t\tORIGSNT as string,\n\t\tPOSDUP as string,\n\t\tPOSRSND as string,\n\t\tSEQNUM as string,\n\t\tSID as string,\n\t\tSLOC as string,\n\t\tSNT as string,\n\t\tSSUB as string,\n\t\tTID as string,\n\t\tTLOC as string,\n\t\tTSUB as string,\n\t\tFIXML_EXECRPT_ID as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource split(!((isNull(APPLVERID))) && trim(APPLVERID) == 'APPLVERID',!((isNull(APPLVERID))) && left(trim(APPLVERID), 5) == 'TR,', disjoint: true) ~> SplitOutHeaderandFooter@(Header,Footer,Data)\nFlatFileSource aggregate(groupBy(),\n\trowcount = count(1)) ~> RCFile0\nRCFile0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RCFileCACHESINK\nSplitOutHeaderandFooter@Header,SplitOutHeaderandFooter@Footer union(byName: true) ~> UnionAll\nSplitOutHeaderandFooter@Data derive(ORIGSNT_DBTIMESTAMP = iif(isNull(ORIGSNT) || trim(ORIGSNT) == '', toTimestamp(null()), toTimestamp(toString((ORIGSNT), 'MM/dd/yyyy'), 'MM/dd/yyyy')),\n\t\tSEQNUM_NUM = toInteger(iif(isNull(SEQNUM) || trim(SEQNUM) == '', toDecimal(null(),30,10), toDecimal(toInteger(SEQNUM),30,10))),\n\t\tSNT_DBTIMESTAMP = iif(isNull(SNT) || trim(SNT) == '', toTimestamp(null()), toTimestamp(toString((SNT), 'MM/dd/yyyy'), 'MM/dd/yyyy')),\n\t\tSource = $FileFullPath,\n\t\tDRDV_LoadId = $vLoadId) ~> DerivedColumn\nDerivedColumn sink(input(\n\t\tMSGENCD as string,\n\t\tD2LOC as string,\n\t\tD2SUB as string,\n\t\tORIGSNT as timestamp 'dd-MM-yyyy',\n\t\tPOSDUP as string,\n\t\tOBID as string,\n\t\tSLOC as string,\n\t\tSSUB as string,\n\t\tTLOC as string,\n\t\tTSUB as string,\n\t\tAPPLVERID as string,\n\t\tTID as string,\n\t\tSource as string,\n\t\tSID as string,\n\t\tMSGTYP as string,\n\t\tPOSRSND as string,\n\t\tSEQNUM as integer,\n\t\tOBLOC as string,\n\t\tOBSUB as string,\n\t\tD2ID as string,\n\t\tFIXML_EXECRPT_ID as string,\n\t\tSNT as timestamp 'dd-MM-yyyy',\n\t\tLoadId as integer\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,batchSize: 100000,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tMSGENCD,\n\t\tD2LOC,\n\t\tD2SUB,\n\t\tORIGSNT = ORIGSNT_DBTIMESTAMP,\n\t\tPOSDUP,\n\t\tOBID,\n\t\tSLOC,\n\t\tSSUB,\n\t\tTLOC,\n\t\tTSUB,\n\t\tAPPLVERID,\n\t\tTID,\n\t\tSource,\n\t\tSID,\n\t\tMSGTYP,\n\t\tPOSRSND,\n\t\tSEQNUM = SEQNUM_NUM,\n\t\tOBLOC,\n\t\tOBSUB,\n\t\tD2ID,\n\t\tFIXML_EXECRPT_ID,\n\t\tSNT = SNT_DBTIMESTAMP,\n\t\tLoadId = DRDV_LoadId),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination"
+    }
+  }
+}

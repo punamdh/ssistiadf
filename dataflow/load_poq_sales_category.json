@@ -1,0 +1,43 @@
+{
+  "name" : "load_poq_sales_category",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RowCount1CACHESINK"
+      }, {
+        "dataset" : null,
+        "name" : "RowCountCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "Generic_File_TGT",
+          "type" : "DatasetReference"
+        },
+        "name" : "OutputPlaceHolderODBCDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "DerivedColumn"
+      }, {
+        "name" : "RowCount10"
+      }, {
+        "name" : "DataConversion"
+      }, {
+        "name" : "RowCount0"
+      } ],
+      "script" : "\n\nsource(output(\n\t\tmgrEmpKeyId as string,\n\t\tsales_category as string,\n\t\tsales_category_id as string,\n\t\tstatus as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource derive(SalesCategoryType = ' ',\n\t\trestrictCustomerList = ' ') ~> DerivedColumn\nFlatFileSource aggregate(groupBy(),\n\trowcount = count(1)) ~> RowCount10\nDerivedColumn derive({Copy of restrictCustomerList} = restrictCustomerList,\n\t\t{Copy of sales_category} = sales_category,\n\t\t{Copy of SalesCategoryType} = SalesCategoryType,\n\t\t{Copy of status} = status) ~> DataConversion\nRowCount10 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RowCount1CACHESINK\nDataConversion sink(input(\n\t\t{Copy of SalesCategoryType} as string,\n\t\t{Copy of restrictCustomerList} as string,\n\t\t{Copy of status} as string,\n\t\t{Copy of sales_category} as string,\n\t\tsales_category as string,\n\t\tSalesCategoryType as string,\n\t\trestrictCustomerList as string,\n\t\tstatus as string,\n\t\tmgrEmpKeyId as string,\n\t\tsales_category_id as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tmapColumn(\n\t\t{Copy of SalesCategoryType},\n\t\t{Copy of restrictCustomerList},\n\t\t{Copy of status},\n\t\t{Copy of sales_category},\n\t\tsales_category,\n\t\tSalesCategoryType,\n\t\trestrictCustomerList,\n\t\tstatus,\n\t\tmgrEmpKeyId,\n\t\tsales_category_id)) ~> OutputPlaceHolderODBCDestination\nDataConversion aggregate(groupBy(),\n\trowcount = count(1)) ~> RowCount0\nRowCount0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RowCountCACHESINK"
+    }
+  }
+}

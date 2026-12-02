@@ -1,0 +1,40 @@
+{
+  "name" : "load_file_into_target_table_16",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RCFileCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "OLEDBDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "SplitOutHeaderandFooter"
+      }, {
+        "name" : "RCFile0"
+      }, {
+        "name" : "UnionAll"
+      }, {
+        "name" : "DerivedColumn"
+      } ],
+      "script" : "parameters{\n\tFileFullPath as string ('G:\\\\Dev\\\\NDM\\\\Inbound\\\\1ZIS\\\\ATMS\\\\EXECRPT_ORDQTY_20220217.txt'),\n\tvLoadId as integer (4),\n\tOLEDBDestination_outputfilename as string ()\n}\n\nsource(output(\n\t\tFIXML_EXECRPT_ID as string,\n\t\tCASH as string,\n\t\tPCT as string,\n\t\tQTY as string,\n\t\tRNDDIR as string,\n\t\tRNDMOD as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource split(!((isNull(CASH))) && trim(CASH) == 'CASH',!((isNull(CASH))) && left(trim(CASH), 5) == 'TR,', disjoint: true) ~> SplitOutHeaderandFooter@(Header,Footer,Data)\nFlatFileSource aggregate(groupBy(),\n\trowcount = count(1)) ~> RCFile0\nRCFile0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RCFileCACHESINK\nSplitOutHeaderandFooter@Header,SplitOutHeaderandFooter@Footer union(byName: true) ~> UnionAll\nSplitOutHeaderandFooter@Data derive(PCT_NUM = toInteger(iif(isNull(PCT) || trim(PCT) == '', toDecimal(null(),30,10), toDecimal(toInteger(PCT),30,10))),\n\t\tQTY_NUM = toInteger(iif(isNull(QTY) || trim(QTY) == '', toDecimal(null(),30,10), toDecimal(toInteger(QTY),30,10))),\n\t\tRNDMOD_NUM = toInteger(iif(isNull(RNDMOD) || trim(RNDMOD) == '', toDecimal(null(),30,10), toDecimal(toInteger(RNDMOD),30,10))),\n\t\tCASH_NUM = toInteger(iif(isNull(CASH) || trim(CASH) == '', toDecimal(null(),30,10), toDecimal(toInteger(CASH),30,10))),\n\t\tSource = $FileFullPath,\n\t\tDRDV_LoadId = $vLoadId) ~> DerivedColumn\nDerivedColumn sink(input(\n\t\tPCT as integer,\n\t\tRNDMOD as integer,\n\t\tFIXML_EXECRPT_ID as string,\n\t\tQTY as integer,\n\t\tLoadId as integer,\n\t\tCASH as integer,\n\t\tRNDDIR as string,\n\t\tSource as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,batchSize: 100000,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tPCT = PCT_NUM,\n\t\tRNDMOD = RNDMOD_NUM,\n\t\tFIXML_EXECRPT_ID,\n\t\tQTY = QTY_NUM,\n\t\tLoadId = DRDV_LoadId,\n\t\tCASH = CASH_NUM,\n\t\tRNDDIR,\n\t\tSource),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination"
+    }
+  }
+}

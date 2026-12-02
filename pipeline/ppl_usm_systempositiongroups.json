@@ -1,0 +1,379 @@
+{
+  "name" : "ppl_usm_systempositiongroups",
+  "type" : "Microsoft.DataFactory/factories/pipelines",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "activities" : [ {
+      "name" : "LKP_Fetch_Param",
+      "type" : "Lookup",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "source" : {
+          "type" : "AzureSqlSource",
+          "sqlReaderStoredProcedureName" : null,
+          "sqlReaderQuery" : "SELECT (SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Source___SystemPositionGroups_ContainerName' AND PIPELINE_NAME = 'ppl_usm_systempositiongroups' AND DATAFLOW_NAME = 'export_data_into_destination_file') AS Export_Data_into_Destination_File_SourceSystemPositionGroups_ContainerName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Source___SystemPositionGroups_FileName' AND PIPELINE_NAME = 'ppl_usm_systempositiongroups' AND DATAFLOW_NAME = 'export_data_into_destination_file') AS Export_Data_into_Destination_File_SourceSystemPositionGroups_FileName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Source___SystemPositionGroups_FilePath' AND PIPELINE_NAME = 'ppl_usm_systempositiongroups' AND DATAFLOW_NAME = 'export_data_into_destination_file') AS Export_Data_into_Destination_File_SourceSystemPositionGroups_FilePath,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Destination_File___SystemPositionsGroup_ContainerName' AND PIPELINE_NAME = 'ppl_usm_systempositiongroups' AND DATAFLOW_NAME = 'export_data_into_destination_file') AS Export_Data_into_Destination_File_DestinationFileSystemPositionsGroup_ContainerName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Destination_File___SystemPositionsGroup_FileName' AND PIPELINE_NAME = 'ppl_usm_systempositiongroups' AND DATAFLOW_NAME = 'export_data_into_destination_file') AS Export_Data_into_Destination_File_DestinationFileSystemPositionsGroup_FileName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Destination_File___SystemPositionsGroup_FilePath' AND PIPELINE_NAME = 'ppl_usm_systempositiongroups' AND DATAFLOW_NAME = 'export_data_into_destination_file') AS Export_Data_into_Destination_File_DestinationFileSystemPositionsGroup_FilePath,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Export_Data_into_Destination_File0_sink_SchemaName' AND PIPELINE_NAME = 'ppl_usm_systempositiongroups') AS Export_Data_into_Destination_File0_sink_SchemaName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Export_Data_into_Destination_File0_sink_TableName' AND PIPELINE_NAME = 'ppl_usm_systempositiongroups') AS Export_Data_into_Destination_File0_sink_TableName;",
+          "storedProcedureParameters" : null,
+          "queryTimeout" : "02:00:00",
+          "partitionOption" : "None"
+        },
+        "dataset" : {
+          "referenceName" : "DS_Metadata",
+          "type" : "DatasetReference",
+          "parameters" : {
+            "TableName" : {
+              "value" : "AZ_PARAMETERS",
+              "type" : "Expression"
+            },
+            "Schema" : {
+              "value" : "dbo",
+              "type" : "Expression"
+            }
+          }
+        },
+        "firstRowOnly" : true
+      }
+    }, {
+      "name" : "File_Exists_Check",
+      "type" : "AzureFunctionActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "LKP_Fetch_Param",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : "Script Task",
+      "onInactiveMarkAs" : null,
+      "linkedServiceName" : {
+        "referenceName" : "AzureFunction1",
+        "type" : "LinkedServiceReference"
+      },
+      "typeProperties" : {
+        "functionName" : {
+          "value" : "File_Exists_Check",
+          "type" : "Expression"
+        },
+        "method" : "POST",
+        "headers" : { }
+      }
+    }, {
+      "name" : "EP_REPL_Export_Data_into_Destination_File",
+      "type" : "ExecutePipeline",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "File_Exists_Check",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "userProperties" : null,
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "pipeline" : {
+          "referenceName" : "Generic_db_replication_ppl",
+          "type" : "PipelineReference"
+        },
+        "waitOnCompletion" : true,
+        "parameters" : {
+          "SysDatetime" : {
+            "value" : "@formatDateTime(pipeline().TriggerTime,'yyyyMMddHHmmss')",
+            "type" : "Expression"
+          },
+          "Dataflow_Name" : "Export_Data_into_Destination_File",
+          "FilePath_Date" : {
+            "value" : "@pipeline().TriggerTime",
+            "type" : "Expression"
+          },
+          "Pipeline_Name" : {
+            "value" : "@pipeline().Pipeline",
+            "type" : "Expression"
+          }
+        }
+      }
+    }, {
+      "name" : "DF_Export_Data_into_Destination_File",
+      "type" : "ExecuteDataFlow",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "EP_REPL_Export_Data_into_Destination_File",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "dataflow" : {
+          "referenceName" : "export_data_into_destination_file",
+          "type" : "DataFlowReference",
+          "parameters" : { },
+          "datasetParameters" : {
+            "DestinationFileSystemPositionsGroup" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Export_Data_into_Destination_File_DestinationFileSystemPositionsGroup_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_Data_into_Destination_File_DestinationFileSystemPositionsGroup_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_Data_into_Destination_File_DestinationFileSystemPositionsGroup_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : "\\r\\n"
+            },
+            "SourceSystemPositionGroups" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Export_Data_into_Destination_File_SourceSystemPositionGroups_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_Data_into_Destination_File_SourceSystemPositionGroups_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_Data_into_Destination_File_SourceSystemPositionGroups_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              }
+            }
+          }
+        },
+        "compute" : null,
+        "staging" : {
+          "linkedService" : {
+            "referenceName" : "AzureBlobStorage1",
+            "type" : "LinkedServiceReference"
+          },
+          "folderPath" : {
+            "value" : "@pipeline().parameters.Export_Data_into_Destination_File_StagingFolderPath",
+            "type" : "Expression"
+          }
+        }
+      }
+    }, {
+      "name" : "CPD_Export_Data_into_Destination_File0",
+      "type" : "Copy",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "DF_Export_Data_into_Destination_File",
+        "dependencyConditions" : [ "Completed" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "source" : {
+          "type" : "DelimitedTextSource"
+        },
+        "sink" : {
+          "type" : "AzureSqlSink"
+        }
+      },
+      "inputs" : [ {
+        "referenceName" : "Generic_File_SRC",
+        "type" : "DatasetReference",
+        "parameters" : {
+          "Container" : {
+            "value" : "@activity('LKP_Fetch_Param').output.firstRow.Export_Data_into_Destination_File_DestinationFileSystemPositionsGroup_ContainerName",
+            "type" : "Expression"
+          },
+          "FileName" : {
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_Data_into_Destination_File_DestinationFileSystemPositionsGroup_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "type" : "Expression"
+          },
+          "Directory" : {
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_Data_into_Destination_File_DestinationFileSystemPositionsGroup_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+            "type" : "Expression"
+          },
+          "ColumnDelimiter" : ","
+        }
+      } ],
+      "outputs" : [ {
+        "referenceName" : "Generic_OLEDB_DS_TGT",
+        "type" : "DatasetReference",
+        "parameters" : {
+          "TableName" : {
+            "value" : "@activity('LKP_Fetch_Param').output.firstRow.Export_Data_into_Destination_File0_sink_TableName",
+            "type" : "Expression"
+          },
+          "Schema" : {
+            "value" : "@activity('LKP_Fetch_Param').output.firstRow.Export_Data_into_Destination_File0_sink_SchemaName",
+            "type" : "Expression"
+          }
+        }
+      } ]
+    }, {
+      "name" : "SETVAR_RowCountLoaded",
+      "type" : "SetVariable",
+      "policy" : {
+        "timeout" : "00:30:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 0,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "CPD_Export_Data_into_Destination_File0",
+        "dependencyConditions" : [ "Completed" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "variableName" : "RowCountLoaded",
+        "value" : "@int(coalesce(activity('DF_Export_Data_into_Destination_File').output.runStatus.metrics?.RCExportedCACHESINK?.rowsWritten, 0))"
+      }
+    }, {
+      "name" : "SETVAR_RowCountFile",
+      "type" : "SetVariable",
+      "policy" : {
+        "timeout" : "00:30:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 0,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "CPD_Export_Data_into_Destination_File0",
+        "dependencyConditions" : [ "Completed" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "variableName" : "RowCountFile",
+        "value" : "@int(coalesce(activity('DF_Export_Data_into_Destination_File').output.runStatus.metrics?.RCFileCACHESINK?.rowsWritten, 0))"
+      }
+    }, {
+      "name" : "Set_Parent_Variables_0",
+      "type" : "IfCondition",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "SETVAR_RowCountLoaded",
+        "dependencyConditions" : [ "Completed" ]
+      }, {
+        "activity" : "SETVAR_RowCountFile",
+        "dependencyConditions" : [ "Completed" ]
+      } ],
+      "state" : null,
+      "description" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "expression" : {
+          "value" : "@greater(length(variables('ParentExecutionInstanceGUID')),0)",
+          "type" : "Expression"
+        },
+        "ifFalseActivities" : [ ],
+        "ifTrueActivities" : [ {
+          "name" : "Set_Parent_Variables",
+          "type" : "AzureFunctionActivity",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "description" : "Script Task to return values back to Parent package. ",
+          "onInactiveMarkAs" : null,
+          "linkedServiceName" : {
+            "referenceName" : "AzureFunction1",
+            "type" : "LinkedServiceReference"
+          },
+          "typeProperties" : {
+            "functionName" : {
+              "value" : "Set_Parent_Variables",
+              "type" : "Expression"
+            },
+            "method" : "POST",
+            "headers" : { }
+          }
+        } ]
+      }
+    } ],
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "parameters" : {
+      "Export_Data_into_Destination_File_StagingFolderPath" : {
+        "type" : "String",
+        "defaultValue" : ""
+      }
+    },
+    "variables" : {
+      "RowCountFile" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "AppendData" : {
+        "type" : "Boolean",
+        "defaultValue" : false
+      },
+      "ParentExecutionInstanceGUID" : {
+        "type" : "String"
+      },
+      "RowCountSkipped" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "Table_ErrorRows" : {
+        "type" : "String",
+        "defaultValue" : "[ssis].[PackageErrorRows]"
+      },
+      "vLineageIDs" : {
+        "type" : "String"
+      },
+      "OLEDB_Hydra_Logging" : {
+        "type" : "String"
+      },
+      "RowCountLoaded" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "FileRowDelimiter" : {
+        "type" : "String",
+        "defaultValue" : "{CR}{LF}"
+      },
+      "Table_Data" : {
+        "type" : "String",
+        "defaultValue" : "[dbo].[SystemPositionGroups]"
+      },
+      "OLEDB_Hydra_usm" : {
+        "type" : "String"
+      },
+      "RowCountErrorRows" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "FileFullPath" : {
+        "type" : "String",
+        "defaultValue" : "G:\\dev\\NDM\\Outbound\\ISP\\SystemPositionGroups.dat"
+      },
+      "SQL_TableData" : {
+        "type" : "String",
+        "defaultValue" : "SELECT \\nCAST(ISNULL(systemCode,'') AS NVARCHAR (255)) + '~' +\\nCASE WHEN systemPositionGroup = nCHAR(0X00) THEN '#NUL#' ELSE CAST(ISNULL(systemPositionGroup,'') AS NVARCHAR (255) ) END  + '~' +\\nCAST(ISNULL(systemPositionGroupDesc,'') AS NVARCHAR (255)) + '~' +\\nCAST(ISNULL(positionGroupId,'') AS NVARCHAR (255)) + '~' +\\nCAST(ISNULL(systemUserId,'') AS NVARCHAR (255)) + '~' +\\nCAST(ISNULL(CONVERT(VARCHAR(255),effDate,121),'') AS NVARCHAR (255)) + '~' +\\nCAST(ISNULL(CONVERT(VARCHAR(255),endDate,121),'') AS NVARCHAR (255)) + '~' +\\nCAST(ISNULL(equityInd,'') AS NVARCHAR (255)) \\n AS TableRow\\nfrom dbo.SystemPositionGroups;"
+      },
+      "EffectiveDate" : {
+        "type" : "String",
+        "defaultValue" : "'4/20/2018'"
+      }
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "name" : "load_legalentityextension",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "OLEDBDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "DerivedColumn"
+      }, {
+        "name" : "DataConversion"
+      } ],
+      "script" : "parameters{\n\tOLEDBDestination_outputfilename as string ()\n}\n\nsource(output(\n\t\tVAT as string,\n\t\tcomment as string,\n\t\tdocumentationLevel as string,\n\t\tlegalCountry as string,\n\t\tlegalId as string,\n\t\tclientSubTypeId as string,\n\t\tclientTypeId as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource derive(DisregardedEntity = ' ',\n\t\tclientSubTypeId = iif(trim(clientSubTypeId) == '', toString(null()), toString(toInteger(clientSubTypeId))),\n\t\tclientTypeId = iif(trim(clientTypeId) == '', toString(null()), toString(toInteger(clientTypeId)))) ~> DerivedColumn\nDerivedColumn derive({Copy of clientTypeId} = toInteger(clientTypeId),\n\t\t{Copy of clientSubTypeId} = toInteger(clientSubTypeId),\n\t\t{Copy of DisregardedEntity} = DisregardedEntity,\n\t\t{Copy of comment} = comment,\n\t\t{Copy of VAT} = VAT,\n\t\t{Copy of documentationLevel} = documentationLevel,\n\t\t{Copy of legalCountry} = legalCountry,\n\t\t{Copy of legalId} = toInteger(legalId)) ~> DataConversion\nDataConversion sink(input(\n\t\tclientSubTypeId as integer,\n\t\tclientTypeId as integer,\n\t\tlegalId as integer,\n\t\tlegalCountry as string,\n\t\tVAT as string,\n\t\tdocumentationLevel as string,\n\t\tcomment as string,\n\t\tDisregardedEntity as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tclientSubTypeId = {Copy of clientSubTypeId},\n\t\tclientTypeId = {Copy of clientTypeId},\n\t\tlegalId,\n\t\tlegalCountry = {Copy of legalCountry},\n\t\tVAT = {Copy of VAT},\n\t\tdocumentationLevel = {Copy of documentationLevel},\n\t\tcomment,\n\t\tDisregardedEntity = {Copy of DisregardedEntity}),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination"
+    }
+  }
+}

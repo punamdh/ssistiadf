@@ -1,0 +1,33 @@
+{
+  "name" : "load_legalsalesteam",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "OLEDBDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "DerivedColumn"
+      }, {
+        "name" : "DataConversion"
+      } ],
+      "script" : "parameters{\n\tOLEDBDestination_outputfilename as string ()\n}\n\nsource(output(\n\t\teffDate as string,\n\t\tendDate as string,\n\t\tlegalId as string,\n\t\tteamName as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource derive(preferredName = ' ',\n\t\tendDate = iif(endDate == '', toString(null()), endDate)) ~> DerivedColumn\nDerivedColumn derive({Copy of endDate} = toTimestamp(toString(endDate, 'MM/dd/yyyy'), 'MM/dd/yyyy'),\n\t\t{Copy of legalId} = toInteger(legalId),\n\t\t{Copy of preferredName} = preferredName) ~> DataConversion\nDataConversion sink(input(\n\t\tteamName as string,\n\t\teffDate as timestamp 'dd-MM-yyyy',\n\t\tendDate as timestamp 'dd-MM-yyyy',\n\t\tlegalId as integer,\n\t\tpreferredName as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tteamName,\n\t\teffDate,\n\t\tendDate = {Copy of endDate},\n\t\tlegalId = {Copy of legalId},\n\t\tpreferredName = {Copy of preferredName}),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination"
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "name" : "systempositiongroups_1",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "SystemPositionGroupssourcefile",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RowCountCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "Generic_File_TGT",
+          "type" : "DatasetReference"
+        },
+        "name" : "OutputPlaceHolderSystemPositionGroups"
+      } ],
+      "transformations" : [ {
+        "name" : "addcolumns"
+      }, {
+        "name" : "convert"
+      }, {
+        "name" : "DataConversion"
+      }, {
+        "name" : "Sort"
+      }, {
+        "name" : "RowCount0"
+      } ],
+      "script" : "\n\nsource(output(\n\t\teffDate as string,\n\t\tendDate as string,\n\t\tequityInd as string,\n\t\tpositionGroupId as string,\n\t\tsystemCode as string,\n\t\tsystemPositionGroup as string,\n\t\tsystemPositionGroupDesc as string,\n\t\tsystemUserId as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> SystemPositionGroupssourcefile\nSystemPositionGroupssourcefile derive(systemUserId = toString(left(systemUserId, 6)),\n\t\tendDate = iif(endDate == '', toString(null()), endDate),\n\t\tsystemCode = upper(systemCode),\n\t\tsystemPositionGroup = upper(systemPositionGroup),\n\t\teffTimestamp = toString('00:00:00'),\n\t\tendTimestamp = toString('23:59:59')) ~> addcolumns\naddcolumns derive(effDate = (toString(effDate) + ' ' + toString(effTimestamp)),\n\t\tendDate = (iif(isNull(endDate), toString(null()), (toString(endDate) + ' ' + toString(endTimestamp))))) ~> convert\nconvert derive(endDate = toTimestamp(toString(endDate, 'MM/dd/yyyy'), 'MM/dd/yyyy'),\n\t\teffDate = toTimestamp(toString(effDate, 'MM/dd/yyyy'), 'MM/dd/yyyy')) ~> DataConversion\nDataConversion sort(asc(systemCode, false),asc(systemPositionGroup, false),asc(endDate, false)) ~> Sort\nSort sink(input(\n\t\t{SystemPositionGroups source file.effDate} as string,\n\t\t{SystemPositionGroups source file.endDate} as string,\n\t\t{SystemPositionGroups source file.equityInd} as string,\n\t\tpositionGroupId as string,\n\t\t{SystemPositionGroups source file.systemCode} as string,\n\t\t{SystemPositionGroups source file.systemPositionGroup} as string,\n\t\t{SystemPositionGroups source file.systemPositionGroupDesc} as string,\n\t\t{SystemPositionGroups source file.systemUserId} as string,\n\t\t{add columns.systemUserId} as string,\n\t\t{add columns.endDate} as string,\n\t\t{add columns.systemCode} as string,\n\t\t{Data Conversion.equityInd} as string,\n\t\t{Data Conversion.systemPositionGroupDesc} as string,\n\t\t{Data Conversion.systemUserId} as string,\n\t\t{Data Conversion.systemCode} as string,\n\t\t{Data Conversion.systemPositionGroup} as string,\n\t\t{Data Conversion.endDate} as timestamp 'ect.format.datetime.hypen.4year2month2day2hour24mmnute2secondsdot6nanoseconds',\n\t\t{Data Conversion.effDate} as timestamp 'ect.format.datetime.hypen.4year2month2day2hour24mmnute2secondsdot6nanoseconds'\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tmapColumn(\n\t\t{SystemPositionGroups source file.effDate},\n\t\t{SystemPositionGroups source file.endDate},\n\t\t{SystemPositionGroups source file.equityInd},\n\t\tpositionGroupId,\n\t\t{SystemPositionGroups source file.systemCode},\n\t\t{SystemPositionGroups source file.systemPositionGroup},\n\t\t{SystemPositionGroups source file.systemPositionGroupDesc},\n\t\t{SystemPositionGroups source file.systemUserId},\n\t\t{add columns.systemUserId},\n\t\t{add columns.endDate},\n\t\t{add columns.systemCode},\n\t\t{Data Conversion.equityInd},\n\t\t{Data Conversion.systemPositionGroupDesc},\n\t\t{Data Conversion.systemUserId},\n\t\t{Data Conversion.systemCode},\n\t\t{Data Conversion.systemPositionGroup},\n\t\t{Data Conversion.endDate},\n\t\t{Data Conversion.effDate})) ~> OutputPlaceHolderSystemPositionGroups\nSort aggregate(groupBy(),\n\trowcount = count(1)) ~> RowCount0\nRowCount0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RowCountCACHESINK"
+    }
+  }
+}

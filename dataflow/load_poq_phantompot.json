@@ -1,0 +1,43 @@
+{
+  "name" : "load_poq_phantompot",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : null,
+        "name" : "RowCount1CACHESINK"
+      }, {
+        "dataset" : null,
+        "name" : "RowCountCACHESINK"
+      }, {
+        "dataset" : {
+          "referenceName" : "Generic_File_TGT",
+          "type" : "DatasetReference"
+        },
+        "name" : "OutputPlaceHolderODBCDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "DerivedColumn"
+      }, {
+        "name" : "RowCount10"
+      }, {
+        "name" : "DataConversion"
+      }, {
+        "name" : "RowCount0"
+      } ],
+      "script" : "\n\nsource(output(\n\t\teffDate as string,\n\t\tendDate as string,\n\t\tid as string,\n\t\tphantomPot as string,\n\t\tsalesCategoryId as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource derive(TradingPot = ' ',\n\t\teffDate = toTimestamp(toString((iif(isNull(effDate) || length(effDate) < 2, ' 1900-01-01', effDate)), 'MM/dd/yyyy'), 'MM/dd/yyyy'),\n\t\tendDate = iif(length(endDate) < 2, toString(null()), endDate)) ~> DerivedColumn\nFlatFileSource aggregate(groupBy(),\n\trowcount = count(1)) ~> RowCount10\nDerivedColumn derive({Copy of salesCategoryId} = toInteger(salesCategoryId),\n\t\t{Copy of effDate} = toTimestamp(toString(effDate, 'MM/dd/yyyy'), 'MM/dd/yyyy'),\n\t\t{Copy of phantomPot} = phantomPot,\n\t\t{Copy of endDate} = toTimestamp(toString(endDate, 'MM/dd/yyyy'), 'MM/dd/yyyy'),\n\t\t{Copy of TradingPot} = TradingPot) ~> DataConversion\nRowCount10 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RowCount1CACHESINK\nDataConversion sink(input(\n\t\t{Copy of effDate} as timestamp 'ect.format.datetime.hypen.4year2month2day2hour24mmnute2secondsdot6nanoseconds',\n\t\t{Copy of TradingPot} as string,\n\t\t{Copy of phantomPot} as string,\n\t\t{Copy of endDate} as timestamp 'ect.format.datetime.hypen.4year2month2day2hour24mmnute2secondsdot6nanoseconds',\n\t\t{Copy of salesCategoryId} as decimal(18,0),\n\t\teffDate as string,\n\t\tendDate as string,\n\t\tphantomPot as string,\n\t\tsalesCategoryId as string,\n\t\tTradingPot as string,\n\t\tid as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tmapColumn(\n\t\t{Copy of effDate},\n\t\t{Copy of TradingPot},\n\t\t{Copy of phantomPot},\n\t\t{Copy of endDate},\n\t\t{Copy of salesCategoryId},\n\t\teffDate,\n\t\tendDate,\n\t\tphantomPot,\n\t\tsalesCategoryId,\n\t\tTradingPot,\n\t\tid)) ~> OutputPlaceHolderODBCDestination\nDataConversion aggregate(groupBy(),\n\trowcount = count(1)) ~> RowCount0\nRowCount0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RowCountCACHESINK"
+    }
+  }
+}
