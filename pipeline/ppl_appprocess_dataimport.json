@@ -4,17 +4,6 @@
   "apiVersion" : "2018-06-01",
   "properties" : {
     "activities" : [ {
-      "name" : "Get_AppProcessConfiguration",
-      "type" : "Wait",
-      "policy" : null,
-      "dependsOn" : [ ],
-      "state" : "Inactive",
-      "description" : null,
-      "onInactiveMarkAs" : "Succeeded",
-      "typeProperties" : {
-        "waitTimeInSeconds" : 10
-      }
-    }, {
       "name" : "SETVAR_Set_EffectiveDate_as_Today",
       "type" : "SetVariable",
       "policy" : {
@@ -36,19 +25,149 @@
         }
       }
     }, {
+      "name" : "LKP_Get_AppProcessConfiguration_0",
+      "type" : "Lookup",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ ],
+      "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "source" : {
+          "type" : "AzureSqlSource",
+          "sqlReaderStoredProcedureName" : null,
+          "sqlReaderQuery" : "ASTFieldExpression{expression=null, name='SQL_GetAppProcessConfigurationByID'}",
+          "storedProcedureParameters" : null,
+          "queryTimeout" : "02:00:00",
+          "partitionOption" : "None"
+        },
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "firstRowOnly" : false
+      }
+    }, {
+      "name" : "SETVAR_SQL_EffectiveDate_0",
+      "type" : "IfCondition",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "SETVAR_Set_EffectiveDate_as_Today",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "expression" : {
+          "value" : "@equals(variables('EffectiveDateIsNow'),variables('False'))",
+          "type" : "Expression"
+        },
+        "ifFalseActivities" : [ ],
+        "ifTrueActivities" : [ {
+          "name" : "SETVAR_SQL_EffectiveDate",
+          "type" : "SetVariable",
+          "policy" : {
+            "timeout" : "00:30:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 0,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "variableName" : "SQL_EffectiveDate",
+            "value" : {
+              "value" : "SELECT convert(varchar(10),dateadd(dd,0,day_curr_d),126) as EffectiveDate, [day_bus_first_o_mo_i] as FirstBusDayOfMonth FROM [dbo].[days_bus_usa]",
+              "type" : "Expression"
+            }
+          }
+        }, {
+          "name" : "ST_SQL_EffectiveDate_0",
+          "type" : "Script",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "SETVAR_SQL_EffectiveDate",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "description" : "Execute SQL Task",
+          "onInactiveMarkAs" : null,
+          "linkedServiceName" : {
+            "referenceName" : "AzureSqlDatabase1",
+            "type" : "LinkedServiceReference"
+          },
+          "typeProperties" : {
+            "scripts" : [ {
+              "type" : "Query",
+              "text" : {
+                "value" : "@variables('SQL_EffectiveDate')",
+                "type" : "Expression"
+              }
+            } ],
+            "scriptBlockExecutionTimeout" : null
+          }
+        }, {
+          "name" : "SETVAR_EffectiveDate",
+          "type" : "SetVariable",
+          "policy" : {
+            "timeout" : "00:30:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 0,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ {
+            "activity" : "ST_SQL_EffectiveDate_0",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "variableName" : "EffectiveDate",
+            "value" : "@string(activity('ST_SQL_EffectiveDate_0').output.resultSets[0].rows[0].0)"
+          }
+        }, {
+          "name" : "SETVAR_FirstBusDayOfMonth",
+          "type" : "SetVariable",
+          "policy" : {
+            "timeout" : "00:30:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 0,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ {
+            "activity" : "ST_SQL_EffectiveDate_0",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "variableName" : "FirstBusDayOfMonth",
+            "value" : "@string(activity('ST_SQL_EffectiveDate_0').output.resultSets[0].rows[0].1)"
+          }
+        } ]
+      }
+    }, {
       "name" : "FRE_Foreach_CFG_Variable_0",
       "type" : "ForEach",
       "policy" : null,
       "dependsOn" : [ {
-        "activity" : "Get_AppProcessConfiguration",
+        "activity" : "LKP_Get_AppProcessConfiguration_0",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
-      "description" : null,
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "items" : {
-          "value" : "@activity('Get_AppProcessConfiguration').output.value",
+          "value" : "@activity('LKP_Get_AppProcessConfiguration_0').output.value",
           "type" : "Expression"
         },
         "activities" : [ {
@@ -81,36 +200,6 @@
         "isSequential" : true
       }
     }, {
-      "name" : "SQL_EffectiveDate_0",
-      "type" : "IfCondition",
-      "policy" : null,
-      "dependsOn" : [ {
-        "activity" : "SETVAR_Set_EffectiveDate_as_Today",
-        "dependencyConditions" : [ "Succeeded" ]
-      } ],
-      "state" : null,
-      "description" : null,
-      "onInactiveMarkAs" : null,
-      "typeProperties" : {
-        "expression" : {
-          "value" : "@equals(variables('EffectiveDateIsNow'),variables('False'))",
-          "type" : "Expression"
-        },
-        "ifFalseActivities" : [ ],
-        "ifTrueActivities" : [ {
-          "name" : "SQL_EffectiveDate",
-          "type" : "Wait",
-          "policy" : null,
-          "dependsOn" : [ ],
-          "state" : "Inactive",
-          "description" : null,
-          "onInactiveMarkAs" : "Succeeded",
-          "typeProperties" : {
-            "waitTimeInSeconds" : 10
-          }
-        } ]
-      }
-    }, {
       "name" : "SetEffectiveDateANDStartStep",
       "type" : "AzureFunctionActivity",
       "policy" : {
@@ -124,7 +213,7 @@
         "activity" : "FRE_Foreach_CFG_Variable_0",
         "dependencyConditions" : [ "Succeeded" ]
       }, {
-        "activity" : "SQL_EffectiveDate_0",
+        "activity" : "SETVAR_SQL_EffectiveDate_0",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
@@ -151,7 +240,7 @@
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
-      "description" : null,
+      "description" : "Sequence Container",
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "expression" : {
@@ -160,15 +249,69 @@
         },
         "ifFalseActivities" : [ ],
         "ifTrueActivities" : [ {
-          "name" : "Get_SourceTable_Count",
-          "type" : "Wait",
-          "policy" : null,
+          "name" : "SETVAR_SQL_SourceTableRowCount",
+          "type" : "SetVariable",
+          "policy" : {
+            "timeout" : "00:30:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 0,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
           "dependsOn" : [ ],
-          "state" : "Inactive",
-          "description" : null,
-          "onInactiveMarkAs" : "Succeeded",
+          "state" : null,
+          "onInactiveMarkAs" : null,
           "typeProperties" : {
-            "waitTimeInSeconds" : 10
+            "variableName" : "SQL_SourceTableRowCount",
+            "value" : {
+              "value" : "@concat('SELECT COUNT(*) FROM ', variables('CFG_TableSource'))",
+              "type" : "Expression"
+            }
+          }
+        }, {
+          "name" : "ST_Get_SourceTable_Count_0",
+          "type" : "Script",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "SETVAR_SQL_SourceTableRowCount",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "description" : "Execute SQL Task",
+          "onInactiveMarkAs" : null,
+          "linkedServiceName" : {
+            "referenceName" : "AzureSqlDatabase1",
+            "type" : "LinkedServiceReference"
+          },
+          "typeProperties" : {
+            "scripts" : [ {
+              "type" : "Query",
+              "text" : {
+                "value" : "@variables('SQL_SourceTableRowCount')",
+                "type" : "Expression"
+              }
+            } ],
+            "scriptBlockExecutionTimeout" : null
+          }
+        }, {
+          "name" : "SETVAR_PreLoadTotalRowCount",
+          "type" : "SetVariable",
+          "policy" : {
+            "timeout" : "00:30:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 0,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ {
+            "activity" : "ST_Get_SourceTable_Count_0",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "variableName" : "PreLoadTotalRowCount",
+            "value" : "@int(activity('ST_Get_SourceTable_Count_0').output.resultSets[0].rows[0].0)"
           }
         }, {
           "name" : "SourceTable_RowcountCheck",
@@ -181,7 +324,7 @@
             "secureInput" : false
           },
           "dependsOn" : [ {
-            "activity" : "Get_SourceTable_Count",
+            "activity" : "SETVAR_PreLoadTotalRowCount",
             "dependencyConditions" : [ "Succeeded" ]
           } ],
           "state" : null,
@@ -213,7 +356,7 @@
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
-      "description" : null,
+      "description" : "Sequence Container",
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "expression" : {
@@ -261,7 +404,7 @@
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
-      "description" : null,
+      "description" : "Sequence Container",
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "expression" : {
@@ -270,15 +413,186 @@
         },
         "ifFalseActivities" : [ ],
         "ifTrueActivities" : [ {
-          "name" : "GetRowCounts",
-          "type" : "Wait",
+          "name" : "ST_GetRowCounts_0",
+          "type" : "Script",
           "policy" : null,
           "dependsOn" : [ ],
-          "state" : "Inactive",
-          "description" : null,
-          "onInactiveMarkAs" : "Succeeded",
+          "state" : null,
+          "description" : "Execute SQL Task",
+          "onInactiveMarkAs" : null,
+          "linkedServiceName" : {
+            "referenceName" : "AzureSqlDatabase1",
+            "type" : "LinkedServiceReference"
+          },
           "typeProperties" : {
-            "waitTimeInSeconds" : 10
+            "scripts" : [ {
+              "type" : "Query",
+              "text" : {
+                "value" : "EXEC ssis.GetPackageSummaryRowCounts '', '','{CE34EA90-81DA-47AF-9038-CE93C30B98DC}' , @{variables('CFG_TableDestination')}, @{variables('CFG_PkgSummaryID')}",
+                "type" : "Expression"
+              }
+            } ],
+            "scriptBlockExecutionTimeout" : null
+          }
+        }, {
+          "name" : "SETVAR_vValidateId",
+          "type" : "SetVariable",
+          "policy" : {
+            "timeout" : "00:30:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 0,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ {
+            "activity" : "ST_GetRowCounts_0",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "variableName" : "vValidateId",
+            "value" : "@int(activity('ST_GetRowCounts_0').output.resultSets[0].rows[0].0)"
+          }
+        }, {
+          "name" : "SETVAR_PreLoadTotalRowCount1",
+          "type" : "SetVariable",
+          "policy" : {
+            "timeout" : "00:30:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 0,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ {
+            "activity" : "ST_GetRowCounts_0",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "variableName" : "PreLoadTotalRowCount",
+            "value" : "@int(activity('ST_GetRowCounts_0').output.resultSets[0].rows[0].2)"
+          }
+        }, {
+          "name" : "SETVAR_LoadRowCountLoaded",
+          "type" : "SetVariable",
+          "policy" : {
+            "timeout" : "00:30:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 0,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ {
+            "activity" : "ST_GetRowCounts_0",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "variableName" : "LoadRowCountLoaded",
+            "value" : "@int(activity('ST_GetRowCounts_0').output.resultSets[0].rows[0].3)"
+          }
+        }, {
+          "name" : "SETVAR_LoadRowCountSkipped",
+          "type" : "SetVariable",
+          "policy" : {
+            "timeout" : "00:30:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 0,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ {
+            "activity" : "ST_GetRowCounts_0",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "variableName" : "LoadRowCountSkipped",
+            "value" : "@int(activity('ST_GetRowCounts_0').output.resultSets[0].rows[0].4)"
+          }
+        }, {
+          "name" : "SETVAR_LoadRowCountErrorRows",
+          "type" : "SetVariable",
+          "policy" : {
+            "timeout" : "00:30:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 0,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ {
+            "activity" : "ST_GetRowCounts_0",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "variableName" : "LoadRowCountErrorRows",
+            "value" : "@int(activity('ST_GetRowCounts_0').output.resultSets[0].rows[0].5)"
+          }
+        }, {
+          "name" : "SETVAR_LoadRowCountFile",
+          "type" : "SetVariable",
+          "policy" : {
+            "timeout" : "00:30:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 0,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ {
+            "activity" : "ST_GetRowCounts_0",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "variableName" : "LoadRowCountFile",
+            "value" : "@int(activity('ST_GetRowCounts_0').output.resultSets[0].rows[0].6)"
+          }
+        }, {
+          "name" : "SETVAR_vLoadId",
+          "type" : "SetVariable",
+          "policy" : {
+            "timeout" : "00:30:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 0,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ {
+            "activity" : "ST_GetRowCounts_0",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "variableName" : "vLoadId",
+            "value" : "@int(activity('ST_GetRowCounts_0').output.resultSets[0].rows[0].1)"
+          }
+        }, {
+          "name" : "SETVAR_CFG_PkgSummaryID",
+          "type" : "SetVariable",
+          "policy" : {
+            "timeout" : "00:30:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 0,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ {
+            "activity" : "ST_GetRowCounts_0",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "variableName" : "CFG_PkgSummaryID",
+            "value" : "@int(activity('ST_GetRowCounts_0').output.resultSets[0].rows[0].7)"
           }
         }, {
           "name" : "RowCountCheck",
@@ -291,7 +605,28 @@
             "secureInput" : false
           },
           "dependsOn" : [ {
-            "activity" : "GetRowCounts",
+            "activity" : "SETVAR_CFG_PkgSummaryID",
+            "dependencyConditions" : [ "Completed" ]
+          }, {
+            "activity" : "SETVAR_vValidateId",
+            "dependencyConditions" : [ "Completed" ]
+          }, {
+            "activity" : "SETVAR_PreLoadTotalRowCount1",
+            "dependencyConditions" : [ "Completed" ]
+          }, {
+            "activity" : "SETVAR_LoadRowCountLoaded",
+            "dependencyConditions" : [ "Completed" ]
+          }, {
+            "activity" : "SETVAR_LoadRowCountSkipped",
+            "dependencyConditions" : [ "Completed" ]
+          }, {
+            "activity" : "SETVAR_LoadRowCountErrorRows",
+            "dependencyConditions" : [ "Completed" ]
+          }, {
+            "activity" : "SETVAR_LoadRowCountFile",
+            "dependencyConditions" : [ "Completed" ]
+          }, {
+            "activity" : "SETVAR_vLoadId",
             "dependencyConditions" : [ "Completed" ]
           } ],
           "state" : null,
@@ -313,7 +648,7 @@
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/1ZIS/Common"
+      "name" : "wellsfargo_13_Nov/"
     },
     "parameters" : { },
     "variables" : {
@@ -457,7 +792,7 @@
       },
       "ParentExecutionInstanceGUID" : {
         "type" : "String",
-        "defaultValue" : "{55511281-27F0-4C5B-8020-714A2CD00608}"
+        "defaultValue" : "{CE34EA90-81DA-47AF-9038-CE93C30B98DC}"
       },
       "WarningMessage" : {
         "type" : "String"
@@ -490,15 +825,15 @@
       },
       "SQL_LogValidateStart" : {
         "type" : "String",
-        "defaultValue" : "EXEC ssis.LogValidateStart '', '','{55511281-27F0-4C5B-8020-714A2CD00608}' , ?"
+        "defaultValue" : "EXEC ssis.LogValidateStart '', '','{CE34EA90-81DA-47AF-9038-CE93C30B98DC}' , ?"
       },
       "_PkgIDVars" : {
         "type" : "String",
-        "defaultValue" : "'', '','{55511281-27F0-4C5B-8020-714A2CD00608}'"
+        "defaultValue" : "'', '','{CE34EA90-81DA-47AF-9038-CE93C30B98DC}'"
       },
       "LogFile" : {
         "type" : "String",
-        "defaultValue" : "AppProcess_DataImport_20210605.log"
+        "defaultValue" : "AppProcess_DataImport_20261202.log"
       },
       "FailPackageOnFailure" : {
         "type" : "Boolean",
@@ -510,7 +845,7 @@
       },
       "SQL_LogValidateStop" : {
         "type" : "String",
-        "defaultValue" : "EXEC ssis.LogValidateStop '', '','{55511281-27F0-4C5B-8020-714A2CD00608}' , ?, ?,0, ?"
+        "defaultValue" : "EXEC ssis.LogValidateStop '', '','{CE34EA90-81DA-47AF-9038-CE93C30B98DC}' , ?, ?,0, ?"
       },
       "PostLoadDetails" : {
         "type" : "String"
@@ -520,7 +855,7 @@
       },
       "SQL_LogEvent" : {
         "type" : "String",
-        "defaultValue" : "EXEC ssis.LogPackageExecutionEvent  '', '','{55511281-27F0-4C5B-8020-714A2CD00608}' ,"
+        "defaultValue" : "EXEC ssis.LogPackageExecutionEvent  '', '','{CE34EA90-81DA-47AF-9038-CE93C30B98DC}' ,"
       },
       "SQL_SetConfigurationValue" : {
         "type" : "String",
@@ -579,7 +914,7 @@
       },
       "SQL_LogLoadStart" : {
         "type" : "String",
-        "defaultValue" : "EXEC ssis.LogLoadStart '', '','{55511281-27F0-4C5B-8020-714A2CD00608}' , ''"
+        "defaultValue" : "EXEC ssis.LogLoadStart '', '','{CE34EA90-81DA-47AF-9038-CE93C30B98DC}' , ''"
       },
       "SMTP_Mail" : {
         "type" : "String",
@@ -601,7 +936,7 @@
       },
       "SQL_LogLoadStop" : {
         "type" : "String",
-        "defaultValue" : "EXEC ssis.LogLoadStop '', '','{55511281-27F0-4C5B-8020-714A2CD00608}' , '',-1, '',0,0,0"
+        "defaultValue" : "EXEC ssis.LogLoadStop '', '','{CE34EA90-81DA-47AF-9038-CE93C30B98DC}' , '',-1, '',0,0,0"
       }
     }
   }
