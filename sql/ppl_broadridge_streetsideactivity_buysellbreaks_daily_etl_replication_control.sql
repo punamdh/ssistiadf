@@ -61,54 +61,6 @@ INSERT INTO AZ_PARAMETERS
 VALUES
     ('ppl_broadridge_streetsideactivity_buysellbreaks_daily_etl', NULL, 'Street_Side_Buy_and_Sell0_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_broadridge_streetsideactivity_buysellbreaks_daily_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Street_Side_Buy_and_Sell01_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_broadridge_streetsideactivity_buysellbreaks_daily_etl', NULL, 'Street_Side_Buy_and_Sell01_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_broadridge_streetsideactivity_buysellbreaks_daily_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Street_Side_Buy_and_Sell01_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_broadridge_streetsideactivity_buysellbreaks_daily_etl', NULL, 'Street_Side_Buy_and_Sell01_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_broadridge_streetsideactivity_buysellbreaks_daily_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Street_Side_Buy_and_Sell012_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_broadridge_streetsideactivity_buysellbreaks_daily_etl', NULL, 'Street_Side_Buy_and_Sell012_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_broadridge_streetsideactivity_buysellbreaks_daily_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Street_Side_Buy_and_Sell012_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_broadridge_streetsideactivity_buysellbreaks_daily_etl', NULL, 'Street_Side_Buy_and_Sell012_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_broadridge_streetsideactivity_buysellbreaks_daily_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Street_Side_Buy_and_Sell0123_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_broadridge_streetsideactivity_buysellbreaks_daily_etl', NULL, 'Street_Side_Buy_and_Sell0123_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_broadridge_streetsideactivity_buysellbreaks_daily_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Street_Side_Buy_and_Sell0123_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_broadridge_streetsideactivity_buysellbreaks_daily_etl', NULL, 'Street_Side_Buy_and_Sell0123_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_broadridge_streetsideactivity_buysellbreaks_daily_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Street_Side_Buy_and_Sell01234_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_broadridge_streetsideactivity_buysellbreaks_daily_etl', NULL, 'Street_Side_Buy_and_Sell01234_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_broadridge_streetsideactivity_buysellbreaks_daily_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Street_Side_Buy_and_Sell01234_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_broadridge_streetsideactivity_buysellbreaks_daily_etl', NULL, 'Street_Side_Buy_and_Sell01234_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
 IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_broadridge_streetsideactivity_buysellbreaks_daily_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Archive_the_Loaded_File_0_source_ContainerName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
@@ -181,4 +133,4 @@ INSERT INTO AZ_PARAMETERS
 VALUES
     ('ppl_broadridge_streetsideactivity_buysellbreaks_daily_etl', NULL, 'GMD_load_files_FilePath', NULL /* PARAMETER_VALUE - user input */);
 
--- 28 parameter row(s).
+-- 20 parameter row(s).

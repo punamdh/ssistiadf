@@ -5,7 +5,7 @@
   "properties" : {
     "description" : "Execute SQL Task",
     "activities" : [ {
-      "name" : "End_-_File_alreday_Exist_0_0",
+      "name" : "Execute_SQL_Task_0_0",
       "type" : "IfCondition",
       "policy" : null,
       "dependsOn" : [ ],
@@ -14,12 +14,12 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "expression" : {
-          "value" : "@not(equals(variables('iFileExists'),0))",
+          "value" : "@equals(variables('iFileDateBefore0417'),0)",
           "type" : "Expression"
         },
         "ifFalseActivities" : [ ],
         "ifTrueActivities" : [ {
-          "name" : "ST_End_-_File_alreday_Exist_0",
+          "name" : "ST_Execute_SQL_Task_0",
           "type" : "Script",
           "policy" : null,
           "dependsOn" : [ ],
@@ -32,13 +32,73 @@
           },
           "typeProperties" : {
             "scripts" : [ {
-              "type" : "NonQuery",
+              "type" : "Query",
               "text" : {
-                "value" : "EXEC  sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  =  concat(pipeline().parameters.BasePath, '/', @item().name),\n @comment = 'File Already loaded in table',\n@status = 'Pending',\n@num_of_records = '0',\n@actual_records = '0',\n@FileName=concat(pipeline().parameters.BasePath, '/', @item().name)\n\n",
+                "value" : "select COUNT(FileName) from ReconControl.[dbo].[tbl_GMI_GUNG_EOD_F1]\nwhere FileName = @item.name",
                 "type" : "Expression"
               }
             } ],
             "scriptBlockExecutionTimeout" : null
+          }
+        }, {
+          "name" : "SETVAR_iFileExists",
+          "type" : "SetVariable",
+          "policy" : {
+            "timeout" : "00:30:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 0,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ {
+            "activity" : "ST_Execute_SQL_Task_0",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "variableName" : "iFileExists",
+            "value" : "@int(activity('ST_Execute_SQL_Task_0').output.resultSets[0].rows[0].0)"
+          }
+        }, {
+          "name" : "EP_load_GUNGEofF1_0",
+          "type" : "ExecutePipeline",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "SETVAR_iFileExists",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "userProperties" : null,
+          "state" : null,
+          "description" : "Data Flow Task",
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "pipeline" : {
+              "referenceName" : "ppl_execute_sql_task_0_0",
+              "type" : "PipelineReference"
+            },
+            "waitOnCompletion" : true,
+            "parameters" : { }
+          }
+        }, {
+          "name" : "EP_End_-_File_alreday_Exist_0_0",
+          "type" : "ExecutePipeline",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "SETVAR_iFileExists",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "userProperties" : null,
+          "state" : null,
+          "description" : "Execute SQL Task",
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "pipeline" : {
+              "referenceName" : "ppl_execute_sql_task_0_0_2",
+              "type" : "PipelineReference"
+            },
+            "waitOnCompletion" : true,
+            "parameters" : { }
           }
         } ]
       }
@@ -46,49 +106,38 @@
     "folder" : {
       "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
     },
-    "parameters" : {
-      "BasePath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      }
-    },
+    "parameters" : { },
     "variables" : {
-      "FilePath" : {
+      "iFileDateBefore0417" : {
         "type" : "String",
-        "defaultValue" : "\\\\ncslnhf501.wellsfargo.com\\DRSProd\\WFSOpsKRIReporting\\DropZone\\Calypsofx\\amendedTrades"
+        "defaultValue" : "0"
       },
       "sProcessName" : {
         "type" : "String",
-        "defaultValue" : "CalypsoFX_TradesAmended_ETL"
+        "defaultValue" : "GMI_GUNG_Give_Up_Not_Gone_Trade_ETL"
       },
       "sFileName" : {
-        "type" : "String"
-      },
-      "sFROM" : {
         "type" : "String",
-        "defaultValue" : "WFSOpsReportingAndSolutions@wellsfargo.com"
+        "defaultValue" : "gungeodf1_20231127.csv"
       },
-      "sTotalCount" : {
-        "type" : "String"
-      },
-      "sComment" : {
+      "sFilePath" : {
         "type" : "String",
-        "defaultValue" : "Start Loading CalypsoFX_TradesAmended_ETL"
+        "defaultValue" : "\\\\ncwcnhf501.wellsfargo.com\\DRSDev\\WFSOpsKRIReporting\\DropZone\\GMI\\GUNG"
       },
       "sRowCount" : {
         "type" : "String",
         "defaultValue" : "0"
       },
-      "sTO" : {
-        "type" : "String",
-        "defaultValue" : "wfsrs@wellsfargo.com"
+      "sFileNameTrn" : {
+        "type" : "String"
       },
       "iFileExists" : {
         "type" : "String",
         "defaultValue" : "0"
       },
       "sSubject" : {
-        "type" : "String"
+        "type" : "String",
+        "defaultValue" : "WFSR&S_ProcessAlert_DEV_GMI_GUNG_Give_Up_Not_Gone_Trade_ETL"
       },
       "sEnvironment" : {
         "type" : "String",
@@ -98,9 +147,13 @@
         "type" : "String",
         "defaultValue" : "0"
       },
-      "sMessage" : {
+      "FilePathDev" : {
         "type" : "String",
-        "defaultValue" : "CalypsoFX_TradesAmended_ETL"
+        "defaultValue" : "\\\\ncwcnhf501.wellsfargo.com\\DRSUAT\\WFSOpsKRIReporting\\DropZone\\GMI\\GUNG"
+      },
+      "sFileRootDirectory" : {
+        "type" : "String",
+        "defaultValue" : "\\\\ncwcnhf501.wellsfargo.com\\DRSDev"
       }
     }
   }

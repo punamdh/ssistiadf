@@ -61,30 +61,6 @@ INSERT INTO AZ_PARAMETERS
 VALUES
     ('ppl_calypso_mandatory_clearing_compliance_etl', NULL, 'load_Madatory_clearing_Comp_Staging0_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_calypso_mandatory_clearing_compliance_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'load_Madatory_clearing_Comp_Staging01_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_calypso_mandatory_clearing_compliance_etl', NULL, 'load_Madatory_clearing_Comp_Staging01_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_calypso_mandatory_clearing_compliance_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'load_Madatory_clearing_Comp_Staging01_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_calypso_mandatory_clearing_compliance_etl', NULL, 'load_Madatory_clearing_Comp_Staging01_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_calypso_mandatory_clearing_compliance_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'load_Madatory_clearing_Comp_Staging012_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_calypso_mandatory_clearing_compliance_etl', NULL, 'load_Madatory_clearing_Comp_Staging012_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_calypso_mandatory_clearing_compliance_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'load_Madatory_clearing_Comp_Staging012_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_calypso_mandatory_clearing_compliance_etl', NULL, 'load_Madatory_clearing_Comp_Staging012_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
 IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_calypso_mandatory_clearing_compliance_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Load_Trade_Status0_sink_SchemaName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
@@ -175,4 +151,4 @@ INSERT INTO AZ_PARAMETERS
 VALUES
     ('ppl_calypso_mandatory_clearing_compliance_etl', 'data_flow_task_11', 'Flat_File_Source_FilePath', NULL /* PARAMETER_VALUE - user input */);
 
--- 26 parameter row(s).
+-- 22 parameter row(s).

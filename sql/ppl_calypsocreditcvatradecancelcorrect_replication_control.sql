@@ -58,30 +58,6 @@ INSERT INTO AZ_PARAMETERS
 VALUES
     ('ppl_calypsocreditcvatradecancelcorrect', NULL, 'DFt_Load_File0_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_calypsocreditcvatradecancelcorrect' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'DFt_Load_File01_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_calypsocreditcvatradecancelcorrect', NULL, 'DFt_Load_File01_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_calypsocreditcvatradecancelcorrect' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'DFt_Load_File01_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_calypsocreditcvatradecancelcorrect', NULL, 'DFt_Load_File01_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_calypsocreditcvatradecancelcorrect' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'DFt_Load_File012_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_calypsocreditcvatradecancelcorrect', NULL, 'DFt_Load_File012_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_calypsocreditcvatradecancelcorrect' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'DFt_Load_File012_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_calypsocreditcvatradecancelcorrect', NULL, 'DFt_Load_File012_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
 IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_calypsocreditcvatradecancelcorrect' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'DFT-Load_MO_Access0_sink_SchemaName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
@@ -229,4 +205,4 @@ INSERT INTO AZ_PARAMETERS
 VALUES
     ('ppl_calypsocreditcvatradecancelcorrect', 'dft-load_mo_access', 'to_OTCTRADEAUDITING_FilePath', NULL /* PARAMETER_VALUE - user input */);
 
--- 35 parameter row(s).
+-- 31 parameter row(s).

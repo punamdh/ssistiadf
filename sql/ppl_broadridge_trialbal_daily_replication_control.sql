@@ -61,16 +61,4 @@ INSERT INTO AZ_PARAMETERS
 VALUES
     ('ppl_broadridge_trialbal_daily', NULL, 'GET_Data_10_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_broadridge_trialbal_daily' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'GET_Data_101_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_broadridge_trialbal_daily', NULL, 'GET_Data_101_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_broadridge_trialbal_daily' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'GET_Data_101_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_broadridge_trialbal_daily', NULL, 'GET_Data_101_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
--- 10 parameter row(s).
+-- 8 parameter row(s).

@@ -61,18 +61,6 @@ INSERT INTO AZ_PARAMETERS
 VALUES
     ('ppl_cfims_rounds', NULL, 'Data_Flow_Task_470_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_cfims_rounds' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_4701_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_cfims_rounds', NULL, 'Data_Flow_Task_4701_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_cfims_rounds' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_4701_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_cfims_rounds', NULL, 'Data_Flow_Task_4701_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
 IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_cfims_rounds' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Move_file_to_completed_folder_0_source_ContainerName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
@@ -214,4 +202,4 @@ INSERT INTO AZ_PARAMETERS
 VALUES
     ('ppl_cfims_rounds', 'data_flow_task_48', 'OLE_DB_Destination_FilePath', NULL /* PARAMETER_VALUE - user input */);
 
--- 33 parameter row(s).
+-- 31 parameter row(s).

@@ -112,30 +112,6 @@ INSERT INTO AZ_PARAMETERS
 VALUES
     ('ppl_fcm_gmi_fee_recon_jefferies', NULL, 'Load_copy_table_to_INT_EOM_10_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_fcm_gmi_fee_recon_jefferies' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Get_Intellimatch_records_101_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_fcm_gmi_fee_recon_jefferies', NULL, 'Get_Intellimatch_records_101_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_fcm_gmi_fee_recon_jefferies' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Get_Intellimatch_records_101_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_fcm_gmi_fee_recon_jefferies', NULL, 'Get_Intellimatch_records_101_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_fcm_gmi_fee_recon_jefferies' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Load_copy_table_to_INT_EOM_101_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_fcm_gmi_fee_recon_jefferies', NULL, 'Load_copy_table_to_INT_EOM_101_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_fcm_gmi_fee_recon_jefferies' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Load_copy_table_to_INT_EOM_101_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_fcm_gmi_fee_recon_jefferies', NULL, 'Load_copy_table_to_INT_EOM_101_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
 IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_fcm_gmi_fee_recon_jefferies' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Get_GL_records_10_sink_SchemaName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
@@ -340,4 +316,4 @@ INSERT INTO AZ_PARAMETERS
 VALUES
     ('ppl_fcm_gmi_fee_recon_jefferies', 'load_copy_table_gl_eom_1', 'Load_Copy_GL_EOM_FilePath', NULL /* PARAMETER_VALUE - user input */);
 
--- 52 parameter row(s).
+-- 48 parameter row(s).

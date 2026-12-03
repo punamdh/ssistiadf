@@ -61,18 +61,6 @@ INSERT INTO AZ_PARAMETERS
 VALUES
     ('ppl_calypsofx_tradesamended_etl', NULL, 'load_CalypsoFX_TradesAmended0_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_calypsofx_tradesamended_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'load_CalypsoFX_TradesAmended01_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_calypsofx_tradesamended_etl', NULL, 'load_CalypsoFX_TradesAmended01_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_calypsofx_tradesamended_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'load_CalypsoFX_TradesAmended01_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_calypsofx_tradesamended_etl', NULL, 'load_CalypsoFX_TradesAmended01_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
 IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_calypsofx_tradesamended_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'GMD_load_files_ContainerName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
@@ -91,4 +79,4 @@ INSERT INTO AZ_PARAMETERS
 VALUES
     ('ppl_calypsofx_tradesamended_etl', NULL, 'GMD_load_files_FilePath', NULL /* PARAMETER_VALUE - user input */);
 
--- 13 parameter row(s).
+-- 11 parameter row(s).

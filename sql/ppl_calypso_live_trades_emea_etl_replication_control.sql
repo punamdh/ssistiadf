@@ -79,30 +79,6 @@ INSERT INTO AZ_PARAMETERS
 VALUES
     ('ppl_calypso_live_trades_emea_etl', NULL, 'load_CCY_Pair_table0_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_calypso_live_trades_emea_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'load_CCY_Pair_table01_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_calypso_live_trades_emea_etl', NULL, 'load_CCY_Pair_table01_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_calypso_live_trades_emea_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'load_CCY_Pair_table01_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_calypso_live_trades_emea_etl', NULL, 'load_CCY_Pair_table01_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_calypso_live_trades_emea_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'load_CCY_Pair_table012_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_calypso_live_trades_emea_etl', NULL, 'load_CCY_Pair_table012_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_calypso_live_trades_emea_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'load_CCY_Pair_table012_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_calypso_live_trades_emea_etl', NULL, 'load_CCY_Pair_table012_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
 IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_calypso_live_trades_emea_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_100_sink_SchemaName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
@@ -241,4 +217,4 @@ INSERT INTO AZ_PARAMETERS
 VALUES
     ('ppl_calypso_live_trades_emea_etl', 'data_flow_task_stag1', 'OLE_DB_Destination_FilePath', NULL /* PARAMETER_VALUE - user input */);
 
--- 37 parameter row(s).
+-- 33 parameter row(s).

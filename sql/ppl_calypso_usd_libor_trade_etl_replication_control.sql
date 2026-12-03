@@ -61,30 +61,6 @@ INSERT INTO AZ_PARAMETERS
 VALUES
     ('ppl_calypso_usd_libor_trade_etl', NULL, 'Load_Calypso_USD_LIBOR_Trade_table0_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_calypso_usd_libor_trade_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Load_Calypso_USD_LIBOR_Trade_table01_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_calypso_usd_libor_trade_etl', NULL, 'Load_Calypso_USD_LIBOR_Trade_table01_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_calypso_usd_libor_trade_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Load_Calypso_USD_LIBOR_Trade_table01_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_calypso_usd_libor_trade_etl', NULL, 'Load_Calypso_USD_LIBOR_Trade_table01_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_calypso_usd_libor_trade_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Load_Calypso_USD_LIBOR_Trade_table012_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_calypso_usd_libor_trade_etl', NULL, 'Load_Calypso_USD_LIBOR_Trade_table012_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_calypso_usd_libor_trade_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Load_Calypso_USD_LIBOR_Trade_table012_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_calypso_usd_libor_trade_etl', NULL, 'Load_Calypso_USD_LIBOR_Trade_table012_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
 IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_calypso_usd_libor_trade_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'GMD_load_files_ContainerName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
@@ -103,4 +79,4 @@ INSERT INTO AZ_PARAMETERS
 VALUES
     ('ppl_calypso_usd_libor_trade_etl', NULL, 'GMD_load_files_FilePath', NULL /* PARAMETER_VALUE - user input */);
 
--- 15 parameter row(s).
+-- 11 parameter row(s).

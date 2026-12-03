@@ -61,16 +61,4 @@ INSERT INTO AZ_PARAMETERS
 VALUES
     ('ppl_gptm_nape_trialbal_daily', NULL, 'Data_Flow_Task_250_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_gptm_nape_trialbal_daily' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_2501_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_gptm_nape_trialbal_daily', NULL, 'Data_Flow_Task_2501_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_gptm_nape_trialbal_daily' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_2501_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_gptm_nape_trialbal_daily', NULL, 'Data_Flow_Task_2501_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
--- 10 parameter row(s).
+-- 8 parameter row(s).

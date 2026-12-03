@@ -163,78 +163,6 @@ INSERT INTO AZ_PARAMETERS
 VALUES
     ('ppl_otc_derivsett_rmu_rer', NULL, 'Load_to_historical_rpt_tbl0_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_otc_derivsett_rmu_rer' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Load_IM04_to_rpt_tbl01_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_otc_derivsett_rmu_rer', NULL, 'Load_IM04_to_rpt_tbl01_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_otc_derivsett_rmu_rer' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Load_IM04_to_rpt_tbl01_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_otc_derivsett_rmu_rer', NULL, 'Load_IM04_to_rpt_tbl01_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_otc_derivsett_rmu_rer' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Load_IM03_to_rpt_tbl01_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_otc_derivsett_rmu_rer', NULL, 'Load_IM03_to_rpt_tbl01_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_otc_derivsett_rmu_rer' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Load_IM03_to_rpt_tbl01_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_otc_derivsett_rmu_rer', NULL, 'Load_IM03_to_rpt_tbl01_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_otc_derivsett_rmu_rer' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Load_to_historical_rpt_tbl01_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_otc_derivsett_rmu_rer', NULL, 'Load_to_historical_rpt_tbl01_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_otc_derivsett_rmu_rer' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Load_to_historical_rpt_tbl01_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_otc_derivsett_rmu_rer', NULL, 'Load_to_historical_rpt_tbl01_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_otc_derivsett_rmu_rer' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Load_IM04_to_rpt_tbl012_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_otc_derivsett_rmu_rer', NULL, 'Load_IM04_to_rpt_tbl012_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_otc_derivsett_rmu_rer' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Load_IM04_to_rpt_tbl012_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_otc_derivsett_rmu_rer', NULL, 'Load_IM04_to_rpt_tbl012_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_otc_derivsett_rmu_rer' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Load_IM03_to_rpt_tbl012_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_otc_derivsett_rmu_rer', NULL, 'Load_IM03_to_rpt_tbl012_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_otc_derivsett_rmu_rer' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Load_IM03_to_rpt_tbl012_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_otc_derivsett_rmu_rer', NULL, 'Load_IM03_to_rpt_tbl012_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_otc_derivsett_rmu_rer' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Load_to_historical_rpt_tbl012_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_otc_derivsett_rmu_rer', NULL, 'Load_to_historical_rpt_tbl012_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_otc_derivsett_rmu_rer' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Load_to_historical_rpt_tbl012_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_otc_derivsett_rmu_rer', NULL, 'Load_to_historical_rpt_tbl012_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
 IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_otc_derivsett_rmu_rer' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'load_new_Accounts_to_csv0_sink_SchemaName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
@@ -246,18 +174,6 @@ INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
     ('ppl_otc_derivsett_rmu_rer', NULL, 'load_new_Accounts_to_csv0_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_otc_derivsett_rmu_rer' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'load_new_Accounts_to_csv01_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_otc_derivsett_rmu_rer', NULL, 'load_new_Accounts_to_csv01_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_otc_derivsett_rmu_rer' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'load_new_Accounts_to_csv01_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_otc_derivsett_rmu_rer', NULL, 'load_new_Accounts_to_csv01_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
 
 IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_otc_derivsett_rmu_rer' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Get_new_departments_not_in_DeptTbl0_sink_SchemaName')
 INSERT INTO AZ_PARAMETERS
@@ -538,4 +454,4 @@ INSERT INTO AZ_PARAMETERS
 VALUES
     ('ppl_otc_derivsett_rmu_rer', 'load_new_departments_to_csv', 'OTC_RER_RMU_FilePath', NULL /* PARAMETER_VALUE - user input */);
 
--- 84 parameter row(s).
+-- 70 parameter row(s).

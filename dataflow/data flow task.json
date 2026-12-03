@@ -4,14 +4,15 @@
   "apiVersion" : "2018-06-01",
   "properties" : {
     "type" : "MappingDataFlow",
+    "description" : "Data Flow Task",
     "folder" : {
-      "name" : "wellsfargo_13_Nov/Projects_6107/Projects/DARE_NAS_Gen/DARE_NAS_Gen"
+      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
     },
     "typeProperties" : {
       "sources" : [ {
-        "name" : "FlatFileSource",
+        "name" : "getnewlistofOrigins",
         "dataset" : {
-          "referenceName" : "Generic_File_SRC",
+          "referenceName" : "genric_parquet",
           "type" : "DatasetReference"
         }
       } ],
@@ -20,12 +21,10 @@
           "referenceName" : "genric_parquet",
           "type" : "DatasetReference"
         },
-        "name" : "OLEDBDestination"
+        "name" : "savenewlistoforigins"
       } ],
-      "transformations" : [ {
-        "name" : "DerivedColumn"
-      } ],
-      "script" : "parameters{\n\tOLEDBDestination_outputfilename as string (),\n\tuserName as string ()\n}\n\nsource(output(\n\t\tDate as date,\n\t\tCDU as string,\n\t\tRETURN_SETPOINT as double,\n\t\tSUPPLY_TEMP as double,\n\t\tRETURN_TEMP as double,\n\t\tHUMIDITY as double,\n\t\tRunning as string,\n\t\tFanSpeed_perc as double\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource derive(uploaddate = currentTimestamp(),\n\t\tETLUser = $userName) ~> DerivedColumn\nDerivedColumn sink(input(\n\t\tSUPPLY_TEMP as double,\n\t\tUploadDate as date 'dd-MM-yyyy',\n\t\tRETURN_TEMP as double,\n\t\tHUMIDITY as double,\n\t\tETLUser as string,\n\t\tCDU as string,\n\t\tRunning as string,\n\t\tFanSpeed_perc as double,\n\t\tDate as timestamp 'dd-MM-yyyy',\n\t\tRETURN_SETPOINT as double\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tSUPPLY_TEMP,\n\t\tUploadDate = uploaddate,\n\t\tRETURN_TEMP,\n\t\tHUMIDITY,\n\t\tETLUser,\n\t\tCDU,\n\t\tRunning,\n\t\tFanSpeed_perc,\n\t\tDate,\n\t\tRETURN_SETPOINT),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination"
+      "transformations" : [ ],
+      "script" : "parameters{\n\tsavenewlistoforigins_outputfilename as string ()\n}\n\nsource(output(\n\t\tOrigin as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> getnewlistofOrigins\ngetnewlistofOrigins sink(input(\n\t\tOrigin as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tOrigin),\n\tpartitionFileNames:[($savenewlistoforigins_outputfilename)],\n\tpartitionBy('hash', 1)) ~> savenewlistoforigins"
     }
   }
 }

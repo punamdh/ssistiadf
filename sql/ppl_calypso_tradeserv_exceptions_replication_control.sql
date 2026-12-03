@@ -61,18 +61,6 @@ INSERT INTO AZ_PARAMETERS
 VALUES
     ('ppl_calypso_tradeserv_exceptions', NULL, 'Data_Flow_Task_130_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_calypso_tradeserv_exceptions' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_1301_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_calypso_tradeserv_exceptions', NULL, 'Data_Flow_Task_1301_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_calypso_tradeserv_exceptions' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_1301_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_calypso_tradeserv_exceptions', NULL, 'Data_Flow_Task_1301_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
 IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_calypso_tradeserv_exceptions' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'to_tbl_calypso_tradeserv_caly_trades2a_ProductFam0_sink_SchemaName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
@@ -1279,4 +1267,4 @@ INSERT INTO AZ_PARAMETERS
 VALUES
     ('ppl_calypso_tradeserv_exceptions', 'create_compare_calypso_file', 'Flat_File_Destination_FilePath', NULL /* PARAMETER_VALUE - user input */);
 
--- 201 parameter row(s).
+-- 199 parameter row(s).

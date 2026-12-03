@@ -184,30 +184,6 @@ INSERT INTO AZ_PARAMETERS
 VALUES
     ('ppl_broadridge_streetsideactivity_bondbreaks_daily_etl', NULL, 'Load_117_File0_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_broadridge_streetsideactivity_bondbreaks_daily_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = '127_Bond_Breaks01_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_broadridge_streetsideactivity_bondbreaks_daily_etl', NULL, '127_Bond_Breaks01_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_broadridge_streetsideactivity_bondbreaks_daily_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = '127_Bond_Breaks01_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_broadridge_streetsideactivity_bondbreaks_daily_etl', NULL, '127_Bond_Breaks01_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_broadridge_streetsideactivity_bondbreaks_daily_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Load_117_File01_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_broadridge_streetsideactivity_bondbreaks_daily_etl', NULL, 'Load_117_File01_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_broadridge_streetsideactivity_bondbreaks_daily_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Load_117_File01_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_broadridge_streetsideactivity_bondbreaks_daily_etl', NULL, 'Load_117_File01_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
 IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_broadridge_streetsideactivity_bondbreaks_daily_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Archive_the_Loaded_File_117_0_1_ContainerName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
@@ -244,4 +220,4 @@ INSERT INTO AZ_PARAMETERS
 VALUES
     ('ppl_broadridge_streetsideactivity_bondbreaks_daily_etl', NULL, 'Archive_the_Loaded_File_127_0_1_FilePath', NULL /* PARAMETER_VALUE - user input */);
 
--- 38 parameter row(s).
+-- 34 parameter row(s).

@@ -61,30 +61,6 @@ INSERT INTO AZ_PARAMETERS
 VALUES
     ('ppl_gmi_gung_give_up_not_gone_trade_etl', NULL, 'load_GUNGEofF10_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_gmi_gung_give_up_not_gone_trade_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'load_GUNGEofF101_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_gmi_gung_give_up_not_gone_trade_etl', NULL, 'load_GUNGEofF101_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_gmi_gung_give_up_not_gone_trade_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'load_GUNGEofF101_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_gmi_gung_give_up_not_gone_trade_etl', NULL, 'load_GUNGEofF101_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_gmi_gung_give_up_not_gone_trade_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'load_GUNGEofF1012_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_gmi_gung_give_up_not_gone_trade_etl', NULL, 'load_GUNGEofF1012_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_gmi_gung_give_up_not_gone_trade_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'load_GUNGEofF1012_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_gmi_gung_give_up_not_gone_trade_etl', NULL, 'load_GUNGEofF1012_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
 IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_gmi_gung_give_up_not_gone_trade_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'load_GUNGTrnF10_sink_SchemaName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
@@ -96,18 +72,6 @@ INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
     ('ppl_gmi_gung_give_up_not_gone_trade_etl', NULL, 'load_GUNGTrnF10_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_gmi_gung_give_up_not_gone_trade_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'load_GUNGTrnF101_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_gmi_gung_give_up_not_gone_trade_etl', NULL, 'load_GUNGTrnF101_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_gmi_gung_give_up_not_gone_trade_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'load_GUNGTrnF101_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_gmi_gung_give_up_not_gone_trade_etl', NULL, 'load_GUNGTrnF101_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
 
 IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_gmi_gung_give_up_not_gone_trade_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'GMD_load_files_ContainerName')
 INSERT INTO AZ_PARAMETERS
@@ -184,4 +148,4 @@ INSERT INTO AZ_PARAMETERS
 VALUES
     ('ppl_gmi_gung_give_up_not_gone_trade_etl', 'load_gungtrnf1', 'OLE_DB_Destination_FilePath', NULL /* PARAMETER_VALUE - user input */);
 
--- 28 parameter row(s).
+-- 22 parameter row(s).

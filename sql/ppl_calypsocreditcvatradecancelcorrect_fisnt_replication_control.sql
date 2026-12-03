@@ -79,30 +79,6 @@ INSERT INTO AZ_PARAMETERS
 VALUES
     ('ppl_calypsocreditcvatradecancelcorrect_fisnt', NULL, 'DFt_Load_File_10_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_calypsocreditcvatradecancelcorrect_fisnt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'DFt_Load_File_101_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_calypsocreditcvatradecancelcorrect_fisnt', NULL, 'DFt_Load_File_101_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_calypsocreditcvatradecancelcorrect_fisnt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'DFt_Load_File_101_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_calypsocreditcvatradecancelcorrect_fisnt', NULL, 'DFt_Load_File_101_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_calypsocreditcvatradecancelcorrect_fisnt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'DFt_Load_File_1012_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_calypsocreditcvatradecancelcorrect_fisnt', NULL, 'DFt_Load_File_1012_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_calypsocreditcvatradecancelcorrect_fisnt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'DFt_Load_File_1012_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_calypsocreditcvatradecancelcorrect_fisnt', NULL, 'DFt_Load_File_1012_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
 IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_calypsocreditcvatradecancelcorrect_fisnt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'DFT-Load_MO_Access_10_sink_SchemaName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
@@ -114,18 +90,6 @@ INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
     ('ppl_calypsocreditcvatradecancelcorrect_fisnt', NULL, 'DFT-Load_MO_Access_10_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_calypsocreditcvatradecancelcorrect_fisnt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'DFT-Load_MO_Access_101_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_calypsocreditcvatradecancelcorrect_fisnt', NULL, 'DFT-Load_MO_Access_101_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_calypsocreditcvatradecancelcorrect_fisnt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'DFT-Load_MO_Access_101_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_calypsocreditcvatradecancelcorrect_fisnt', NULL, 'DFT-Load_MO_Access_101_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
 
 IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_calypsocreditcvatradecancelcorrect_fisnt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Load_Dates_Loaded0_sink_SchemaName')
 INSERT INTO AZ_PARAMETERS
@@ -307,4 +271,4 @@ INSERT INTO AZ_PARAMETERS
 VALUES
     ('ppl_calypsocreditcvatradecancelcorrect_fisnt', 'dft_-_get_count_bo_audit_1', 'Get_BO_Audit_from_Calypso_FilePath', NULL /* PARAMETER_VALUE - user input */);
 
--- 47 parameter row(s).
+-- 41 parameter row(s).
