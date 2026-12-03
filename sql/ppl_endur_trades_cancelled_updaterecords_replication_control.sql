@@ -1,0 +1,190 @@
+-- ====================================================================================================
+-- Parameter table rows
+-- Pipeline        : ppl_endur_trades_cancelled_updaterecords
+-- Parameter table : AZ_PARAMETERS
+-- One row per parameter the parameter-fetch lookup activity reads.
+-- PARAMETER_VALUE is user input and is left NULL - fill it before running the pipeline.
+-- Re-runnable: a row is inserted only when PIPELINE_NAME / DATAFLOW_NAME / PARAMETER_NAME is not present.
+-- ====================================================================================================
+
+-- ----------------------------------------------------------------------------------------------------
+-- Data flow: csv_load_7
+-- ----------------------------------------------------------------------------------------------------
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_endur_trades_cancelled_updaterecords' AND DATAFLOW_NAME = 'csv_load_7' AND PARAMETER_NAME = 'DailyTradeEventsReport_Cancelled_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_endur_trades_cancelled_updaterecords', 'csv_load_7', 'DailyTradeEventsReport_Cancelled_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_endur_trades_cancelled_updaterecords' AND DATAFLOW_NAME = 'csv_load_7' AND PARAMETER_NAME = 'DailyTradeEventsReport_Cancelled_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_endur_trades_cancelled_updaterecords', 'csv_load_7', 'DailyTradeEventsReport_Cancelled_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_endur_trades_cancelled_updaterecords' AND DATAFLOW_NAME = 'csv_load_7' AND PARAMETER_NAME = 'DailyTradeEventsReport_Cancelled_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_endur_trades_cancelled_updaterecords', 'csv_load_7', 'DailyTradeEventsReport_Cancelled_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_endur_trades_cancelled_updaterecords' AND DATAFLOW_NAME = 'csv_load_7' AND PARAMETER_NAME = 'tbl_Endur_CommoditiesTradeEventsCancelled_Staging_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_endur_trades_cancelled_updaterecords', 'csv_load_7', 'tbl_Endur_CommoditiesTradeEventsCancelled_Staging_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_endur_trades_cancelled_updaterecords' AND DATAFLOW_NAME = 'csv_load_7' AND PARAMETER_NAME = 'tbl_Endur_CommoditiesTradeEventsCancelled_Staging_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_endur_trades_cancelled_updaterecords', 'csv_load_7', 'tbl_Endur_CommoditiesTradeEventsCancelled_Staging_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_endur_trades_cancelled_updaterecords' AND DATAFLOW_NAME = 'csv_load_7' AND PARAMETER_NAME = 'tbl_Endur_CommoditiesTradeEventsCancelled_Staging_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_endur_trades_cancelled_updaterecords', 'csv_load_7', 'tbl_Endur_CommoditiesTradeEventsCancelled_Staging_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+-- ----------------------------------------------------------------------------------------------------
+-- Pipeline-level parameters (DATAFLOW_NAME NULL)
+-- ----------------------------------------------------------------------------------------------------
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_endur_trades_cancelled_updaterecords' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'add_date_to_file_0_source_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_endur_trades_cancelled_updaterecords', NULL, 'add_date_to_file_0_source_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_endur_trades_cancelled_updaterecords' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'add_date_to_file_0_source_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_endur_trades_cancelled_updaterecords', NULL, 'add_date_to_file_0_source_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_endur_trades_cancelled_updaterecords' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'add_date_to_file_0_source_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_endur_trades_cancelled_updaterecords', NULL, 'add_date_to_file_0_source_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_endur_trades_cancelled_updaterecords' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'add_date_to_file_0_sink_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_endur_trades_cancelled_updaterecords', NULL, 'add_date_to_file_0_sink_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_endur_trades_cancelled_updaterecords' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'add_date_to_file_0_sink_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_endur_trades_cancelled_updaterecords', NULL, 'add_date_to_file_0_sink_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_endur_trades_cancelled_updaterecords' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'add_date_to_file_0_sink_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_endur_trades_cancelled_updaterecords', NULL, 'add_date_to_file_0_sink_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_endur_trades_cancelled_updaterecords' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Move_file_to_Archive_0_source_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_endur_trades_cancelled_updaterecords', NULL, 'Move_file_to_Archive_0_source_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_endur_trades_cancelled_updaterecords' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Move_file_to_Archive_0_source_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_endur_trades_cancelled_updaterecords', NULL, 'Move_file_to_Archive_0_source_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_endur_trades_cancelled_updaterecords' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Move_file_to_Archive_0_source_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_endur_trades_cancelled_updaterecords', NULL, 'Move_file_to_Archive_0_source_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_endur_trades_cancelled_updaterecords' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Move_file_to_Archive_0_sink_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_endur_trades_cancelled_updaterecords', NULL, 'Move_file_to_Archive_0_sink_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_endur_trades_cancelled_updaterecords' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Move_file_to_Archive_0_sink_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_endur_trades_cancelled_updaterecords', NULL, 'Move_file_to_Archive_0_sink_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_endur_trades_cancelled_updaterecords' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Move_file_to_Archive_0_sink_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_endur_trades_cancelled_updaterecords', NULL, 'Move_file_to_Archive_0_sink_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_endur_trades_cancelled_updaterecords' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'CSV_LOAD_70_sink_SchemaName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_endur_trades_cancelled_updaterecords', NULL, 'CSV_LOAD_70_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_endur_trades_cancelled_updaterecords' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'CSV_LOAD_70_sink_TableName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_endur_trades_cancelled_updaterecords', NULL, 'CSV_LOAD_70_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_endur_trades_cancelled_updaterecords' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'add_date_to_file_0_1_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_endur_trades_cancelled_updaterecords', NULL, 'add_date_to_file_0_1_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_endur_trades_cancelled_updaterecords' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'add_date_to_file_0_1_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_endur_trades_cancelled_updaterecords', NULL, 'add_date_to_file_0_1_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_endur_trades_cancelled_updaterecords' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'add_date_to_file_0_1_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_endur_trades_cancelled_updaterecords', NULL, 'add_date_to_file_0_1_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_endur_trades_cancelled_updaterecords' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Move_file_to_Archive_0_1_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_endur_trades_cancelled_updaterecords', NULL, 'Move_file_to_Archive_0_1_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_endur_trades_cancelled_updaterecords' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Move_file_to_Archive_0_1_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_endur_trades_cancelled_updaterecords', NULL, 'Move_file_to_Archive_0_1_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_endur_trades_cancelled_updaterecords' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Move_file_to_Archive_0_1_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_endur_trades_cancelled_updaterecords', NULL, 'Move_file_to_Archive_0_1_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_endur_trades_cancelled_updaterecords' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'GMD_Update_Cancelled_Records_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_endur_trades_cancelled_updaterecords', NULL, 'GMD_Update_Cancelled_Records_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_endur_trades_cancelled_updaterecords' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'GMD_Update_Cancelled_Records_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_endur_trades_cancelled_updaterecords', NULL, 'GMD_Update_Cancelled_Records_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_endur_trades_cancelled_updaterecords' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'GMD_Update_Cancelled_Records_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_endur_trades_cancelled_updaterecords', NULL, 'GMD_Update_Cancelled_Records_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+-- 29 parameter row(s).

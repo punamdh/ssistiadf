@@ -1,0 +1,895 @@
+-- ====================================================================================================
+-- Parameter table rows
+-- Pipeline        : ppl_spm_ntt
+-- Parameter table : AZ_PARAMETERS
+-- One row per parameter the parameter-fetch lookup activity reads.
+-- PARAMETER_VALUE is user input and is left NULL - fill it before running the pipeline.
+-- Re-runnable: a row is inserted only when PIPELINE_NAME / DATAFLOW_NAME / PARAMETER_NAME is not present.
+-- ====================================================================================================
+
+-- ----------------------------------------------------------------------------------------------------
+-- Data flow: data_flow_task_105
+-- ----------------------------------------------------------------------------------------------------
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_105' AND PARAMETER_NAME = 'Flat_File_Source_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_105', 'Flat_File_Source_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_105' AND PARAMETER_NAME = 'Flat_File_Source_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_105', 'Flat_File_Source_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_105' AND PARAMETER_NAME = 'Flat_File_Source_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_105', 'Flat_File_Source_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_105' AND PARAMETER_NAME = 'OLE_DB_Destination_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_105', 'OLE_DB_Destination_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_105' AND PARAMETER_NAME = 'OLE_DB_Destination_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_105', 'OLE_DB_Destination_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_105' AND PARAMETER_NAME = 'OLE_DB_Destination_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_105', 'OLE_DB_Destination_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+-- ----------------------------------------------------------------------------------------------------
+-- Data flow: data_flow_task_106
+-- ----------------------------------------------------------------------------------------------------
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_106' AND PARAMETER_NAME = 'Flat_File_Source_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_106', 'Flat_File_Source_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_106' AND PARAMETER_NAME = 'Flat_File_Source_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_106', 'Flat_File_Source_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_106' AND PARAMETER_NAME = 'Flat_File_Source_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_106', 'Flat_File_Source_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_106' AND PARAMETER_NAME = 'OLE_DB_Destination_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_106', 'OLE_DB_Destination_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_106' AND PARAMETER_NAME = 'OLE_DB_Destination_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_106', 'OLE_DB_Destination_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_106' AND PARAMETER_NAME = 'OLE_DB_Destination_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_106', 'OLE_DB_Destination_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+-- ----------------------------------------------------------------------------------------------------
+-- Data flow: data_flow_task_107
+-- ----------------------------------------------------------------------------------------------------
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_107' AND PARAMETER_NAME = 'Flat_File_Source_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_107', 'Flat_File_Source_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_107' AND PARAMETER_NAME = 'Flat_File_Source_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_107', 'Flat_File_Source_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_107' AND PARAMETER_NAME = 'Flat_File_Source_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_107', 'Flat_File_Source_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_107' AND PARAMETER_NAME = 'OLE_DB_Destination_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_107', 'OLE_DB_Destination_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_107' AND PARAMETER_NAME = 'OLE_DB_Destination_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_107', 'OLE_DB_Destination_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_107' AND PARAMETER_NAME = 'OLE_DB_Destination_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_107', 'OLE_DB_Destination_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+-- ----------------------------------------------------------------------------------------------------
+-- Data flow: data_flow_task_108
+-- ----------------------------------------------------------------------------------------------------
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_108' AND PARAMETER_NAME = 'Flat_File_Source_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_108', 'Flat_File_Source_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_108' AND PARAMETER_NAME = 'Flat_File_Source_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_108', 'Flat_File_Source_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_108' AND PARAMETER_NAME = 'Flat_File_Source_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_108', 'Flat_File_Source_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_108' AND PARAMETER_NAME = 'OLE_DB_Destination_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_108', 'OLE_DB_Destination_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_108' AND PARAMETER_NAME = 'OLE_DB_Destination_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_108', 'OLE_DB_Destination_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_108' AND PARAMETER_NAME = 'OLE_DB_Destination_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_108', 'OLE_DB_Destination_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+-- ----------------------------------------------------------------------------------------------------
+-- Data flow: data_flow_task_109
+-- ----------------------------------------------------------------------------------------------------
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_109' AND PARAMETER_NAME = 'Flat_File_Source_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_109', 'Flat_File_Source_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_109' AND PARAMETER_NAME = 'Flat_File_Source_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_109', 'Flat_File_Source_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_109' AND PARAMETER_NAME = 'Flat_File_Source_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_109', 'Flat_File_Source_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_109' AND PARAMETER_NAME = 'OLE_DB_Destination_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_109', 'OLE_DB_Destination_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_109' AND PARAMETER_NAME = 'OLE_DB_Destination_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_109', 'OLE_DB_Destination_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_109' AND PARAMETER_NAME = 'OLE_DB_Destination_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_109', 'OLE_DB_Destination_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+-- ----------------------------------------------------------------------------------------------------
+-- Data flow: data_flow_task_110
+-- ----------------------------------------------------------------------------------------------------
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_110' AND PARAMETER_NAME = 'Flat_File_Source_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_110', 'Flat_File_Source_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_110' AND PARAMETER_NAME = 'Flat_File_Source_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_110', 'Flat_File_Source_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_110' AND PARAMETER_NAME = 'Flat_File_Source_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_110', 'Flat_File_Source_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_110' AND PARAMETER_NAME = 'OLE_DB_Destination_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_110', 'OLE_DB_Destination_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_110' AND PARAMETER_NAME = 'OLE_DB_Destination_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_110', 'OLE_DB_Destination_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME = 'data_flow_task_110' AND PARAMETER_NAME = 'OLE_DB_Destination_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', 'data_flow_task_110', 'OLE_DB_Destination_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+-- ----------------------------------------------------------------------------------------------------
+-- Pipeline-level parameters (DATAFLOW_NAME NULL)
+-- ----------------------------------------------------------------------------------------------------
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Move_files_0_source_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'Move_files_0_source_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Move_files_0_source_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'Move_files_0_source_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Move_files_0_source_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'Move_files_0_source_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Move_files_0_sink_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'Move_files_0_sink_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Move_files_0_sink_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'Move_files_0_sink_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Move_files_0_sink_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'Move_files_0_sink_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_AccessInactivityTotal_Move_File_0_source_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_AccessInactivityTotal_Move_File_0_source_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_AccessInactivityTotal_Move_File_0_source_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_AccessInactivityTotal_Move_File_0_source_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_AccessInactivityTotal_Move_File_0_source_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_AccessInactivityTotal_Move_File_0_source_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_AccessInactivityTotal_Move_File_0_sink_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_AccessInactivityTotal_Move_File_0_sink_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_AccessInactivityTotal_Move_File_0_sink_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_AccessInactivityTotal_Move_File_0_sink_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_AccessInactivityTotal_Move_File_0_sink_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_AccessInactivityTotal_Move_File_0_sink_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_1050_sink_SchemaName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'Data_Flow_Task_1050_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_1050_sink_TableName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'Data_Flow_Task_1050_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_PermAccess_Move_File_0_source_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_PermAccess_Move_File_0_source_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_PermAccess_Move_File_0_source_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_PermAccess_Move_File_0_source_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_PermAccess_Move_File_0_source_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_PermAccess_Move_File_0_source_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_PermAccess_Move_File_0_sink_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_PermAccess_Move_File_0_sink_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_PermAccess_Move_File_0_sink_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_PermAccess_Move_File_0_sink_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_PermAccess_Move_File_0_sink_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_PermAccess_Move_File_0_sink_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_1060_sink_SchemaName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'Data_Flow_Task_1060_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_1060_sink_TableName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'Data_Flow_Task_1060_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_Power_Move_File_0_source_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_Power_Move_File_0_source_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_Power_Move_File_0_source_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_Power_Move_File_0_source_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_Power_Move_File_0_source_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_Power_Move_File_0_source_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_Power_Move_File_0_sink_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_Power_Move_File_0_sink_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_Power_Move_File_0_sink_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_Power_Move_File_0_sink_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_Power_Move_File_0_sink_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_Power_Move_File_0_sink_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_1070_sink_SchemaName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'Data_Flow_Task_1070_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_1070_sink_TableName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'Data_Flow_Task_1070_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_RH_CC_Move_File_0_source_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_RH_CC_Move_File_0_source_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_RH_CC_Move_File_0_source_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_RH_CC_Move_File_0_source_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_RH_CC_Move_File_0_source_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_RH_CC_Move_File_0_source_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_RH_CC_Move_File_0_sink_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_RH_CC_Move_File_0_sink_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_RH_CC_Move_File_0_sink_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_RH_CC_Move_File_0_sink_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_RH_CC_Move_File_0_sink_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_RH_CC_Move_File_0_sink_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_1080_sink_SchemaName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'Data_Flow_Task_1080_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_1080_sink_TableName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'Data_Flow_Task_1080_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_TempAccess_Move_File_0_source_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_TempAccess_Move_File_0_source_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_TempAccess_Move_File_0_source_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_TempAccess_Move_File_0_source_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_TempAccess_Move_File_0_source_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_TempAccess_Move_File_0_source_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_TempAccess_Move_File_0_sink_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_TempAccess_Move_File_0_sink_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_TempAccess_Move_File_0_sink_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_TempAccess_Move_File_0_sink_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_TempAccess_Move_File_0_sink_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_TempAccess_Move_File_0_sink_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_1090_sink_SchemaName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'Data_Flow_Task_1090_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_1090_sink_TableName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'Data_Flow_Task_1090_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTTTempHumidTotal_Move_File_0_source_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTTTempHumidTotal_Move_File_0_source_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTTTempHumidTotal_Move_File_0_source_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTTTempHumidTotal_Move_File_0_source_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTTTempHumidTotal_Move_File_0_source_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTTTempHumidTotal_Move_File_0_source_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTTTempHumidTotal_Move_File_0_sink_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTTTempHumidTotal_Move_File_0_sink_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTTTempHumidTotal_Move_File_0_sink_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTTTempHumidTotal_Move_File_0_sink_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTTTempHumidTotal_Move_File_0_sink_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTTTempHumidTotal_Move_File_0_sink_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_1100_sink_SchemaName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'Data_Flow_Task_1100_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_1100_sink_TableName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'Data_Flow_Task_1100_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'XlsxFileMove_NTT_Move_File_0_source_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'XlsxFileMove_NTT_Move_File_0_source_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'XlsxFileMove_NTT_Move_File_0_source_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'XlsxFileMove_NTT_Move_File_0_source_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'XlsxFileMove_NTT_Move_File_0_source_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'XlsxFileMove_NTT_Move_File_0_source_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'XlsxFileMove_NTT_Move_File_0_sink_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'XlsxFileMove_NTT_Move_File_0_sink_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'XlsxFileMove_NTT_Move_File_0_sink_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'XlsxFileMove_NTT_Move_File_0_sink_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'XlsxFileMove_NTT_Move_File_0_sink_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'XlsxFileMove_NTT_Move_File_0_sink_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Move_files_0_1_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'Move_files_0_1_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Move_files_0_1_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'Move_files_0_1_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Move_files_0_1_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'Move_files_0_1_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_AccessInactivityTotal_Move_File_0_1_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_AccessInactivityTotal_Move_File_0_1_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_AccessInactivityTotal_Move_File_0_1_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_AccessInactivityTotal_Move_File_0_1_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_AccessInactivityTotal_Move_File_0_1_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_AccessInactivityTotal_Move_File_0_1_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_PermAccess_Move_File_0_1_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_PermAccess_Move_File_0_1_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_PermAccess_Move_File_0_1_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_PermAccess_Move_File_0_1_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_PermAccess_Move_File_0_1_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_PermAccess_Move_File_0_1_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_Power_Move_File_0_1_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_Power_Move_File_0_1_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_Power_Move_File_0_1_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_Power_Move_File_0_1_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_Power_Move_File_0_1_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_Power_Move_File_0_1_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_RH_CC_Move_File_0_1_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_RH_CC_Move_File_0_1_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_RH_CC_Move_File_0_1_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_RH_CC_Move_File_0_1_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_RH_CC_Move_File_0_1_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_RH_CC_Move_File_0_1_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_TempAccess_Move_File_0_1_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_TempAccess_Move_File_0_1_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_TempAccess_Move_File_0_1_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_TempAccess_Move_File_0_1_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTT_TempAccess_Move_File_0_1_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTT_TempAccess_Move_File_0_1_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTTTempHumidTotal_Move_File_0_1_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTTTempHumidTotal_Move_File_0_1_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTTTempHumidTotal_Move_File_0_1_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTTTempHumidTotal_Move_File_0_1_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'SPM_NTTTempHumidTotal_Move_File_0_1_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'SPM_NTTTempHumidTotal_Move_File_0_1_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'XlsxFileMove_NTT_Move_File_0_1_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'XlsxFileMove_NTT_Move_File_0_1_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'XlsxFileMove_NTT_Move_File_0_1_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'XlsxFileMove_NTT_Move_File_0_1_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'XlsxFileMove_NTT_Move_File_0_1_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'XlsxFileMove_NTT_Move_File_0_1_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'GMD_Move_all_files_to_DARE_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'GMD_Move_all_files_to_DARE_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'GMD_Move_all_files_to_DARE_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'GMD_Move_all_files_to_DARE_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'GMD_Move_all_files_to_DARE_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'GMD_Move_all_files_to_DARE_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'GMD_NTT_AccessInactivity_Report_Foreach_Loop_Conta_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'GMD_NTT_AccessInactivity_Report_Foreach_Loop_Conta_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'GMD_NTT_AccessInactivity_Report_Foreach_Loop_Conta_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'GMD_NTT_AccessInactivity_Report_Foreach_Loop_Conta_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'GMD_NTT_AccessInactivity_Report_Foreach_Loop_Conta_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'GMD_NTT_AccessInactivity_Report_Foreach_Loop_Conta_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'GMD_NTT_PermAccess_Report_Foreach_Loop_Container_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'GMD_NTT_PermAccess_Report_Foreach_Loop_Container_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'GMD_NTT_PermAccess_Report_Foreach_Loop_Container_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'GMD_NTT_PermAccess_Report_Foreach_Loop_Container_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'GMD_NTT_PermAccess_Report_Foreach_Loop_Container_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'GMD_NTT_PermAccess_Report_Foreach_Loop_Container_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'GMD_NTT_Power_Report_Foreach_Loop_Container_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'GMD_NTT_Power_Report_Foreach_Loop_Container_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'GMD_NTT_Power_Report_Foreach_Loop_Container_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'GMD_NTT_Power_Report_Foreach_Loop_Container_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'GMD_NTT_Power_Report_Foreach_Loop_Container_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'GMD_NTT_Power_Report_Foreach_Loop_Container_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'GMD_NTT_RH_CC_Report_Foreach_Loop_Container_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'GMD_NTT_RH_CC_Report_Foreach_Loop_Container_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'GMD_NTT_RH_CC_Report_Foreach_Loop_Container_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'GMD_NTT_RH_CC_Report_Foreach_Loop_Container_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'GMD_NTT_RH_CC_Report_Foreach_Loop_Container_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'GMD_NTT_RH_CC_Report_Foreach_Loop_Container_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'GMD_NTT_TempAccess_Report_Foreach_Loop_Container_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'GMD_NTT_TempAccess_Report_Foreach_Loop_Container_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'GMD_NTT_TempAccess_Report_Foreach_Loop_Container_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'GMD_NTT_TempAccess_Report_Foreach_Loop_Container_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'GMD_NTT_TempAccess_Report_Foreach_Loop_Container_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'GMD_NTT_TempAccess_Report_Foreach_Loop_Container_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'GMD_NTT_TempHumid_Report_Foreach_Loop_Container_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'GMD_NTT_TempHumid_Report_Foreach_Loop_Container_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'GMD_NTT_TempHumid_Report_Foreach_Loop_Container_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'GMD_NTT_TempHumid_Report_Foreach_Loop_Container_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'GMD_NTT_TempHumid_Report_Foreach_Loop_Container_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'GMD_NTT_TempHumid_Report_Foreach_Loop_Container_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'GMD_XlsxFileMove_NTT_Foreach_Loop_Container_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'GMD_XlsxFileMove_NTT_Foreach_Loop_Container_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'GMD_XlsxFileMove_NTT_Foreach_Loop_Container_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'GMD_XlsxFileMove_NTT_Foreach_Loop_Container_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_spm_ntt' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'GMD_XlsxFileMove_NTT_Foreach_Loop_Container_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_spm_ntt', NULL, 'GMD_XlsxFileMove_NTT_Foreach_Loop_Container_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+-- 144 parameter row(s).

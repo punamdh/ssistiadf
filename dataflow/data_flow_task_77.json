@@ -4,6 +4,7 @@
   "apiVersion" : "2018-06-01",
   "properties" : {
     "type" : "MappingDataFlow",
+    "description" : "Data Flow Task",
     "folder" : {
       "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/DARE/DARE_NAS_SpFiles"
     },
@@ -23,9 +24,11 @@
         "name" : "OLEDBDestination"
       } ],
       "transformations" : [ {
-        "name" : "DerivedColumn"
+        "name" : "DerivedColumn",
+        "description" : "Creates new column values by applying expressions to transformation input columns. Create new columns or overwrite existing ones. For example, concatenate the values from the 'first name' and 'last name' column to make a 'full name' column."
       }, {
-        "name" : "ConditionalSplit"
+        "name" : "ConditionalSplit",
+        "description" : "Routes data rows to different outputs depending on the content of the data. Use conditions (SSIS expressions) to specify which rows are routed. For example, separate records that need to be cleaned from those that are ready to be loaded or route only a subset of records."
       } ],
       "script" : "parameters{\n\tOLEDBDestination_outputfilename as string ()\n}\n\nsource(output(\n\t\tDate as date,\n\t\tMonth as string,\n\t\t{Site Name} as string,\n\t\t{Recycle Amount} as string,\n\t\tlbs as double,\n\t\t{Received By} as string,\n\t\tID as string,\n\t\tModified as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource derive(RecycleAmount = replace(replace({Recycle Amount}, toString('$'), toString('0')), toString('-'), toString('0'))) ~> DerivedColumn\nDerivedColumn split(isNull(Date) != true(), disjoint: true) ~> ConditionalSplit@(Case1,ConditionalSplitDefaultOutput)\nConditionalSplit@Case1 sink(input(\n\t\tReceivedBy as string,\n\t\tModified as string,\n\t\tSiteName as string,\n\t\tDateFromFile as string,\n\t\tMonthFromFile as string,\n\t\tRecycleAmount as decimal(0,0),\n\t\tID as string,\n\t\tlbs as double\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tReceivedBy = {Received By},\n\t\tModified,\n\t\tSiteName = {Site Name},\n\t\tDateFromFile = Date,\n\t\tMonthFromFile = Month,\n\t\tRecycleAmount,\n\t\tID,\n\t\tlbs),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination"
     }

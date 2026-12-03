@@ -4,6 +4,7 @@
   "apiVersion" : "2018-06-01",
   "properties" : {
     "type" : "MappingDataFlow",
+    "description" : "Data Flow Task",
     "folder" : {
       "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/DARE/DARE_NAS_Gen"
     },
@@ -23,7 +24,8 @@
         "name" : "OLEDBDestination"
       } ],
       "transformations" : [ {
-        "name" : "DerivedColumn"
+        "name" : "DerivedColumn",
+        "description" : "Creates new column values by applying expressions to transformation input columns. Create new columns or overwrite existing ones. For example, concatenate the values from the 'first name' and 'last name' column to make a 'full name' column."
       } ],
       "script" : "parameters{\n\tOLEDBDestination_outputfilename as string (),\n\tuserName as string ()\n}\n\nsource(output(\n\t\tDate as date,\n\t\tUNIT as string,\n\t\t{ON OFF} as string,\n\t\tSUPPLY_SETPOINT as double,\n\t\tSUPPLY_TEMP as double,\n\t\tRETURN_TEMP as double,\n\t\tHz as double\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource derive(uploaddate = currentTimestamp(),\n\t\tETLUser = $userName) ~> DerivedColumn\nDerivedColumn sink(input(\n\t\tSUPPLY_TEMP as double,\n\t\tUploadDate as date 'dd-MM-yyyy',\n\t\tHz as double,\n\t\tUNIT as string,\n\t\tRETURN_TEMP as double,\n\t\tETLUser as string,\n\t\tSUPPLY_SETPOINT as double,\n\t\tDate as timestamp 'dd-MM-yyyy',\n\t\tON_OFF as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tSUPPLY_TEMP,\n\t\tUploadDate = uploaddate,\n\t\tHz,\n\t\tUNIT,\n\t\tRETURN_TEMP,\n\t\tETLUser,\n\t\tSUPPLY_SETPOINT,\n\t\tDate,\n\t\tON_OFF = {ON OFF}),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination"
     }

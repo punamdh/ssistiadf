@@ -3,215 +3,45 @@
   "type" : "Microsoft.DataFactory/factories/pipelines",
   "apiVersion" : "2018-06-01",
   "properties" : {
+    "description" : "Execute SQL Task",
     "activities" : [ {
-      "name" : "LKP_Fetch_Param",
-      "type" : "Lookup",
-      "policy" : {
-        "timeout" : "0.12:00:00",
-        "retry" : 0,
-        "retryIntervalInSeconds" : 30,
-        "secureOutput" : false,
-        "secureInput" : false
-      },
-      "dependsOn" : [ ],
-      "state" : null,
-      "description" : null,
-      "onInactiveMarkAs" : null,
-      "typeProperties" : {
-        "source" : {
-          "type" : "AzureSqlSource",
-          "sqlReaderStoredProcedureName" : null,
-          "sqlReaderQuery" : "SELECT (SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'USM_MuniPositionGroup_ContainerName' AND PIPELINE_NAME = 'ppl_usm_load' AND DATAFLOW_NAME = 'munipositiongroup') AS MuniPositionGroup_USMMuniPositionGroup_ContainerName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'USM_MuniPositionGroup_FileName' AND PIPELINE_NAME = 'ppl_usm_load' AND DATAFLOW_NAME = 'munipositiongroup') AS MuniPositionGroup_USMMuniPositionGroup_FileName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'USM_MuniPositionGroup_FilePath' AND PIPELINE_NAME = 'ppl_usm_load' AND DATAFLOW_NAME = 'munipositiongroup') AS MuniPositionGroup_USMMuniPositionGroup_FilePath;",
-          "storedProcedureParameters" : null,
-          "queryTimeout" : "02:00:00",
-          "partitionOption" : "None"
-        },
-        "dataset" : {
-          "referenceName" : "DS_Metadata",
-          "type" : "DatasetReference",
-          "parameters" : {
-            "TableName" : {
-              "value" : "AZ_PARAMETERS",
-              "type" : "Expression"
-            },
-            "Schema" : {
-              "value" : "dbo",
-              "type" : "Expression"
-            }
-          }
-        },
-        "firstRowOnly" : true
-      }
-    }, {
-      "name" : "Truncate_MuniPositionGroup_0_0",
+      "name" : "set_sBus_grp_0_0",
       "type" : "IfCondition",
       "policy" : null,
-      "dependsOn" : [ {
-        "activity" : "LKP_Fetch_Param",
-        "dependencyConditions" : [ "Succeeded" ]
-      } ],
+      "dependsOn" : [ ],
       "state" : null,
-      "description" : null,
+      "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "expression" : {
-          "value" : "@equals(variables('FileName'),'USM_MuniPositionGroup.dat')",
+          "value" : "@formatDateTime(variables('sFileSearchDte'), 'yyyy') >= 2022",
           "type" : "Expression"
         },
         "ifFalseActivities" : [ ],
         "ifTrueActivities" : [ {
-          "name" : "ST_Truncate_MuniPositionGroup_0",
+          "name" : "ST_set_sBus_grp_0",
           "type" : "Script",
           "policy" : null,
           "dependsOn" : [ ],
           "state" : null,
-          "description" : null,
+          "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "ODBC_SQL_Server_Native_Client_11_0_2",
+            "referenceName" : "OLEDB_MSOLEDBSQL_1",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
             "scripts" : [ {
-              "type" : "NonQuery",
+              "type" : "Query",
               "text" : {
-                "value" : "Truncate Table [dbo].[MuniPositionGroup]",
+                "value" : "select case\nwhen \nReplace(SUBSTRING(@{variables('sFullPathA')} ,116, 7),  '_', '-') like 'CRD_Asi'\nthen 'CRD-ASC'\nwhen \nReplace(SUBSTRING(@{variables('sFullPathA')},116, 7),  '_', '-') like 'CRD_Lon'\nthen 'CRD-LOC'\nwhen \nReplace(SUBSTRING(@{variables('sFullPathA')},116, 7),  '_', '-') like 'ABS_%'\nthen 'CRD-ABS'\nelse 'CRD-CRD' end as busGrp",
                 "type" : "Expression"
               }
             } ],
             "scriptBlockExecutionTimeout" : null
           }
         }, {
-          "name" : "EP_REPL_MuniPositionGroup",
-          "type" : "ExecutePipeline",
-          "policy" : null,
-          "dependsOn" : [ {
-            "activity" : "ST_Truncate_MuniPositionGroup_0",
-            "dependencyConditions" : [ "Succeeded" ]
-          } ],
-          "userProperties" : null,
-          "state" : null,
-          "description" : null,
-          "onInactiveMarkAs" : null,
-          "typeProperties" : {
-            "pipeline" : {
-              "referenceName" : "Generic_db_replication_ppl",
-              "type" : "PipelineReference"
-            },
-            "waitOnCompletion" : true,
-            "parameters" : {
-              "SysDatetime" : {
-                "value" : "@formatDateTime(pipeline().TriggerTime,'yyyyMMddHHmmss')",
-                "type" : "Expression"
-              },
-              "Dataflow_Name" : "MuniPositionGroup",
-              "FilePath_Date" : {
-                "value" : "@pipeline().TriggerTime",
-                "type" : "Expression"
-              },
-              "Pipeline_Name" : {
-                "value" : "@pipeline().Pipeline",
-                "type" : "Expression"
-              }
-            }
-          }
-        }, {
-          "name" : "EP_REPL_MuniPositionGroup0",
-          "type" : "ExecutePipeline",
-          "policy" : null,
-          "dependsOn" : [ {
-            "activity" : "EP_REPL_MuniPositionGroup",
-            "dependencyConditions" : [ "Succeeded" ]
-          } ],
-          "userProperties" : null,
-          "state" : null,
-          "description" : null,
-          "onInactiveMarkAs" : null,
-          "typeProperties" : {
-            "pipeline" : {
-              "referenceName" : "Generic_db_replication_ppl",
-              "type" : "PipelineReference"
-            },
-            "waitOnCompletion" : true,
-            "parameters" : {
-              "SysDatetime" : {
-                "value" : "@formatDateTime(pipeline().TriggerTime,'yyyyMMddHHmmss')",
-                "type" : "Expression"
-              },
-              "Dataflow_Name" : "MuniPositionGroup",
-              "FilePath_Date" : {
-                "value" : "@pipeline().TriggerTime",
-                "type" : "Expression"
-              },
-              "Pipeline_Name" : {
-                "value" : "@pipeline().Pipeline",
-                "type" : "Expression"
-              }
-            }
-          }
-        }, {
-          "name" : "DF_MuniPositionGroup",
-          "type" : "ExecuteDataFlow",
-          "policy" : null,
-          "dependsOn" : [ {
-            "activity" : "EP_REPL_MuniPositionGroup0",
-            "dependencyConditions" : [ "Succeeded" ]
-          } ],
-          "state" : null,
-          "description" : null,
-          "onInactiveMarkAs" : null,
-          "typeProperties" : {
-            "dataflow" : {
-              "referenceName" : "munipositiongroup",
-              "type" : "DataFlowReference",
-              "parameters" : { },
-              "datasetParameters" : {
-                "MuniPositionGroup" : {
-                  "Container" : {
-                    "value" : "",
-                    "type" : "Expression"
-                  },
-                  "FileName" : {
-                    "value" : null,
-                    "type" : "Expression"
-                  },
-                  "Directory" : {
-                    "value" : null,
-                    "type" : "Expression"
-                  },
-                  "ColumnDelimiter" : ","
-                },
-                "USMMuniPositionGroup" : {
-                  "Container" : {
-                    "value" : "@activity('LKP_Fetch_Param').output.firstRow.MuniPositionGroup_USMMuniPositionGroup_ContainerName",
-                    "type" : "Expression"
-                  },
-                  "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.MuniPositionGroup_USMMuniPositionGroup_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                    "type" : "Expression"
-                  },
-                  "Directory" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.MuniPositionGroup_USMMuniPositionGroup_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                    "type" : "Expression"
-                  },
-                  "ColumnDelimiter" : "\\r\\n"
-                }
-              }
-            },
-            "compute" : null,
-            "staging" : {
-              "linkedService" : {
-                "referenceName" : "AzureBlobStorage1",
-                "type" : "LinkedServiceReference"
-              },
-              "folderPath" : {
-                "value" : "@pipeline().parameters.MuniPositionGroup_StagingFolderPath",
-                "type" : "Expression"
-              }
-            }
-          }
-        }, {
-          "name" : "SETVAR_ActualRecordCount0",
+          "name" : "SETVAR_sBusGrp",
           "type" : "SetVariable",
           "policy" : {
             "timeout" : "00:30:00",
@@ -221,18 +51,42 @@
             "secureInput" : false
           },
           "dependsOn" : [ {
-            "activity" : "DF_MuniPositionGroup",
-            "dependencyConditions" : [ "SUCCESSFUL" ]
+            "activity" : "ST_set_sBus_grp_0",
+            "dependencyConditions" : [ "Succeeded" ]
           } ],
           "state" : null,
-          "description" : null,
           "onInactiveMarkAs" : null,
           "typeProperties" : {
-            "variableName" : "ActualRecordCount",
-            "value" : "@int(coalesce(activity('DF_MuniPositionGroup').output.runStatus.metrics?.RowCountMuniPositionGroupCACHESINK?.rowsWritten, 0))"
+            "variableName" : "sBusGrp",
+            "value" : "@string(activity('ST_set_sBus_grp_0').output.resultSets[0].rows[0].0)"
           }
         }, {
-          "name" : "SETVAR_ActualRecordCount",
+          "name" : "ST_Check_if_Day_exists_in_table_0",
+          "type" : "Script",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "SETVAR_sBusGrp",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "description" : "Execute SQL Task",
+          "onInactiveMarkAs" : null,
+          "linkedServiceName" : {
+            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "type" : "LinkedServiceReference"
+          },
+          "typeProperties" : {
+            "scripts" : [ {
+              "type" : "Query",
+              "text" : {
+                "value" : "   select COUNT([Business_Date_Short])\n  from [OtcTradeAuditing].[dbo].[tbl_Trade_CreditAudit]\n  where   [Business_Date_Short] = substring(right(@{variables('sFullPathA')}, 12), 1, 8)\nand business_Grp =  @{variables('sBusGrp')} ",
+                "type" : "Expression"
+              }
+            } ],
+            "scriptBlockExecutionTimeout" : null
+          }
+        }, {
+          "name" : "SETVAR_iCountDayExistA",
           "type" : "SetVariable",
           "policy" : {
             "timeout" : "00:30:00",
@@ -242,103 +96,171 @@
             "secureInput" : false
           },
           "dependsOn" : [ {
-            "activity" : "DF_MuniPositionGroup",
-            "dependencyConditions" : [ "SUCCESSFUL" ]
+            "activity" : "ST_Check_if_Day_exists_in_table_0",
+            "dependencyConditions" : [ "Succeeded" ]
           } ],
           "state" : null,
-          "description" : null,
           "onInactiveMarkAs" : null,
           "typeProperties" : {
-            "variableName" : "ActualRecordCount",
-            "value" : "@int(coalesce(activity('DF_MuniPositionGroup').output.runStatus.metrics?.RowCountMuniPositionGroupCACHESINK?.rowsWritten, 0))"
+            "variableName" : "iCountDayExistA",
+            "value" : "@int(activity('ST_Check_if_Day_exists_in_table_0').output.resultSets[0].rows[0].0)"
+          }
+        }, {
+          "name" : "EP_DFt_Load_File_2_0",
+          "type" : "ExecutePipeline",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "SETVAR_iCountDayExistA",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "userProperties" : null,
+          "state" : null,
+          "description" : "Data Flow Task",
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "pipeline" : {
+              "referenceName" : "ppl_set_sbus_grp_0_0",
+              "type" : "PipelineReference"
+            },
+            "waitOnCompletion" : true,
+            "parameters" : { }
+          }
+        }, {
+          "name" : "EP_Log_Day_Exist_in_table_1_0_0",
+          "type" : "ExecutePipeline",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "SETVAR_iCountDayExistA",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "userProperties" : null,
+          "state" : null,
+          "description" : "Execute SQL Task",
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "pipeline" : {
+              "referenceName" : "ppl_set_sbus_grp_0_0_2",
+              "type" : "PipelineReference"
+            },
+            "waitOnCompletion" : true,
+            "parameters" : { }
           }
         } ]
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/1ZIS/Daily"
+      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
     },
-    "parameters" : {
-      "MuniPositionGroup_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      }
-    },
+    "parameters" : { },
     "variables" : {
-      "FileDateRegexPattern" : {
+      "sMsgFailureStep1" : {
         "type" : "String",
-        "defaultValue" : "_\\d{8}"
+        "defaultValue" : "Credit Trade Audit Mapping Test Failed Step 1 - Review"
       },
-      "WorkingDirectory" : {
+      "dBusinessDateRpt" : {
         "type" : "String",
-        "defaultValue" : "G:\\dev\\NDM\\InBound\\"
+        "defaultValue" : "'5/8/2025'"
       },
-      "Message" : {
-        "type" : "String"
-      },
-      "FeedWorkingDirectory" : {
+      "dFileCreatedDateA" : {
         "type" : "String",
-        "defaultValue" : "G:\\dev\\NDM\\InBound\\usm\\"
+        "defaultValue" : "'8/30/2017 8:47:40 PM'"
       },
-      "FileName" : {
+      "sMsgFailureStep3" : {
         "type" : "String",
-        "defaultValue" : "USM_SystemPositionGroups_20220831.dat"
+        "defaultValue" : "Credit Trade Audit Mapping Test - Failed Step 3"
       },
-      "FailPackageOnFailure" : {
-        "type" : "Boolean",
-        "defaultValue" : true
+      "sMsgFailureStep2" : {
+        "type" : "String",
+        "defaultValue" : "Credit Trade Audit Mapping Test Failed Step 2 - Loading Files - Review"
       },
-      "FileRecordDelimiter" : {
-        "type" : "String"
+      "sFileSearchDte" : {
+        "type" : "String",
+        "defaultValue" : "'7/21/2022 5:01:36 PM'"
       },
-      "FileRecordCount" : {
+      "sTo" : {
+        "type" : "String",
+        "defaultValue" : "wfsrs@wellsfargo.com"
+      },
+      "iCountDayExistA" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "iRowAuditCheck" : {
         "type" : "String",
         "defaultValue" : "0"
       },
-      "emailSent" : {
-        "type" : "Boolean",
-        "defaultValue" : false
-      },
-      "FileLineEnding" : {
+      "sFolderName" : {
         "type" : "String",
-        "defaultValue" : "{CR}{LF}"
+        "defaultValue" : "\\WFSOpsKRIReporting\\DropZone\\Calypso\\PnLByTradeDetails\\Credit\\"
       },
-      "FeedSourceDirectory" : {
+      "sMessage" : {
         "type" : "String",
-        "defaultValue" : "G:\\dev\\NDM\\InBound\\Drop\\usm\\"
+        "defaultValue" : "CalypsoCreditTradeCancelCorrect:   Number of Records in File = 0                   Number of Records loaded in stagging = 0                   Number of Records loaded in tbl_Trade_CreditAudit= 0"
       },
-      "FileNameRaw" : {
-        "type" : "String"
-      },
-      "FileRecordCountRegexPattern" : {
-        "type" : "String",
-        "defaultValue" : "\\d+$"
-      },
-      "EmailRecipientForErrors" : {
-        "type" : "String",
-        "defaultValue" : "john.laffoon@wellsfargo.com;shehnaz.sheikh@wellsfargo.com;deepthi.munaga@wellsfargo.com"
-      },
-      "Environment" : {
-        "type" : "String",
-        "defaultValue" : "LOCAL"
-      },
-      "SourceDirectory" : {
-        "type" : "String",
-        "defaultValue" : "G:\\dev\\NDM\\InBound\\Drop\\"
-      },
-      "USM_customerSelectMethod" : {
-        "type" : "String"
-      },
-      "ErrorMessage" : {
-        "type" : "String"
-      },
-      "FileIsValid" : {
-        "type" : "Boolean",
-        "defaultValue" : false
-      },
-      "ActualRecordCount" : {
+      "iRowLoadedA" : {
         "type" : "String",
         "defaultValue" : "0"
+      },
+      "sArchiveFolder" : {
+        "type" : "String",
+        "defaultValue" : "\\\\ncslnhf501.wellsfargo.com\\DRSProd\\WFSOpsKRIReporting\\DropZone\\Calypso\\PnLByTradeDetails\\Credit\\Archive\\"
+      },
+      "sProcessName" : {
+        "type" : "String",
+        "defaultValue" : "CalypsoCreditTradeCancelCorrect"
+      },
+      "sCommentA" : {
+        "type" : "String",
+        "defaultValue" : "Start loading daily file to staging - Step 1A of 4"
+      },
+      "sFullPathA" : {
+        "type" : "String",
+        "defaultValue" : "\\\\ncslnhf501.wellsfargo.com\\DRSProd\\WFSOpsKRIReporting\\DropZone\\Calypso\\PnLByTradeDetails\\Credit"
+      },
+      "sCommentB" : {
+        "type" : "String",
+        "defaultValue" : "Start Credit Audit File Load - Step 1 of 4"
+      },
+      "iRowFromAuditA" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "sBusGrp" : {
+        "type" : "String"
+      },
+      "oClyFileNames" : {
+        "type" : "String"
+      },
+      "sSubject" : {
+        "type" : "String",
+        "defaultValue" : "WFSR&S_Process_Alert_DEV_CalypsoCreditTradeCancelCorrect_"
+      },
+      "sFileSearchDate" : {
+        "type" : "String",
+        "defaultValue" : "07132022"
+      },
+      "iRowSourceA" : {
+        "type" : "String",
+        "defaultValue" : "0"
+      },
+      "sClyFileName" : {
+        "type" : "String"
+      },
+      "sEnvironment" : {
+        "type" : "String",
+        "defaultValue" : "DEV"
+      },
+      "dAuditDte" : {
+        "type" : "String",
+        "defaultValue" : "'5/8/2025 12:07:00 PM'"
+      },
+      "sClyFullName" : {
+        "type" : "String",
+        "defaultValue" : "07132022.csv"
+      },
+      "sFileRootDirectory" : {
+        "type" : "String",
+        "defaultValue" : "\\\\ncslnhf501.wellsfargo.com\\DRSProd"
       }
     }
   }

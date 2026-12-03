@@ -4,6 +4,7 @@
   "apiVersion" : "2018-06-01",
   "properties" : {
     "type" : "MappingDataFlow",
+    "description" : "Data Flow Task",
     "folder" : {
       "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/DARE/DARE_SQLRW"
     },
@@ -23,9 +24,11 @@
         "name" : "OLEDBDestination"
       } ],
       "transformations" : [ {
-        "name" : "DerivedColumn"
+        "name" : "DerivedColumn",
+        "description" : "Creates new column values by applying expressions to transformation input columns. Create new columns or overwrite existing ones. For example, concatenate the values from the 'first name' and 'last name' column to make a 'full name' column."
       }, {
-        "name" : "ConditionalSplit"
+        "name" : "ConditionalSplit",
+        "description" : "Routes data rows to different outputs depending on the content of the data. Use conditions (SSIS expressions) to specify which rows are routed. For example, separate records that need to be cleaned from those that are ready to be loaded or route only a subset of records."
       } ],
       "script" : "parameters{\n\tOLEDBDestination_outputfilename as string (),\n\tuserName as string ()\n}\n\nsource(output(\n\t\tSiteName as string,\n\t\tDataHall as string,\n\t\tAssetNumber as integer,\n\t\tAssetName as string,\n\t\tRealtimePower_KW as decimal(18,3),\n\t\tRealtimePowerAverage_KW as decimal(18,3),\n\t\tRealtimePowerMax_KW as decimal(18,3),\n\t\tRealtimePowerMin_KW as decimal(18,3),\n\t\tRealtimeLastUpdated as timestamp,\n\t\tDeviceType as string,\n\t\tPDU_Zone as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> OLEDBSource\nOLEDBSource derive(IsBlankRow = iif((isNull(SiteName) || trim(SiteName) == ''), 1, 0),\n\t\tUploadDate = currentTimestamp(),\n\t\tETLUSer = $userName) ~> DerivedColumn\nDerivedColumn split(IsBlankRow == 0,IsBlankRow == 1, disjoint: true) ~> ConditionalSplit@(Process,Ignore,ConditionalSplitDefaultOutput)\nConditionalSplit@Process sink(input(\n\t\tRealtimeLastUpdated as timestamp 'dd-MM-yyyy',\n\t\tDeviceType as string,\n\t\tUploadDate as date 'dd-MM-yyyy',\n\t\tRealtimePower_kW as double,\n\t\tRealtimePowerAverage_kW as double,\n\t\tDataHall as string,\n\t\tSiteName as string,\n\t\tETLUser as string,\n\t\tRealtimePowerMin_kW as double,\n\t\tAssetNumber as integer,\n\t\tRealtimePowerMax_KW as double,\n\t\tAssetName as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tRealtimeLastUpdated,\n\t\tDeviceType,\n\t\tUploadDate,\n\t\tRealtimePower_kW = RealtimePower_KW,\n\t\tRealtimePowerAverage_kW = RealtimePowerAverage_KW,\n\t\tDataHall,\n\t\tSiteName,\n\t\tETLUser = ETLUSer,\n\t\tRealtimePowerMin_kW = RealtimePowerMin_KW,\n\t\tAssetNumber,\n\t\tRealtimePowerMax_KW,\n\t\tAssetName),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination"
     }

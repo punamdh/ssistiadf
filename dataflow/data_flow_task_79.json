@@ -4,6 +4,7 @@
   "apiVersion" : "2018-06-01",
   "properties" : {
     "type" : "MappingDataFlow",
+    "description" : "Data Flow Task",
     "folder" : {
       "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/DARE/DARE_NAS_SPM"
     },
@@ -23,9 +24,11 @@
         "name" : "OLEDBDestination"
       } ],
       "transformations" : [ {
-        "name" : "DerivedColumn"
+        "name" : "DerivedColumn",
+        "description" : "Creates new column values by applying expressions to transformation input columns. Create new columns or overwrite existing ones. For example, concatenate the values from the 'first name' and 'last name' column to make a 'full name' column."
       }, {
-        "name" : "ConditionalSplit"
+        "name" : "ConditionalSplit",
+        "description" : "Routes data rows to different outputs depending on the content of the data. Use conditions (SSIS expressions) to specify which rows are routed. For example, separate records that need to be cleaned from those that are ready to be loaded or route only a subset of records."
       } ],
       "script" : "parameters{\n\tFileName as string (),\n\tOLEDBDestination_outputfilename as string ()\n}\n\nsource(output(\n\t\tname as string,\n\t\t{activate date} as date,\n\t\t{last activity} as string,\n\t\t{card number} as string,\n\t\t{access list} as string,\n\t\tactive as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource derive(DerivedCol1 = $FileName,\n\t\tIsBlankRow = iif((isNull(name) || trim(name) == ''), 1, 0)) ~> DerivedColumn\nDerivedColumn split(IsBlankRow == 0,IsBlankRow == 1, disjoint: true) ~> ConditionalSplit@(Process,DontProcess,ConditionalSplitDefaultOutput)\nConditionalSplit@Process sink(input(\n\t\tCardNumber as string,\n\t\tActive as string,\n\t\tActivateDate as string,\n\t\tFname as string,\n\t\tLastActivity as string,\n\t\tAccessList as string,\n\t\tName as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tCardNumber = {card number},\n\t\tActive = active,\n\t\tActivateDate = {activate date},\n\t\tFname = DerivedCol1,\n\t\tLastActivity = {last activity},\n\t\tAccessList = {access list},\n\t\tName = name),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination"
     }
