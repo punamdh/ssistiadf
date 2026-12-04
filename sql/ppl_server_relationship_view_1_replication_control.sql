@@ -1,0 +1,64 @@
+-- ====================================================================================================
+-- Parameter table rows
+-- Pipeline        : ppl_server_relationship_view_1
+-- Parameter table : AZ_PARAMETERS
+-- One row per parameter the parameter-fetch lookup activity reads.
+-- PARAMETER_VALUE is user input and is left NULL - fill it before running the pipeline.
+-- Re-runnable: a row is inserted only when PIPELINE_NAME / DATAFLOW_NAME / PARAMETER_NAME is not present.
+-- ====================================================================================================
+
+-- ----------------------------------------------------------------------------------------------------
+-- Data flow: data_flow_task_7
+-- ----------------------------------------------------------------------------------------------------
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_server_relationship_view_1' AND DATAFLOW_NAME = 'data_flow_task_7' AND PARAMETER_NAME = 'OLE_DB_Source_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_server_relationship_view_1', 'data_flow_task_7', 'OLE_DB_Source_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_server_relationship_view_1' AND DATAFLOW_NAME = 'data_flow_task_7' AND PARAMETER_NAME = 'OLE_DB_Source_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_server_relationship_view_1', 'data_flow_task_7', 'OLE_DB_Source_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_server_relationship_view_1' AND DATAFLOW_NAME = 'data_flow_task_7' AND PARAMETER_NAME = 'OLE_DB_Source_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_server_relationship_view_1', 'data_flow_task_7', 'OLE_DB_Source_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_server_relationship_view_1' AND DATAFLOW_NAME = 'data_flow_task_7' AND PARAMETER_NAME = 'Server_Relationship_Static_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_server_relationship_view_1', 'data_flow_task_7', 'Server_Relationship_Static_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_server_relationship_view_1' AND DATAFLOW_NAME = 'data_flow_task_7' AND PARAMETER_NAME = 'Server_Relationship_Static_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_server_relationship_view_1', 'data_flow_task_7', 'Server_Relationship_Static_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_server_relationship_view_1' AND DATAFLOW_NAME = 'data_flow_task_7' AND PARAMETER_NAME = 'Server_Relationship_Static_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_server_relationship_view_1', 'data_flow_task_7', 'Server_Relationship_Static_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+-- ----------------------------------------------------------------------------------------------------
+-- Pipeline-level parameters (DATAFLOW_NAME NULL)
+-- ----------------------------------------------------------------------------------------------------
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_server_relationship_view_1' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_70_sink_SchemaName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_server_relationship_view_1', NULL, 'Data_Flow_Task_70_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_server_relationship_view_1' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_70_sink_TableName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_server_relationship_view_1', NULL, 'Data_Flow_Task_70_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
+
+-- 8 parameter row(s).
