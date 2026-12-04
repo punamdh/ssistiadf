@@ -96,12 +96,35 @@
         "scriptBlockExecutionTimeout" : null
       }
     }, {
+      "name" : "SETVAR_Load_Last_10_DaysInit_Counter",
+      "type" : "SetVariable",
+      "policy" : {
+        "timeout" : "00:30:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 0,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "ST_Delete_Old_Records_0",
+        "dependencyConditions" : [ "Completed" ]
+      } ],
+      "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "variableName" : "iCounter",
+        "value" : {
+          "value" : "10",
+          "type" : "Expression"
+        }
+      }
+    }, {
       "name" : "Load_Last_10_Days_0",
       "type" : "Until",
       "policy" : null,
       "dependsOn" : [ {
-        "activity" : "ST_Delete_Old_Records_0",
-        "dependencyConditions" : [ "Completed" ]
+        "activity" : "SETVAR_Load_Last_10_DaysInit_Counter",
+        "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
       "description" : "Try to load last ten days",
@@ -271,6 +294,52 @@
             "waitOnCompletion" : true,
             "parameters" : { }
           }
+        }, {
+          "name" : "SETVAR_Load_Last_10_DaysSet_Temp_Counter",
+          "type" : "SetVariable",
+          "policy" : {
+            "timeout" : "00:30:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 0,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ {
+            "activity" : "EP_Script_Task_0",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "variableName" : "TempCounter",
+            "value" : {
+              "value" : "@sub(variables('iCounter'), 1)",
+              "type" : "Expression"
+            }
+          }
+        }, {
+          "name" : "SETVAR_Load_Last_10_DaysUpdate_Counter",
+          "type" : "SetVariable",
+          "policy" : {
+            "timeout" : "00:30:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 0,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ {
+            "activity" : "SETVAR_Load_Last_10_DaysSet_Temp_Counter",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "variableName" : "iCounter",
+            "value" : {
+              "value" : "@variables('TempCounter')",
+              "type" : "Expression"
+            }
+          }
         } ]
       }
     }, {
@@ -337,7 +406,7 @@
         "type" : "String"
       },
       "sRowCountFinal" : {
-        "type" : "String",
+        "type" : "Integer",
         "defaultValue" : "0"
       },
       "sSQL" : {
@@ -345,7 +414,7 @@
         "defaultValue" : "SELECT b.balance_id, b.EFF_DT AS EffDATE,SUBSTR(b.ledger,-3) AS CLIENT_NBR,b.Account AS BR_ACCOUNT_NM,b.Currency AS ISO_CURRENCY_CD ,b.Corporate_Ledger_Account AS CorporateLedgerAccount,SUBSTR(b.Account,1,3) AS BR_BRANCH_CD ,CASE SUBSTR(b.ledger,-3) WHEN '095' THEN '01139' WHEN '140' THEN '01400' WHEN '117' THEN '00000' WHEN '127' THEN '00037' ELSE '' END AS GL_COMPANY_CD ,cla.account_number AS GL_ACCOUNT_CD ,pa.organizational_unit AS GL_AU_CD ,b.ptd_balance ,b.ytd_balance ,LTD_Balance ,b.instrument, i.isin ,i.cusip ,i.sedol ,i.bps_inst_ref, SUBSTR(Trading_Account,-4) AS trader ,pa.account_name ,b.trading_account FROM GPTM_NAPE.BALANCE_HIST b LEFT OUTER JOIN gptm_nape.corp_ledger_account_hist cla ON b.eff_dt = cla.eff_dt AND b.corporate_ledger_account = cla.df_ref LEFT OUTER JOIN gptm_nape.party_account_hist pa ON b.eff_dt = pa.eff_dt AND b.trading_account = pa.df_ref LEFT OUTER JOIN gptm_nape.instrument_hist i ON b.eff_dt = i.eff_dt AND b.instrument = i.df_ref WHERE b.EFF_DT =  '17-FEB-23'"
       },
       "sRowCount" : {
-        "type" : "String",
+        "type" : "Integer",
         "defaultValue" : "0"
       },
       "IsLoaded" : {
@@ -357,14 +426,15 @@
         "defaultValue" : "WFSR&S_ProcessAlert_DEV_GPTM_NAPE_TrialBal_Daily"
       },
       "TempCounter" : {
-        "type" : "String"
+        "type" : "Integer",
+        "defaultValue" : "0"
       },
       "sSQLQry" : {
         "type" : "String",
         "defaultValue" : "SELECT b.balance_id, b.EFF_DT AS EffDATE,SUBSTR(b.ledger,-3) AS CLIENT_NBR,b.Account AS BR_ACCOUNT_NM,b.Currency AS ISO_CURRENCY_CD ,b.Corporate_Ledger_Account AS CorporateLedgerAccount,SUBSTR(b.Account,1,3) AS BR_BRANCH_CD ,CASE SUBSTR(b.ledger,-3) WHEN '095' THEN '01139' WHEN '140' THEN '01400' WHEN '117' THEN '00000' WHEN '127' THEN '00037' ELSE '' END AS GL_COMPANY_CD ,cla.account_number AS GL_ACCOUNT_CD ,pa.organizational_unit AS GL_AU_CD ,b.ptd_balance ,b.ytd_balance ,LTD_Balance ,b.instrument, i.isin ,i.cusip ,i.sedol ,i.bps_inst_ref, SUBSTR(Trading_Account,-4) AS trader ,pa.account_name ,b.trading_account FROM GPTM_NAPE.BALANCE_HIST b LEFT OUTER JOIN gptm_nape.corp_ledger_account_hist cla ON b.eff_dt = cla.eff_dt AND b.corporate_ledger_account = cla.df_ref LEFT OUTER JOIN gptm_nape.party_account_hist pa ON b.eff_dt = pa.eff_dt AND b.trading_account = pa.df_ref LEFT OUTER JOIN gptm_nape.instrument_hist i ON b.eff_dt = i.eff_dt AND b.instrument = i.df_ref WHERE"
       },
       "iCounter" : {
-        "type" : "String",
+        "type" : "Integer",
         "defaultValue" : "0"
       },
       "sEnvironment" : {
@@ -372,7 +442,7 @@
         "defaultValue" : "DEV"
       },
       "sPrevBusDayInt" : {
-        "type" : "String",
+        "type" : "Integer",
         "defaultValue" : "0"
       },
       "sSQLVars" : {

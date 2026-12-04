@@ -3,318 +3,159 @@
   "type" : "Microsoft.DataFactory/factories/pipelines",
   "apiVersion" : "2018-06-01",
   "properties" : {
-    "description" : "Send Mail Task",
+    "description" : "Execute SQL Task",
     "activities" : [ {
-      "name" : "LKP_Fetch_Param",
-      "type" : "Lookup",
-      "policy" : {
-        "timeout" : "0.12:00:00",
-        "retry" : 0,
-        "retryIntervalInSeconds" : 30,
-        "secureOutput" : false,
-        "secureInput" : false
-      },
-      "dependsOn" : [ ],
-      "state" : null,
-      "onInactiveMarkAs" : null,
-      "typeProperties" : {
-        "source" : {
-          "type" : "AzureSqlSource",
-          "sqlReaderStoredProcedureName" : null,
-          "sqlReaderQuery" : "SELECT (SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'SPM_Move_File_0_source_ContainerName' AND PIPELINE_NAME = 'ppl_spm_filescheck') AS SPM_Move_File_0_source_ContainerName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'SPM_Move_File_0_source_FileName' AND PIPELINE_NAME = 'ppl_spm_filescheck') AS SPM_Move_File_0_source_FileName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'SPM_Move_File_0_source_FilePath' AND PIPELINE_NAME = 'ppl_spm_filescheck') AS SPM_Move_File_0_source_FilePath,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'SPM_Move_File_0_sink_ContainerName' AND PIPELINE_NAME = 'ppl_spm_filescheck') AS SPM_Move_File_0_sink_ContainerName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'SPM_Move_File_0_sink_FileName' AND PIPELINE_NAME = 'ppl_spm_filescheck') AS SPM_Move_File_0_sink_FileName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'SPM_Move_File_0_sink_FilePath' AND PIPELINE_NAME = 'ppl_spm_filescheck') AS SPM_Move_File_0_sink_FilePath,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'SPM_Move_File_0_1_ContainerName' AND PIPELINE_NAME = 'ppl_spm_filescheck') AS SPM_Move_File_0_1_ContainerName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'SPM_Move_File_0_1_FileName' AND PIPELINE_NAME = 'ppl_spm_filescheck') AS SPM_Move_File_0_1_FileName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'SPM_Move_File_0_1_FilePath' AND PIPELINE_NAME = 'ppl_spm_filescheck') AS SPM_Move_File_0_1_FilePath;",
-          "storedProcedureParameters" : null,
-          "queryTimeout" : "02:00:00",
-          "partitionOption" : "None"
-        },
-        "dataset" : {
-          "referenceName" : "DS_Metadata",
-          "type" : "DatasetReference",
-          "parameters" : {
-            "TableName" : {
-              "value" : "AZ_PARAMETERS",
-              "type" : "Expression"
-            },
-            "Schema" : {
-              "value" : "dbo",
-              "type" : "Expression"
-            }
-          }
-        },
-        "firstRowOnly" : true
-      }
-    }, {
-      "name" : "Send_Mail_Task_0",
+      "name" : "old_file_0_0",
       "type" : "IfCondition",
       "policy" : null,
-      "dependsOn" : [ {
-        "activity" : "LKP_Fetch_Param",
-        "dependencyConditions" : [ "Succeeded" ]
-      } ],
+      "dependsOn" : [ ],
       "state" : null,
-      "description" : "Send Mail Task",
+      "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "expression" : {
-          "value" : "@greater(variables('AlreadyLoaded'),0)",
+          "value" : "@formatDateTime(variables('sFileSearchDte'), 'yyyy') < 2022",
           "type" : "Expression"
         },
         "ifFalseActivities" : [ ],
         "ifTrueActivities" : [ {
-          "name" : "EP_Send_Mail_Task",
-          "type" : "ExecutePipeline",
+          "name" : "ST_old_file_0",
+          "type" : "Script",
           "policy" : null,
           "dependsOn" : [ ],
-          "userProperties" : null,
           "state" : null,
-          "description" : "Send Mail Task",
+          "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
+          "linkedServiceName" : {
+            "referenceName" : "OLEDB_MSOLEDBSQL_1",
+            "type" : "LinkedServiceReference"
+          },
           "typeProperties" : {
-            "pipeline" : {
-              "referenceName" : "Generic_email",
-              "type" : "PipelineReference"
-            },
-            "waitOnCompletion" : true,
-            "parameters" : {
-              "Pipeline_Name" : {
-                "value" : "@pipeline().Pipeline",
+            "scripts" : [ {
+              "type" : "NonQuery",
+              "text" : {
+                "value" : "Execute sp_ssis_log_insert_update \n@exec_pt  = 'END',\n @proc_pack_nm  = @{variables('sProcessName')},\n @comment = @{variables('sCommentB')},\n@status = 'Pending',\n@num_of_records = '0',\n@actual_records = '0',\n@filename = @{variables('sClyFullName')}",
                 "type" : "Expression"
               }
-            }
-          }
-        }, {
-          "name" : "CPD_SPM_Move_File_0",
-          "type" : "Copy",
-          "policy" : {
-            "timeout" : "0.12:00:00",
-            "retry" : 0,
-            "retryIntervalInSeconds" : 30,
-            "secureOutput" : false,
-            "secureInput" : false
-          },
-          "dependsOn" : [ {
-            "activity" : "EP_Send_Mail_Task",
-            "dependencyConditions" : [ "Succeeded" ]
-          } ],
-          "state" : null,
-          "onInactiveMarkAs" : null,
-          "typeProperties" : {
-            "source" : {
-              "type" : "DelimitedTextSource"
-            },
-            "sink" : {
-              "type" : "DelimitedTextSink"
-            }
-          },
-          "inputs" : [ {
-            "referenceName" : "Generic_File_SRC",
-            "type" : "DatasetReference",
-            "parameters" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.SPM_Move_File_0_source_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.SPM_Move_File_0_source_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.SPM_Move_File_0_source_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              },
-              "ColumnDelimiter" : ","
-            }
-          } ],
-          "outputs" : [ {
-            "referenceName" : "Generic_File_TGT",
-            "type" : "DatasetReference",
-            "parameters" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.SPM_Move_File_0_sink_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.SPM_Move_File_0_sink_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.SPM_Move_File_0_sink_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              },
-              "ColumnDelimiter" : ","
-            }
-          } ]
-        }, {
-          "name" : "DEL_SPM_Move_File_0_1",
-          "type" : "Delete",
-          "policy" : null,
-          "dependsOn" : [ {
-            "activity" : "CPD_SPM_Move_File_0",
-            "dependencyConditions" : [ "Succeeded" ]
-          } ],
-          "userProperties" : [ ],
-          "state" : null,
-          "onInactiveMarkAs" : null,
-          "typeProperties" : {
-            "dataset" : {
-              "referenceName" : "Generic_File_SRC",
-              "type" : "DatasetReference",
-              "parameters" : {
-                "Container" : {
-                  "value" : "@activity('LKP_Fetch_Param').output.firstRow.SPM_Move_File_0_1_ContainerName",
-                  "type" : "Expression"
-                },
-                "FileName" : {
-                  "value" : "@activity('LKP_Fetch_Param').output.firstRow.SPM_Move_File_0_1_FileName",
-                  "type" : "Expression"
-                },
-                "Directory" : {
-                  "value" : "@activity('LKP_Fetch_Param').output.firstRow.SPM_Move_File_0_1_FilePath",
-                  "type" : "Expression"
-                },
-                "ColumnDelimiter" : ","
-              }
-            },
-            "enableLogging" : false,
-            "storeSettings" : null
+            } ],
+            "scriptBlockExecutionTimeout" : null
           }
         } ]
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/DARE/DARE_NAS_SPM"
+      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
     },
     "parameters" : { },
     "variables" : {
-      "Cologix_Archive_Processed" : {
+      "sMsgFailureStep1" : {
         "type" : "String",
-        "defaultValue" : "\\\\Wfsaloxnnf01\\C_EHS_Groups\\DCM\\Raised Floor Engineering & Design\\DCIM COE\\DARE\\DATA\\Data Loads\\ServiceProvider\\Source\\Cologix\\Archive\\AlreadyProcessed\\"
+        "defaultValue" : "Credit Trade Audit Mapping Test Failed Step 1 - Review"
       },
-      "ARKSourcePath" : {
+      "dBusinessDateRpt" : {
         "type" : "String",
-        "defaultValue" : "\\\\Wfsaloxnnf01\\C_EHS_Groups\\DCM\\Raised Floor Engineering & Design\\DCIM COE\\DARE\\DATA\\Data Loads\\ServiceProvider\\Source\\ARK\\"
+        "defaultValue" : "'5/8/2025'"
       },
-      "FileName" : {
-        "type" : "String"
-      },
-      "NTT_CPSM_Archive_Processed" : {
+      "dFileCreatedDateA" : {
         "type" : "String",
-        "defaultValue" : "\\\\Wfsaloxnnf01\\C_EHS_Groups\\DCM\\CPSM\\Metrics and Reporting\\ServiceProvider\\NTT\\Archive\\AlreadyProcessed"
+        "defaultValue" : "'8/30/2017 8:47:40 PM'"
       },
-      "ArkFile" : {
+      "sMsgFailureStep3" : {
         "type" : "String",
-        "defaultValue" : "\\\\Wfsaloxnnf01\\C_EHS_Groups\\DCM\\Raised Floor Engineering & Design\\DCIM COE\\DARE\\DATA\\Data Loads\\ServiceProvider\\Source\\ARK\\"
+        "defaultValue" : "Credit Trade Audit Mapping Test - Failed Step 3"
       },
-      "DatabankFile" : {
+      "sMsgFailureStep2" : {
         "type" : "String",
-        "defaultValue" : "\\\\Wfsaloxnnf01\\C_EHS_Groups\\DCM\\CPSM\\Metrics and Reporting\\ServiceProvider\\Databank\\"
+        "defaultValue" : "Credit Trade Audit Mapping Test Failed Step 2 - Loading Files - Review"
       },
-      "NTTFile" : {
+      "sFileSearchDte" : {
         "type" : "String",
-        "defaultValue" : "\\\\Wfsaloxnnf01\\C_EHS_Groups\\DCM\\CPSM\\Metrics and Reporting\\ServiceProvider\\NTT\\"
+        "defaultValue" : "'7/21/2022 5:01:36 PM'"
       },
-      "FlexentialFile" : {
+      "sTo" : {
         "type" : "String",
-        "defaultValue" : "\\\\Wfsaloxnnf01\\C_EHS_Groups\\DCM\\Raised Floor Engineering & Design\\DCIM COE\\DARE\\DATA\\Data Loads\\ServiceProvider\\Source\\Flexential\\"
+        "defaultValue" : "wfsrs@wellsfargo.com"
       },
-      "Yotta_Archive_Processed" : {
-        "type" : "String",
-        "defaultValue" : "\\\\Wfsaloxnnf01\\C_EHS_Groups\\DCM\\Raised Floor Engineering & Design\\DCIM COE\\DARE\\DATA\\Data Loads\\ServiceProvider\\Source\\Yotta\\Archive\\AlreadyProcessed\\"
-      },
-      "EmailSub" : {
-        "type" : "String",
-        "defaultValue" : "SPM Duplicate file  sent by Provider"
-      },
-      "ARK_Archive_Processed" : {
-        "type" : "String",
-        "defaultValue" : "\\\\Wfsaloxnnf01\\C_EHS_Groups\\DCM\\Raised Floor Engineering & Design\\DCIM COE\\DARE\\DATA\\Data Loads\\ServiceProvider\\Source\\ARK\\Archive\\AlreadyProcessed\\"
-      },
-      "EquinixFile" : {
-        "type" : "String",
-        "defaultValue" : "\\\\Wfsaloxnnf01\\C_EHS_Groups\\DCM\\Raised Floor Engineering & Design\\DCIM COE\\DARE\\DATA\\Data Loads\\ServiceProvider\\Source\\Equinix\\"
-      },
-      "FlexentialSourcePath" : {
-        "type" : "String",
-        "defaultValue" : "\\\\Wfsaloxnnf01\\C_EHS_Groups\\DCM\\Raised Floor Engineering & Design\\DCIM COE\\DARE\\DATA\\Data Loads\\ServiceProvider\\Source\\Flexential\\"
-      },
-      "YottaSourcePath" : {
-        "type" : "String",
-        "defaultValue" : "\\\\Wfsaloxnnf01\\C_EHS_Groups\\DCM\\Raised Floor Engineering & Design\\DCIM COE\\DARE\\DATA\\Data Loads\\ServiceProvider\\Source\\Yotta\\"
-      },
-      "DARE_InitialCatalog" : {
-        "type" : "String",
-        "defaultValue" : "dcm_dataloads"
-      },
-      "EquinixSourcePath" : {
-        "type" : "String",
-        "defaultValue" : "\\\\Wfsaloxnnf01\\C_EHS_Groups\\DCM\\Raised Floor Engineering & Design\\DCIM COE\\DARE\\DATA\\Data Loads\\ServiceProvider\\Source\\Equinix\\"
-      },
-      "Equinix_Archive_Processed" : {
-        "type" : "String",
-        "defaultValue" : "\\\\Wfsaloxnnf01\\C_EHS_Groups\\DCM\\Raised Floor Engineering & Design\\DCIM COE\\DARE\\DATA\\Data Loads\\ServiceProvider\\Source\\Equinix\\Archive\\AlreadyProcessed\\"
-      },
-      "Switch_CPSM_Archive_Processed" : {
-        "type" : "String",
-        "defaultValue" : "\\\\Wfsaloxnnf01\\C_EHS_Groups\\DCM\\CPSM\\Metrics and Reporting\\ServiceProvider\\Switch\\Archive\\AlreadyProcessed\\"
-      },
-      "SwitchFile" : {
-        "type" : "String",
-        "defaultValue" : "\\\\Wfsaloxnnf01\\C_EHS_Groups\\DCM\\CPSM\\Metrics and Reporting\\ServiceProvider\\Switch\\"
-      },
-      "AlreadyLoaded" : {
-        "type" : "String",
+      "iCountDayExistA" : {
+        "type" : "Integer",
         "defaultValue" : "0"
       },
-      "Databank_CPSM_Archive_Processed" : {
-        "type" : "String",
-        "defaultValue" : "\\\\Wfsaloxnnf01\\C_EHS_Groups\\DCM\\CPSM\\Metrics and Reporting\\ServiceProvider\\Databank\\Archive\\AlreadyProcessed"
+      "iRowAuditCheck" : {
+        "type" : "Integer",
+        "defaultValue" : "0"
       },
-      "YottaFile" : {
+      "sFolderName" : {
         "type" : "String",
-        "defaultValue" : "\\\\Wfsaloxnnf01\\C_EHS_Groups\\DCM\\Raised Floor Engineering & Design\\DCIM COE\\DARE\\DATA\\Data Loads\\ServiceProvider\\Source\\Yotta\\"
+        "defaultValue" : "\\WFSOpsKRIReporting\\DropZone\\Calypso\\PnLByTradeDetails\\Credit\\"
       },
-      "CPSM_NAS_NTT" : {
+      "sMessage" : {
         "type" : "String",
-        "defaultValue" : "\\\\Wfsaloxnnf01\\C_EHS_Groups\\DCM\\CPSM\\Metrics and Reporting\\ServiceProvider\\NTT\\"
+        "defaultValue" : "CalypsoCreditTradeCancelCorrect:   Number of Records in File = 0                   Number of Records loaded in stagging = 0                   Number of Records loaded in tbl_Trade_CreditAudit= 0"
       },
-      "CologixSourcePath" : {
-        "type" : "String",
-        "defaultValue" : "\\\\Wfsaloxnnf01\\C_EHS_Groups\\DCM\\Raised Floor Engineering & Design\\DCIM COE\\DARE\\DATA\\Data Loads\\ServiceProvider\\Source\\Cologix\\"
+      "iRowLoadedA" : {
+        "type" : "Integer",
+        "defaultValue" : "0"
       },
-      "NxtraFile" : {
+      "sArchiveFolder" : {
         "type" : "String",
-        "defaultValue" : "\\\\Wfsaloxnnf01\\C_EHS_Groups\\DCM\\Raised Floor Engineering & Design\\DCIM COE\\DARE\\DATA\\Data Loads\\ServiceProvider\\Source\\Nxtra\\"
+        "defaultValue" : "\\\\ncslnhf501.wellsfargo.com\\DRSProd\\WFSOpsKRIReporting\\DropZone\\Calypso\\PnLByTradeDetails\\Credit\\Archive\\"
       },
-      "CPSM_NAS_Databank" : {
+      "sProcessName" : {
         "type" : "String",
-        "defaultValue" : "\\\\Wfsaloxnnf01\\C_EHS_Groups\\DCM\\CPSM\\Metrics and Reporting\\ServiceProvider\\Databank\\"
+        "defaultValue" : "CalypsoCreditTradeCancelCorrect"
       },
-      "ToEmail" : {
+      "sCommentA" : {
         "type" : "String",
-        "defaultValue" : "dcimcoe@wellsfargo.com"
+        "defaultValue" : "Start loading daily file to staging - Step 1A of 4"
       },
-      "DARE_ServerName" : {
+      "sFullPathA" : {
         "type" : "String",
-        "defaultValue" : "dds13001v016572,11001"
+        "defaultValue" : "\\\\ncslnhf501.wellsfargo.com\\DRSProd\\WFSOpsKRIReporting\\DropZone\\Calypso\\PnLByTradeDetails\\Credit"
       },
-      "NxtraSourcePath" : {
+      "sCommentB" : {
         "type" : "String",
-        "defaultValue" : "\\\\Wfsaloxnnf01\\C_EHS_Groups\\DCM\\Raised Floor Engineering & Design\\DCIM COE\\DARE\\DATA\\Data Loads\\ServiceProvider\\Source\\Nxtra\\"
+        "defaultValue" : "Start Credit Audit File Load - Step 1 of 4"
       },
-      "CologixFile" : {
-        "type" : "String",
-        "defaultValue" : "\\\\Wfsaloxnnf01\\C_EHS_Groups\\DCM\\Raised Floor Engineering & Design\\DCIM COE\\DARE\\DATA\\Data Loads\\ServiceProvider\\Source\\Cologix\\"
+      "iRowFromAuditA" : {
+        "type" : "Integer",
+        "defaultValue" : "0"
       },
-      "CPSM_NAS_Switch" : {
-        "type" : "String",
-        "defaultValue" : "\\\\Wfsaloxnnf01\\C_EHS_Groups\\DCM\\CPSM\\Metrics and Reporting\\ServiceProvider\\Switch\\"
+      "sBusGrp" : {
+        "type" : "String"
       },
-      "FromEmail" : {
-        "type" : "String",
-        "defaultValue" : "dcimcoe@wellsfargo.com"
+      "oClyFileNames" : {
+        "type" : "String"
       },
-      "Nxtra_Archive_Processed" : {
+      "sSubject" : {
         "type" : "String",
-        "defaultValue" : "\\\\Wfsaloxnnf01\\C_EHS_Groups\\DCM\\Raised Floor Engineering & Design\\DCIM COE\\DARE\\DATA\\Data Loads\\ServiceProvider\\Source\\Nxtra\\Archive\\AlreadyProcessed\\"
+        "defaultValue" : "WFSR&S_Process_Alert_DEV_CalypsoCreditTradeCancelCorrect_"
+      },
+      "sFileSearchDate" : {
+        "type" : "String",
+        "defaultValue" : "07132022"
+      },
+      "iRowSourceA" : {
+        "type" : "Integer",
+        "defaultValue" : "0"
+      },
+      "sClyFileName" : {
+        "type" : "String"
+      },
+      "sEnvironment" : {
+        "type" : "String",
+        "defaultValue" : "DEV"
+      },
+      "dAuditDte" : {
+        "type" : "String",
+        "defaultValue" : "'5/8/2025 12:07:00 PM'"
+      },
+      "sClyFullName" : {
+        "type" : "String",
+        "defaultValue" : "07132022.csv"
+      },
+      "sFileRootDirectory" : {
+        "type" : "String",
+        "defaultValue" : "\\\\ncslnhf501.wellsfargo.com\\DRSProd"
       }
     }
   }
