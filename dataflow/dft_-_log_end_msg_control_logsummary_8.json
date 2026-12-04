@@ -1,0 +1,33 @@
+{
+  "name" : "dft_-_log_end_msg_control_logsummary_8",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "description" : "Data Flow Task",
+    "folder" : {
+      "name" : "wellsfargo_13_Nov/"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "SRCgetDBandbatchid",
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : {
+          "referenceName" : "genric_parquet",
+          "type" : "DatasetReference"
+        },
+        "name" : "DESTLoadSummary"
+      } ],
+      "transformations" : [ {
+        "name" : "DERErrorLog",
+        "description" : "Creates new column values by applying expressions to transformation input columns. Create new columns or overwrite existing ones. For example, concatenate the values from the 'first name' and 'last name' column to make a 'full name' column."
+      } ],
+      "script" : "parameters{\n\tPackageName8 as string (),\n\tRunLoadDate as timestamp (toTimestamp('8/30/2016 9:42:00 AM')),\n\tRunLoadId as integer (0),\n\tDESTLoadSummary_outputfilename as string (),\n\ttaskName as string (),\n\texecutionInstanceGUID as string ()\n}\n\nsource(output(\n\t\tEvent as string,\n\t\tdatabasename as string,\n\t\tBatchId as integer\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> SRCgetDBandbatchid\nSRCgetDBandbatchid derive(PackageName = toString($PackageName8),\n\t\tStartTime = currentTimestamp(),\n\t\tEndTime = currentTimestamp(),\n\t\tTaskName = toString($taskName),\n\t\tRunLoadDate = toDate(toString($RunLoadDate, 'MM/dd/yyyy'), \"MM/dd/yyyy\"),\n\t\tRunLoadId = $RunLoadId,\n\t\tExecutionId = $executionInstanceGUID,\n\t\tSourceCode = toString(SourceCode)) ~> DERErrorLog\nDERErrorLog sink(input(\n\t\tRunLoadDate as timestamp 'dd-MM-yyyy',\n\t\tSourceCode as string,\n\t\tEndTime as timestamp 'dd-MM-yyyy',\n\t\tEventMessage as string,\n\t\tPackageName as string,\n\t\tTaskName as string,\n\t\tSSISBatchId as integer,\n\t\tBatchId as long,\n\t\tStartTime as timestamp 'dd-MM-yyyy',\n\t\tEvent as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tRunLoadDate,\n\t\tSourceCode,\n\t\tEndTime,\n\t\tEventMessage = databasename,\n\t\tPackageName,\n\t\tTaskName,\n\t\tSSISBatchId = BatchId,\n\t\tBatchId,\n\t\tStartTime,\n\t\tEvent),\n\tpartitionFileNames:[($DESTLoadSummary_outputfilename)],\n\tpartitionBy('hash', 1)) ~> DESTLoadSummary"
+    }
+  }
+}
