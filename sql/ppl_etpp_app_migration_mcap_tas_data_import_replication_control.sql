@@ -8,43 +8,43 @@
 -- ====================================================================================================
 
 -- ----------------------------------------------------------------------------------------------------
--- Data flow: data_flow_task_1_5
+-- Data flow: data_flow_task_1
 -- ----------------------------------------------------------------------------------------------------
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_app_migration_mcap_tas_data_import' AND DATAFLOW_NAME = 'data_flow_task_1_5' AND PARAMETER_NAME = 'Flat_File_Source_ContainerName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_app_migration_mcap_tas_data_import' AND DATAFLOW_NAME = 'data_flow_task_1' AND PARAMETER_NAME = 'Flat_File_Source_ContainerName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_etpp_app_migration_mcap_tas_data_import', 'data_flow_task_1_5', 'Flat_File_Source_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_etpp_app_migration_mcap_tas_data_import', 'data_flow_task_1', 'Flat_File_Source_ContainerName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_app_migration_mcap_tas_data_import' AND DATAFLOW_NAME = 'data_flow_task_1_5' AND PARAMETER_NAME = 'Flat_File_Source_FileName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_app_migration_mcap_tas_data_import' AND DATAFLOW_NAME = 'data_flow_task_1' AND PARAMETER_NAME = 'Flat_File_Source_FileName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_etpp_app_migration_mcap_tas_data_import', 'data_flow_task_1_5', 'Flat_File_Source_FileName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_etpp_app_migration_mcap_tas_data_import', 'data_flow_task_1', 'Flat_File_Source_FileName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_app_migration_mcap_tas_data_import' AND DATAFLOW_NAME = 'data_flow_task_1_5' AND PARAMETER_NAME = 'Flat_File_Source_FilePath')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_app_migration_mcap_tas_data_import' AND DATAFLOW_NAME = 'data_flow_task_1' AND PARAMETER_NAME = 'Flat_File_Source_FilePath')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_etpp_app_migration_mcap_tas_data_import', 'data_flow_task_1_5', 'Flat_File_Source_FilePath', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_etpp_app_migration_mcap_tas_data_import', 'data_flow_task_1', 'Flat_File_Source_FilePath', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_app_migration_mcap_tas_data_import' AND DATAFLOW_NAME = 'data_flow_task_1_5' AND PARAMETER_NAME = 'OLE_DB_Destination_ContainerName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_app_migration_mcap_tas_data_import' AND DATAFLOW_NAME = 'data_flow_task_1' AND PARAMETER_NAME = 'OLE_DB_Destination_ContainerName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_etpp_app_migration_mcap_tas_data_import', 'data_flow_task_1_5', 'OLE_DB_Destination_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_etpp_app_migration_mcap_tas_data_import', 'data_flow_task_1', 'OLE_DB_Destination_ContainerName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_app_migration_mcap_tas_data_import' AND DATAFLOW_NAME = 'data_flow_task_1_5' AND PARAMETER_NAME = 'OLE_DB_Destination_FileName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_app_migration_mcap_tas_data_import' AND DATAFLOW_NAME = 'data_flow_task_1' AND PARAMETER_NAME = 'OLE_DB_Destination_FileName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_etpp_app_migration_mcap_tas_data_import', 'data_flow_task_1_5', 'OLE_DB_Destination_FileName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_etpp_app_migration_mcap_tas_data_import', 'data_flow_task_1', 'OLE_DB_Destination_FileName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_app_migration_mcap_tas_data_import' AND DATAFLOW_NAME = 'data_flow_task_1_5' AND PARAMETER_NAME = 'OLE_DB_Destination_FilePath')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_app_migration_mcap_tas_data_import' AND DATAFLOW_NAME = 'data_flow_task_1' AND PARAMETER_NAME = 'OLE_DB_Destination_FilePath')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_etpp_app_migration_mcap_tas_data_import', 'data_flow_task_1_5', 'OLE_DB_Destination_FilePath', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_etpp_app_migration_mcap_tas_data_import', 'data_flow_task_1', 'OLE_DB_Destination_FilePath', NULL /* PARAMETER_VALUE - user input */);
 
 -- ----------------------------------------------------------------------------------------------------
 -- Pipeline-level parameters (DATAFLOW_NAME NULL)
@@ -85,17 +85,17 @@ INSERT INTO AZ_PARAMETERS
 VALUES
     ('ppl_etpp_app_migration_mcap_tas_data_import', NULL, 'File_System_Task_0_sink_FilePath', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_app_migration_mcap_tas_data_import' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_1_50_sink_SchemaName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_app_migration_mcap_tas_data_import' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_10_sink_SchemaName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_etpp_app_migration_mcap_tas_data_import', NULL, 'Data_Flow_Task_1_50_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_etpp_app_migration_mcap_tas_data_import', NULL, 'Data_Flow_Task_10_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_app_migration_mcap_tas_data_import' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_1_50_sink_TableName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_app_migration_mcap_tas_data_import' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_10_sink_TableName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_etpp_app_migration_mcap_tas_data_import', NULL, 'Data_Flow_Task_1_50_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_etpp_app_migration_mcap_tas_data_import', NULL, 'Data_Flow_Task_10_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
 
 IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_app_migration_mcap_tas_data_import' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'File_System_Task_0_1_ContainerName')
 INSERT INTO AZ_PARAMETERS

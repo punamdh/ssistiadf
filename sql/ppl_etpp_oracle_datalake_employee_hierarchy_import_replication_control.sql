@@ -8,57 +8,57 @@
 -- ====================================================================================================
 
 -- ----------------------------------------------------------------------------------------------------
--- Data flow: data_flow_task_1_13
+-- Data flow: data_flow_task_1_8
 -- ----------------------------------------------------------------------------------------------------
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_oracle_datalake_employee_hierarchy_import' AND DATAFLOW_NAME = 'data_flow_task_1_13' AND PARAMETER_NAME = 'OLE_DB_Source_ContainerName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_oracle_datalake_employee_hierarchy_import' AND DATAFLOW_NAME = 'data_flow_task_1_8' AND PARAMETER_NAME = 'OLE_DB_Source_ContainerName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_etpp_oracle_datalake_employee_hierarchy_import', 'data_flow_task_1_13', 'OLE_DB_Source_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_etpp_oracle_datalake_employee_hierarchy_import', 'data_flow_task_1_8', 'OLE_DB_Source_ContainerName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_oracle_datalake_employee_hierarchy_import' AND DATAFLOW_NAME = 'data_flow_task_1_13' AND PARAMETER_NAME = 'OLE_DB_Source_FileName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_oracle_datalake_employee_hierarchy_import' AND DATAFLOW_NAME = 'data_flow_task_1_8' AND PARAMETER_NAME = 'OLE_DB_Source_FileName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_etpp_oracle_datalake_employee_hierarchy_import', 'data_flow_task_1_13', 'OLE_DB_Source_FileName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_etpp_oracle_datalake_employee_hierarchy_import', 'data_flow_task_1_8', 'OLE_DB_Source_FileName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_oracle_datalake_employee_hierarchy_import' AND DATAFLOW_NAME = 'data_flow_task_1_13' AND PARAMETER_NAME = 'OLE_DB_Source_FilePath')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_oracle_datalake_employee_hierarchy_import' AND DATAFLOW_NAME = 'data_flow_task_1_8' AND PARAMETER_NAME = 'OLE_DB_Source_FilePath')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_etpp_oracle_datalake_employee_hierarchy_import', 'data_flow_task_1_13', 'OLE_DB_Source_FilePath', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_etpp_oracle_datalake_employee_hierarchy_import', 'data_flow_task_1_8', 'OLE_DB_Source_FilePath', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_oracle_datalake_employee_hierarchy_import' AND DATAFLOW_NAME = 'data_flow_task_1_13' AND PARAMETER_NAME = 'OLE_DB_Destination_ContainerName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_oracle_datalake_employee_hierarchy_import' AND DATAFLOW_NAME = 'data_flow_task_1_8' AND PARAMETER_NAME = 'OLE_DB_Destination_ContainerName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_etpp_oracle_datalake_employee_hierarchy_import', 'data_flow_task_1_13', 'OLE_DB_Destination_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_etpp_oracle_datalake_employee_hierarchy_import', 'data_flow_task_1_8', 'OLE_DB_Destination_ContainerName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_oracle_datalake_employee_hierarchy_import' AND DATAFLOW_NAME = 'data_flow_task_1_13' AND PARAMETER_NAME = 'OLE_DB_Destination_FileName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_oracle_datalake_employee_hierarchy_import' AND DATAFLOW_NAME = 'data_flow_task_1_8' AND PARAMETER_NAME = 'OLE_DB_Destination_FileName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_etpp_oracle_datalake_employee_hierarchy_import', 'data_flow_task_1_13', 'OLE_DB_Destination_FileName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_etpp_oracle_datalake_employee_hierarchy_import', 'data_flow_task_1_8', 'OLE_DB_Destination_FileName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_oracle_datalake_employee_hierarchy_import' AND DATAFLOW_NAME = 'data_flow_task_1_13' AND PARAMETER_NAME = 'OLE_DB_Destination_FilePath')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_oracle_datalake_employee_hierarchy_import' AND DATAFLOW_NAME = 'data_flow_task_1_8' AND PARAMETER_NAME = 'OLE_DB_Destination_FilePath')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_etpp_oracle_datalake_employee_hierarchy_import', 'data_flow_task_1_13', 'OLE_DB_Destination_FilePath', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_etpp_oracle_datalake_employee_hierarchy_import', 'data_flow_task_1_8', 'OLE_DB_Destination_FilePath', NULL /* PARAMETER_VALUE - user input */);
 
 -- ----------------------------------------------------------------------------------------------------
 -- Pipeline-level parameters (DATAFLOW_NAME NULL)
 -- ----------------------------------------------------------------------------------------------------
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_oracle_datalake_employee_hierarchy_import' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_1_130_sink_SchemaName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_oracle_datalake_employee_hierarchy_import' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_1_80_sink_SchemaName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_etpp_oracle_datalake_employee_hierarchy_import', NULL, 'Data_Flow_Task_1_130_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_etpp_oracle_datalake_employee_hierarchy_import', NULL, 'Data_Flow_Task_1_80_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_oracle_datalake_employee_hierarchy_import' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_1_130_sink_TableName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_oracle_datalake_employee_hierarchy_import' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_1_80_sink_TableName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_etpp_oracle_datalake_employee_hierarchy_import', NULL, 'Data_Flow_Task_1_130_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_etpp_oracle_datalake_employee_hierarchy_import', NULL, 'Data_Flow_Task_1_80_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
 
 -- 8 parameter row(s).
