@@ -14,9 +14,36 @@
         "waitTimeInSeconds" : 10
       }
     }, {
-      "name" : "Read_enabled_table_configurations_in_load_order",
-      "type" : "Wait",
+      "name" : "ST_Lock_generic_loader_and_initialize_shared_run_m",
+      "type" : "Script",
       "policy" : null,
+      "dependsOn" : [ ],
+      "state" : null,
+      "onInactiveMarkAs" : null,
+      "linkedServiceName" : {
+        "referenceName" : "OLEDB_MSOLEDBSQL19",
+        "type" : "LinkedServiceReference"
+      },
+      "typeProperties" : {
+        "scripts" : [ {
+          "type" : "Query",
+          "text" : {
+            "value" : "\nSET NOCOUNT ON;\nDECLARE @Lock int,@Input nvarchar(4000)=@{variables('RunId')};\nEXEC @Lock=sys.sp_getapplock @Resource=N'AdventureWorksDW2025_Generic',\n @LockMode='Exclusive',@LockOwner='Session',@LockTimeout=0;\nIF @Lock<0 THROW 51212,'Another generic package execution is active.',1;\nIF DATALENGTH(@Input)<>0 AND (DATALENGTH(@Input)<>72 OR TRY_CONVERT(uniqueidentifier,@Input) IS NULL)\n THROW 51213,'RunId parameter must be empty or a valid GUID.',1;\nDECLARE @{variables('RunId')} uniqueidentifier=CASE WHEN @Input=N'' THEN NEWID() ELSE CONVERT(uniqueidentifier,@Input) END;\nIF NOT EXISTS(SELECT 1 FROM aw25_etl.GenericTableConfig WHERE IsEnabled=1)\n THROW 51214,'No generic table configurations are enabled.',1;\nINSERT aw25_etl.GenericRun(RunId,LoadTimestampUtc,Status) VALUES(@{variables('RunId')},SYSUTCDATETIME(),'Running');\nSELECT CONVERT(nvarchar(36),@{variables('RunId')});",
+            "type" : "Expression"
+          }
+        } ],
+        "scriptBlockExecutionTimeout" : null
+      }
+    }, {
+      "name" : "LKP_Read_enabled_table_configurations_in_load_orde",
+      "type" : "Lookup",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
       "dependsOn" : [ {
         "activity" : "Lock_generic_loader_and_initialize_shared_run_meta",
         "dependencyConditions" : [ "Succeeded" ]
@@ -24,14 +51,36 @@
       "state" : null,
       "onInactiveMarkAs" : null,
       "typeProperties" : {
-        "waitTimeInSeconds" : 10
+        "source" : {
+          "type" : "SqlServerSource",
+          "sqlReaderStoredProcedureName" : null,
+          "sqlReaderQuery" : "SELECT ConfigId FROM aw25_etl.GenericTableConfig WHERE IsEnabled=1 ORDER BY LoadOrder,ConfigId;",
+          "storedProcedureParameters" : null,
+          "queryTimeout" : "02:00:00",
+          "partitionOption" : "None"
+        },
+        "dataset" : {
+          "referenceName" : "Target",
+          "type" : "DatasetReference",
+          "parameters" : {
+            "TableName" : {
+              "value" : "''",
+              "type" : "Expression"
+            },
+            "Schema" : {
+              "value" : "''",
+              "type" : "Expression"
+            }
+          }
+        },
+        "firstRowOnly" : false
       }
     }, {
       "name" : "Foreach_configured_table",
       "type" : "Wait",
       "policy" : null,
       "dependsOn" : [ {
-        "activity" : "Read_enabled_table_configurations_in_load_order",
+        "activity" : "LKP_Read_enabled_table_configurations_in_load_orde",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,

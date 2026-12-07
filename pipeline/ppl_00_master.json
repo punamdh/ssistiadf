@@ -5,21 +5,51 @@
   "properties" : {
     "description" : "SQL Server 2025 AdventureWorks sample. Run through 00_Master.",
     "activities" : [ {
-      "name" : "Acquire_execution_lock_and_start_audit",
-      "type" : "Wait",
+      "name" : "ST_Acquire_execution_lock_and_start_audit_0",
+      "type" : "Script",
       "policy" : null,
       "dependsOn" : [ ],
       "state" : null,
       "onInactiveMarkAs" : null,
+      "linkedServiceName" : {
+        "referenceName" : "OLEDB_MSOLEDBSQL19",
+        "type" : "LinkedServiceReference"
+      },
       "typeProperties" : {
-        "waitTimeInSeconds" : 10
+        "scripts" : [ {
+          "type" : "Query",
+          "text" : {
+            "value" : "\nSET NOCOUNT ON;\nDECLARE @LockResult int;\nEXEC @LockResult=sys.sp_getapplock @Resource=N'AdventureWorksDW2025_ETL',\n    @LockMode='Exclusive',@LockOwner='Session',@LockTimeout=0;\nIF @LockResult<0 THROW 51010,'Another master execution is active.',1;\nDECLARE @RunId uniqueidentifier=NEWID();\nINSERT aw25_etl.Run(RunId,Status) VALUES(@RunId,'Running');\nSELECT CONVERT(nvarchar(36),@RunId) RunId;",
+            "type" : "Expression"
+          }
+        } ],
+        "scriptBlockExecutionTimeout" : null
+      }
+    }, {
+      "name" : "SETVAR_Acquire_execution_lock_and_start_audit_0_1",
+      "type" : "SetVariable",
+      "policy" : {
+        "timeout" : "00:30:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 0,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "ST_Acquire_execution_lock_and_start_audit_0",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "variableName" : null
       }
     }, {
       "name" : "EP_Execute_10_LandFiveTables",
       "type" : "ExecutePipeline",
       "policy" : null,
       "dependsOn" : [ {
-        "activity" : "Acquire_execution_lock_and_start_audit",
+        "activity" : "SETVAR_Acquire_execution_lock_and_start_audit_0_1",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "userProperties" : null,
@@ -72,8 +102,8 @@
         "parameters" : { }
       }
     }, {
-      "name" : "Complete_audit_and_release_execution_lock",
-      "type" : "Wait",
+      "name" : "ST_Complete_audit_and_release_execution_lock_0",
+      "type" : "Script",
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "EP_Execute_30_GenericForeachLoad",
@@ -81,8 +111,19 @@
       } ],
       "state" : null,
       "onInactiveMarkAs" : null,
+      "linkedServiceName" : {
+        "referenceName" : "OLEDB_MSOLEDBSQL19",
+        "type" : "LinkedServiceReference"
+      },
       "typeProperties" : {
-        "waitTimeInSeconds" : 10
+        "scripts" : [ {
+          "type" : "NonQuery",
+          "text" : {
+            "value" : "\nUPDATE aw25_etl.Run SET Status='Succeeded',FinishedAt=SYSUTCDATETIME(),\nSourceRows=(SELECT COUNT_BIG(*) FROM aw25_stage.FactInternetSales),\nAggregateRows=(SELECT COUNT_BIG(*) FROM aw25_dw.FactMonthlyInternetSales),\nSalesAmount=COALESCE((SELECT SUM(SalesAmount) FROM aw25_dw.FactMonthlyInternetSales),0)\nWHERE RunId=CONVERT(uniqueidentifier,@{variables('RunId')});\nEXEC sys.sp_releaseapplock @Resource=N'AdventureWorksDW2025_ETL',@LockOwner='Session';",
+            "type" : "Expression"
+          }
+        } ],
+        "scriptBlockExecutionTimeout" : null
       }
     } ],
     "folder" : {
