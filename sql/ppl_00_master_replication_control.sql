@@ -8,261 +8,261 @@
 -- ====================================================================================================
 
 -- ----------------------------------------------------------------------------------------------------
--- Data flow: copy dimcustomer unchanged
+-- Data flow: copy_dimcustomer_unchanged
 -- ----------------------------------------------------------------------------------------------------
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy dimcustomer unchanged' AND PARAMETER_NAME = 'Source_DimCustomer_ContainerName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy_dimcustomer_unchanged' AND PARAMETER_NAME = 'Source_DimCustomer_ContainerName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_00_master', 'copy dimcustomer unchanged', 'Source_DimCustomer_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_00_master', 'copy_dimcustomer_unchanged', 'Source_DimCustomer_ContainerName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy dimcustomer unchanged' AND PARAMETER_NAME = 'Source_DimCustomer_FileName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy_dimcustomer_unchanged' AND PARAMETER_NAME = 'Source_DimCustomer_FileName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_00_master', 'copy dimcustomer unchanged', 'Source_DimCustomer_FileName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_00_master', 'copy_dimcustomer_unchanged', 'Source_DimCustomer_FileName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy dimcustomer unchanged' AND PARAMETER_NAME = 'Source_DimCustomer_FilePath')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy_dimcustomer_unchanged' AND PARAMETER_NAME = 'Source_DimCustomer_FilePath')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_00_master', 'copy dimcustomer unchanged', 'Source_DimCustomer_FilePath', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_00_master', 'copy_dimcustomer_unchanged', 'Source_DimCustomer_FilePath', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy dimcustomer unchanged' AND PARAMETER_NAME = 'Fast_load_DimCustomer_ContainerName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy_dimcustomer_unchanged' AND PARAMETER_NAME = 'Fast_load_DimCustomer_ContainerName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_00_master', 'copy dimcustomer unchanged', 'Fast_load_DimCustomer_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_00_master', 'copy_dimcustomer_unchanged', 'Fast_load_DimCustomer_ContainerName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy dimcustomer unchanged' AND PARAMETER_NAME = 'Fast_load_DimCustomer_FileName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy_dimcustomer_unchanged' AND PARAMETER_NAME = 'Fast_load_DimCustomer_FileName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_00_master', 'copy dimcustomer unchanged', 'Fast_load_DimCustomer_FileName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_00_master', 'copy_dimcustomer_unchanged', 'Fast_load_DimCustomer_FileName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy dimcustomer unchanged' AND PARAMETER_NAME = 'Fast_load_DimCustomer_FilePath')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy_dimcustomer_unchanged' AND PARAMETER_NAME = 'Fast_load_DimCustomer_FilePath')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_00_master', 'copy dimcustomer unchanged', 'Fast_load_DimCustomer_FilePath', NULL /* PARAMETER_VALUE - user input */);
-
--- ----------------------------------------------------------------------------------------------------
--- Data flow: copy dimdate unchanged
--- ----------------------------------------------------------------------------------------------------
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy dimdate unchanged' AND PARAMETER_NAME = 'Source_DimDate_ContainerName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_00_master', 'copy dimdate unchanged', 'Source_DimDate_ContainerName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy dimdate unchanged' AND PARAMETER_NAME = 'Source_DimDate_FileName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_00_master', 'copy dimdate unchanged', 'Source_DimDate_FileName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy dimdate unchanged' AND PARAMETER_NAME = 'Source_DimDate_FilePath')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_00_master', 'copy dimdate unchanged', 'Source_DimDate_FilePath', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy dimdate unchanged' AND PARAMETER_NAME = 'Fast_load_DimDate_ContainerName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_00_master', 'copy dimdate unchanged', 'Fast_load_DimDate_ContainerName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy dimdate unchanged' AND PARAMETER_NAME = 'Fast_load_DimDate_FileName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_00_master', 'copy dimdate unchanged', 'Fast_load_DimDate_FileName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy dimdate unchanged' AND PARAMETER_NAME = 'Fast_load_DimDate_FilePath')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_00_master', 'copy dimdate unchanged', 'Fast_load_DimDate_FilePath', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_00_master', 'copy_dimcustomer_unchanged', 'Fast_load_DimCustomer_FilePath', NULL /* PARAMETER_VALUE - user input */);
 
 -- ----------------------------------------------------------------------------------------------------
--- Data flow: copy dimproduct unchanged
+-- Data flow: copy_dimdate_unchanged
 -- ----------------------------------------------------------------------------------------------------
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy dimproduct unchanged' AND PARAMETER_NAME = 'Source_DimProduct_ContainerName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy_dimdate_unchanged' AND PARAMETER_NAME = 'Source_DimDate_ContainerName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_00_master', 'copy dimproduct unchanged', 'Source_DimProduct_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_00_master', 'copy_dimdate_unchanged', 'Source_DimDate_ContainerName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy dimproduct unchanged' AND PARAMETER_NAME = 'Source_DimProduct_FileName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy_dimdate_unchanged' AND PARAMETER_NAME = 'Source_DimDate_FileName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_00_master', 'copy dimproduct unchanged', 'Source_DimProduct_FileName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_00_master', 'copy_dimdate_unchanged', 'Source_DimDate_FileName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy dimproduct unchanged' AND PARAMETER_NAME = 'Source_DimProduct_FilePath')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy_dimdate_unchanged' AND PARAMETER_NAME = 'Source_DimDate_FilePath')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_00_master', 'copy dimproduct unchanged', 'Source_DimProduct_FilePath', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_00_master', 'copy_dimdate_unchanged', 'Source_DimDate_FilePath', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy dimproduct unchanged' AND PARAMETER_NAME = 'Fast_load_DimProduct_ContainerName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy_dimdate_unchanged' AND PARAMETER_NAME = 'Fast_load_DimDate_ContainerName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_00_master', 'copy dimproduct unchanged', 'Fast_load_DimProduct_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_00_master', 'copy_dimdate_unchanged', 'Fast_load_DimDate_ContainerName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy dimproduct unchanged' AND PARAMETER_NAME = 'Fast_load_DimProduct_FileName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy_dimdate_unchanged' AND PARAMETER_NAME = 'Fast_load_DimDate_FileName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_00_master', 'copy dimproduct unchanged', 'Fast_load_DimProduct_FileName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_00_master', 'copy_dimdate_unchanged', 'Fast_load_DimDate_FileName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy dimproduct unchanged' AND PARAMETER_NAME = 'Fast_load_DimProduct_FilePath')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy_dimdate_unchanged' AND PARAMETER_NAME = 'Fast_load_DimDate_FilePath')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_00_master', 'copy dimproduct unchanged', 'Fast_load_DimProduct_FilePath', NULL /* PARAMETER_VALUE - user input */);
-
--- ----------------------------------------------------------------------------------------------------
--- Data flow: copy dimsalesterritory unchanged
--- ----------------------------------------------------------------------------------------------------
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy dimsalesterritory unchanged' AND PARAMETER_NAME = 'Source_DimSalesTerritory_ContainerName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_00_master', 'copy dimsalesterritory unchanged', 'Source_DimSalesTerritory_ContainerName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy dimsalesterritory unchanged' AND PARAMETER_NAME = 'Source_DimSalesTerritory_FileName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_00_master', 'copy dimsalesterritory unchanged', 'Source_DimSalesTerritory_FileName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy dimsalesterritory unchanged' AND PARAMETER_NAME = 'Source_DimSalesTerritory_FilePath')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_00_master', 'copy dimsalesterritory unchanged', 'Source_DimSalesTerritory_FilePath', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy dimsalesterritory unchanged' AND PARAMETER_NAME = 'Fast_load_DimSalesTerritory_ContainerName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_00_master', 'copy dimsalesterritory unchanged', 'Fast_load_DimSalesTerritory_ContainerName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy dimsalesterritory unchanged' AND PARAMETER_NAME = 'Fast_load_DimSalesTerritory_FileName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_00_master', 'copy dimsalesterritory unchanged', 'Fast_load_DimSalesTerritory_FileName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy dimsalesterritory unchanged' AND PARAMETER_NAME = 'Fast_load_DimSalesTerritory_FilePath')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_00_master', 'copy dimsalesterritory unchanged', 'Fast_load_DimSalesTerritory_FilePath', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_00_master', 'copy_dimdate_unchanged', 'Fast_load_DimDate_FilePath', NULL /* PARAMETER_VALUE - user input */);
 
 -- ----------------------------------------------------------------------------------------------------
--- Data flow: copy factinternetsales unchanged
+-- Data flow: copy_dimproduct_unchanged
 -- ----------------------------------------------------------------------------------------------------
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy factinternetsales unchanged' AND PARAMETER_NAME = 'Source_FactInternetSales_ContainerName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy_dimproduct_unchanged' AND PARAMETER_NAME = 'Source_DimProduct_ContainerName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_00_master', 'copy factinternetsales unchanged', 'Source_FactInternetSales_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_00_master', 'copy_dimproduct_unchanged', 'Source_DimProduct_ContainerName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy factinternetsales unchanged' AND PARAMETER_NAME = 'Source_FactInternetSales_FileName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy_dimproduct_unchanged' AND PARAMETER_NAME = 'Source_DimProduct_FileName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_00_master', 'copy factinternetsales unchanged', 'Source_FactInternetSales_FileName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_00_master', 'copy_dimproduct_unchanged', 'Source_DimProduct_FileName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy factinternetsales unchanged' AND PARAMETER_NAME = 'Source_FactInternetSales_FilePath')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy_dimproduct_unchanged' AND PARAMETER_NAME = 'Source_DimProduct_FilePath')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_00_master', 'copy factinternetsales unchanged', 'Source_FactInternetSales_FilePath', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_00_master', 'copy_dimproduct_unchanged', 'Source_DimProduct_FilePath', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy factinternetsales unchanged' AND PARAMETER_NAME = 'Fast_load_FactInternetSales_ContainerName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy_dimproduct_unchanged' AND PARAMETER_NAME = 'Fast_load_DimProduct_ContainerName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_00_master', 'copy factinternetsales unchanged', 'Fast_load_FactInternetSales_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_00_master', 'copy_dimproduct_unchanged', 'Fast_load_DimProduct_ContainerName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy factinternetsales unchanged' AND PARAMETER_NAME = 'Fast_load_FactInternetSales_FileName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy_dimproduct_unchanged' AND PARAMETER_NAME = 'Fast_load_DimProduct_FileName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_00_master', 'copy factinternetsales unchanged', 'Fast_load_FactInternetSales_FileName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_00_master', 'copy_dimproduct_unchanged', 'Fast_load_DimProduct_FileName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy factinternetsales unchanged' AND PARAMETER_NAME = 'Fast_load_FactInternetSales_FilePath')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy_dimproduct_unchanged' AND PARAMETER_NAME = 'Fast_load_DimProduct_FilePath')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_00_master', 'copy factinternetsales unchanged', 'Fast_load_FactInternetSales_FilePath', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_00_master', 'copy_dimproduct_unchanged', 'Fast_load_DimProduct_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+-- ----------------------------------------------------------------------------------------------------
+-- Data flow: copy_dimsalesterritory_unchanged
+-- ----------------------------------------------------------------------------------------------------
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy_dimsalesterritory_unchanged' AND PARAMETER_NAME = 'Source_DimSalesTerritory_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_00_master', 'copy_dimsalesterritory_unchanged', 'Source_DimSalesTerritory_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy_dimsalesterritory_unchanged' AND PARAMETER_NAME = 'Source_DimSalesTerritory_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_00_master', 'copy_dimsalesterritory_unchanged', 'Source_DimSalesTerritory_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy_dimsalesterritory_unchanged' AND PARAMETER_NAME = 'Source_DimSalesTerritory_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_00_master', 'copy_dimsalesterritory_unchanged', 'Source_DimSalesTerritory_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy_dimsalesterritory_unchanged' AND PARAMETER_NAME = 'Fast_load_DimSalesTerritory_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_00_master', 'copy_dimsalesterritory_unchanged', 'Fast_load_DimSalesTerritory_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy_dimsalesterritory_unchanged' AND PARAMETER_NAME = 'Fast_load_DimSalesTerritory_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_00_master', 'copy_dimsalesterritory_unchanged', 'Fast_load_DimSalesTerritory_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy_dimsalesterritory_unchanged' AND PARAMETER_NAME = 'Fast_load_DimSalesTerritory_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_00_master', 'copy_dimsalesterritory_unchanged', 'Fast_load_DimSalesTerritory_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+-- ----------------------------------------------------------------------------------------------------
+-- Data flow: copy_factinternetsales_unchanged
+-- ----------------------------------------------------------------------------------------------------
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy_factinternetsales_unchanged' AND PARAMETER_NAME = 'Source_FactInternetSales_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_00_master', 'copy_factinternetsales_unchanged', 'Source_FactInternetSales_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy_factinternetsales_unchanged' AND PARAMETER_NAME = 'Source_FactInternetSales_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_00_master', 'copy_factinternetsales_unchanged', 'Source_FactInternetSales_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy_factinternetsales_unchanged' AND PARAMETER_NAME = 'Source_FactInternetSales_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_00_master', 'copy_factinternetsales_unchanged', 'Source_FactInternetSales_FilePath', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy_factinternetsales_unchanged' AND PARAMETER_NAME = 'Fast_load_FactInternetSales_ContainerName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_00_master', 'copy_factinternetsales_unchanged', 'Fast_load_FactInternetSales_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy_factinternetsales_unchanged' AND PARAMETER_NAME = 'Fast_load_FactInternetSales_FileName')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_00_master', 'copy_factinternetsales_unchanged', 'Fast_load_FactInternetSales_FileName', NULL /* PARAMETER_VALUE - user input */);
+
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME = 'copy_factinternetsales_unchanged' AND PARAMETER_NAME = 'Fast_load_FactInternetSales_FilePath')
+INSERT INTO AZ_PARAMETERS
+    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
+VALUES
+    ('ppl_00_master', 'copy_factinternetsales_unchanged', 'Fast_load_FactInternetSales_FilePath', NULL /* PARAMETER_VALUE - user input */);
 
 -- ----------------------------------------------------------------------------------------------------
 -- Pipeline-level parameters (DATAFLOW_NAME NULL)
 -- ----------------------------------------------------------------------------------------------------
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Copy DimCustomer unchanged0_sink_SchemaName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Copy_DimCustomer_unchanged0_sink_SchemaName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_00_master', NULL, 'Copy DimCustomer unchanged0_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_00_master', NULL, 'Copy_DimCustomer_unchanged0_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Copy DimCustomer unchanged0_sink_TableName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Copy_DimCustomer_unchanged0_sink_TableName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_00_master', NULL, 'Copy DimCustomer unchanged0_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_00_master', NULL, 'Copy_DimCustomer_unchanged0_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Copy DimDate unchanged0_sink_SchemaName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Copy_DimDate_unchanged0_sink_SchemaName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_00_master', NULL, 'Copy DimDate unchanged0_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_00_master', NULL, 'Copy_DimDate_unchanged0_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Copy DimDate unchanged0_sink_TableName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Copy_DimDate_unchanged0_sink_TableName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_00_master', NULL, 'Copy DimDate unchanged0_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_00_master', NULL, 'Copy_DimDate_unchanged0_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Copy DimProduct unchanged0_sink_SchemaName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Copy_DimProduct_unchanged0_sink_SchemaName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_00_master', NULL, 'Copy DimProduct unchanged0_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_00_master', NULL, 'Copy_DimProduct_unchanged0_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Copy DimProduct unchanged0_sink_TableName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Copy_DimProduct_unchanged0_sink_TableName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_00_master', NULL, 'Copy DimProduct unchanged0_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_00_master', NULL, 'Copy_DimProduct_unchanged0_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Copy DimSalesTerritory unchanged0_sink_SchemaName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Copy_DimSalesTerritory_unchanged0_sink_SchemaName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_00_master', NULL, 'Copy DimSalesTerritory unchanged0_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_00_master', NULL, 'Copy_DimSalesTerritory_unchanged0_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Copy DimSalesTerritory unchanged0_sink_TableName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Copy_DimSalesTerritory_unchanged0_sink_TableName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_00_master', NULL, 'Copy DimSalesTerritory unchanged0_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_00_master', NULL, 'Copy_DimSalesTerritory_unchanged0_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Copy FactInternetSales unchanged0_sink_SchemaName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Copy_FactInternetSales_unchanged0_sink_SchemaName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_00_master', NULL, 'Copy FactInternetSales unchanged0_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_00_master', NULL, 'Copy_FactInternetSales_unchanged0_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Copy FactInternetSales unchanged0_sink_TableName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_00_master' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Copy_FactInternetSales_unchanged0_sink_TableName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_00_master', NULL, 'Copy FactInternetSales unchanged0_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_00_master', NULL, 'Copy_FactInternetSales_unchanged0_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
 
 -- 40 parameter row(s).
