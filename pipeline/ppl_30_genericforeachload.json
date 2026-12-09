@@ -4,16 +4,6 @@
   "apiVersion" : "2018-06-01",
   "properties" : {
     "activities" : [ {
-      "name" : "Lock_generic_loader_and_initialize_shared_run_meta",
-      "type" : "Wait",
-      "policy" : null,
-      "dependsOn" : [ ],
-      "state" : null,
-      "onInactiveMarkAs" : null,
-      "typeProperties" : {
-        "waitTimeInSeconds" : 10
-      }
-    }, {
       "name" : "ST_Lock_generic_loader_and_initialize_shared_run_m",
       "type" : "Script",
       "policy" : null,
@@ -35,6 +25,26 @@
         "scriptBlockExecutionTimeout" : null
       }
     }, {
+      "name" : "SETVAR_RunId",
+      "type" : "SetVariable",
+      "policy" : {
+        "timeout" : "00:30:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 0,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "ST_Lock_generic_loader_and_initialize_shared_run_m",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "variableName" : "RunId",
+        "value" : "@string(activity('ST_Lock_generic_loader_and_initialize_shared_run_m').output.resultSets[0].rows[0].)"
+      }
+    }, {
       "name" : "LKP_Read_enabled_table_configurations_in_load_orde",
       "type" : "Lookup",
       "policy" : {
@@ -45,7 +55,7 @@
         "secureInput" : false
       },
       "dependsOn" : [ {
-        "activity" : "Lock_generic_loader_and_initialize_shared_run_meta",
+        "activity" : "ST_Lock_generic_loader_and_initialize_shared_run_m",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
@@ -76,30 +86,93 @@
         "firstRowOnly" : false
       }
     }, {
-      "name" : "Foreach_configured_table",
-      "type" : "Wait",
+      "name" : "FRE_Foreach_configured_table_0",
+      "type" : "ForEach",
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "LKP_Read_enabled_table_configurations_in_load_orde",
         "dependencyConditions" : [ "Succeeded" ]
-      } ],
-      "state" : null,
-      "onInactiveMarkAs" : null,
-      "typeProperties" : {
-        "waitTimeInSeconds" : 10
-      }
-    }, {
-      "name" : "Verify_all_configured_tables_completed_and_release",
-      "type" : "Wait",
-      "policy" : null,
-      "dependsOn" : [ {
-        "activity" : "Foreach_configured_table",
+      }, {
+        "activity" : "SETVAR_RunId",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
       "onInactiveMarkAs" : null,
       "typeProperties" : {
-        "waitTimeInSeconds" : 10
+        "items" : {
+          "value" : "@activity('LKP_Read_enabled_table_configurations_in_load_orde').output.value",
+          "type" : "Expression"
+        },
+        "activities" : [ {
+          "name" : "SETVAR_SET_ConfigId",
+          "type" : "SetVariable",
+          "policy" : {
+            "timeout" : "00:30:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 0,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "variableName" : "ConfigId",
+            "value" : {
+              "value" : "@item().ConfigId",
+              "type" : "Expression"
+            }
+          }
+        }, {
+          "name" : "ST_Copy_current_table_and_append_execution_metadat",
+          "type" : "Script",
+          "policy" : null,
+          "dependsOn" : [ {
+            "activity" : "SETVAR_SET_ConfigId",
+            "dependencyConditions" : [ "Succeeded" ]
+          } ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "linkedServiceName" : {
+            "referenceName" : "OLEDB_MSOLEDBSQL19",
+            "type" : "LinkedServiceReference"
+          },
+          "typeProperties" : {
+            "scripts" : [ {
+              "type" : "NonQuery",
+              "text" : {
+                "value" : "DECLARE @ConfigId NVARCHAR(MAX);\nDECLARE @SourceDatabase NVARCHAR(MAX);\nDECLARE @RunId NVARCHAR(MAX);\nEXEC aw25_etl.LoadGenericTable @ConfigId=@ConfigId,@SourceDatabase=@SourceDatabase,@RunId=@RunId;",
+                "type" : "Expression"
+              }
+            } ],
+            "scriptBlockExecutionTimeout" : null
+          }
+        } ],
+        "isSequential" : true
+      }
+    }, {
+      "name" : "ST_Verify_all_configured_tables_completed_and_rele",
+      "type" : "Script",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "FRE_Foreach_configured_table_0",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "onInactiveMarkAs" : null,
+      "linkedServiceName" : {
+        "referenceName" : "OLEDB_MSOLEDBSQL19",
+        "type" : "LinkedServiceReference"
+      },
+      "typeProperties" : {
+        "scripts" : [ {
+          "type" : "NonQuery",
+          "text" : {
+            "value" : "DECLARE @{variables('RunId')} uniqueidentifier=CONVERT(uniqueidentifier,@{variables('RunId')});\nIF EXISTS(SELECT ConfigId FROM aw25_etl.GenericTableConfig WHERE IsEnabled=1\n EXCEPT SELECT ConfigId FROM aw25_etl.GenericTableLoad WHERE RunId=@{variables('RunId')})\n THROW 51215,'Not every enabled table completed.',1;\nUPDATE aw25_etl.GenericRun SET Status='Succeeded',FinishedAtUtc=SYSUTCDATETIME() WHERE RunId=@{variables('RunId')};\nEXEC sys.sp_releaseapplock @Resource=N'AdventureWorksDW2025_Generic',@LockOwner='Session';",
+            "type" : "Expression"
+          }
+        } ],
+        "scriptBlockExecutionTimeout" : null
       }
     } ],
     "folder" : {
