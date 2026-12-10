@@ -60,7 +60,7 @@
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "\nIF OBJECT_ID('[import].[vrops_failed_file_power_state_importtbl]', 'U') IS NULL\nBEGIN\n    CREATE TABLE [import].[vrops_failed_file_power_state_importtbl]\n    (\n        [Name] VARCHAR(255) NULL,\n        [Summary|Runtime|Power State] VARCHAR(50) NULL,\n        [Summary|Runtime|Power State Timestamp] NVARCHAR(50) NULL,\n        [report_name] VARCHAR(255) NULL\n    );\nEND;",
+            "value" : "IF OBJECT_ID('[import].[vrops_failed_file_power_state_importtbl]', 'U') IS NULL\nBEGIN\n    CREATE TABLE [import].[vrops_failed_file_power_state_importtbl]\n    (\n        [Name] VARCHAR(255) NULL,\n        [Summary|Runtime|Power State] VARCHAR(50) NULL,\n        [Summary|Runtime|Power State Timestamp] NVARCHAR(50) NULL,\n        [report_name] VARCHAR(255) NULL\n    );\nEND;",
             "type" : "Expression"
           }
         } ],
@@ -127,7 +127,7 @@
           "type" : "Expression"
         },
         "condition" : {
-          "value" : "@and(equals(item().type, 'File'), endswith(item().name, 'Power State*.csv'))",
+          "value" : "@and(equals(item().type, 'File'), and(contains(item().name, 'Power State'), endswith(item().name, '.csv')))",
           "type" : "Expression"
         }
       }
@@ -263,20 +263,31 @@
                 "ReportName" : {
                   "type" : "Expression",
                   "value" : "substring(variables('CurrentFileNameOnly'), concat(if(or(equals(indexOf(variables('CurrentFileNameOnly'), ' - '), -1), equals(indexOf(substring(variables('CurrentFileNameOnly'), max(add(indexOf(variables('CurrentFileNameOnly'), ' - '), length(' - ')), 0), max(sub(length(variables('CurrentFileNameOnly')), max(add(indexOf(variables('CurrentFileNameOnly'), ' - '), length(' - ')), 0)), 0)), ' - '), -1)), 0, add(add(max(add(indexOf(variables('CurrentFileNameOnly'), ' - '), length(' - ')), 0), indexOf(substring(variables('CurrentFileNameOnly'), max(add(indexOf(variables('CurrentFileNameOnly'), ' - '), length(' - ')), 0), max(sub(length(variables('CurrentFileNameOnly')), max(add(indexOf(variables('CurrentFileNameOnly'), ' - '), length(' - ')), 0)), 0)), ' - ')), 1)),3), length(variables('CurrentFileNameOnly')) - if(or(equals(indexOf(variables('CurrentFileNameOnly'), ' - '), -1), equals(indexOf(substring(variables('CurrentFileNameOnly'), max(add(indexOf(variables('CurrentFileNameOnly'), ' - '), length(' - ')), 0), max(sub(length(variables('CurrentFileNameOnly')), max(add(indexOf(variables('CurrentFileNameOnly'), ' - '), length(' - ')), 0)), 0)), ' - '), -1)), 0, add(add(max(add(indexOf(variables('CurrentFileNameOnly'), ' - '), length(' - ')), 0), indexOf(substring(variables('CurrentFileNameOnly'), max(add(indexOf(variables('CurrentFileNameOnly'), ' - '), length(' - ')), 0), max(sub(length(variables('CurrentFileNameOnly')), max(add(indexOf(variables('CurrentFileNameOnly'), ' - '), length(' - ')), 0)), 0)), ' - ')), 1)) - 2)"
-                },
-                "OLEDBDestination_outputfilename" : {
-                  "type" : "Expression",
-                  "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.DFT_Load_Current_PowerState_File_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
                 }
               },
               "datasetParameters" : {
+                "OLEDBDestination" : {
+                  "Container" : {
+                    "value" : "@activity('LKP_Fetch_Param').output.firstRow.DFT_Load_Current_PowerState_File_OLEDBDestination_ContainerName",
+                    "type" : "Expression"
+                  },
+                  "FileName" : {
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.DFT_Load_Current_PowerState_File_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                    "type" : "Expression"
+                  },
+                  "Directory" : {
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.DFT_Load_Current_PowerState_File_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                    "type" : "Expression"
+                  },
+                  "ColumnDelimiter" : ","
+                },
                 "PowerState" : {
                   "Container" : {
                     "value" : "@activity('LKP_Fetch_Param').output.firstRow.DFT_Load_Current_PowerState_File_PowerState_ContainerName",
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.DFT_Load_Current_PowerState_File_PowerState_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.DFT_Load_Current_PowerState_File_PowerState_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
@@ -284,20 +295,6 @@
                     "type" : "Expression"
                   },
                   "ColumnDelimiter" : ","
-                },
-                "OLEDBDestination" : {
-                  "Container" : {
-                    "value" : "@activity('LKP_Fetch_Param').output.firstRow.DFT_Load_Current_PowerState_File_OLEDBDestination_ContainerName",
-                    "type" : "Expression"
-                  },
-                  "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.DFT_Load_Current_PowerState_File_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                    "type" : "Expression"
-                  },
-                  "Directory" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.DFT_Load_Current_PowerState_File_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                    "type" : "Expression"
-                  }
                 }
               }
             },
@@ -315,7 +312,7 @@
           "onInactiveMarkAs" : null,
           "typeProperties" : {
             "source" : {
-              "type" : "ParquetSource"
+              "type" : "DelimitedTextSource"
             },
             "sink" : {
               "type" : "SqlServerSink"
@@ -359,7 +356,7 @@
             }
           },
           "inputs" : [ {
-            "referenceName" : "genric_parquet",
+            "referenceName" : "Generic_File_SRC",
             "type" : "DatasetReference",
             "parameters" : {
               "Container" : {
@@ -367,13 +364,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.DFT_Load_Current_PowerState_File_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.DFT_Load_Current_PowerState_File_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.DFT_Load_Current_PowerState_File_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           } ],
           "outputs" : [ {
@@ -448,7 +446,7 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.FST_Move_File_To_Archive_0_source_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.FST_Move_File_To_Archive_0_source_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
@@ -467,7 +465,7 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.FST_Move_File_To_Archive_0_sink_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.FST_Move_File_To_Archive_0_sink_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
@@ -516,7 +514,7 @@
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/ETPP"
+      "name" : "wellsfargo_09_Dec/ETPP"
     },
     "parameters" : { },
     "variables" : {
