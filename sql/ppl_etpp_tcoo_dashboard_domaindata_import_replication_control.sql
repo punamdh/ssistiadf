@@ -85,18 +85,6 @@ INSERT INTO AZ_PARAMETERS
 VALUES
     ('ppl_etpp_tcoo_dashboard_domaindata_import', NULL, 'archive_file_0_sink_FilePath', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_tcoo_dashboard_domaindata_import' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_90_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_etpp_tcoo_dashboard_domaindata_import', NULL, 'Data_Flow_Task_90_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_tcoo_dashboard_domaindata_import' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_90_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_etpp_tcoo_dashboard_domaindata_import', NULL, 'Data_Flow_Task_90_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
 IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_tcoo_dashboard_domaindata_import' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'archive_file_0_1_ContainerName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
@@ -133,4 +121,4 @@ INSERT INTO AZ_PARAMETERS
 VALUES
     ('ppl_etpp_tcoo_dashboard_domaindata_import', NULL, 'GMD_Foreach_Loop_Container_FilePath', NULL /* PARAMETER_VALUE - user input */);
 
--- 20 parameter row(s).
+-- 18 parameter row(s).

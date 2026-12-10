@@ -20,7 +20,7 @@
         "source" : {
           "type" : "AzureSqlSource",
           "sqlReaderStoredProcedureName" : null,
-          "sqlReaderQuery" : "SELECT (SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Excel_Source_ContainerName' AND PIPELINE_NAME = 'ppl_etpp_cluster_allocation_data_import' AND DATAFLOW_NAME = 'data_flow_task') AS Data_Flow_Task_ExcelSource_ContainerName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Excel_Source_FileName' AND PIPELINE_NAME = 'ppl_etpp_cluster_allocation_data_import' AND DATAFLOW_NAME = 'data_flow_task') AS Data_Flow_Task_ExcelSource_FileName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Excel_Source_FilePath' AND PIPELINE_NAME = 'ppl_etpp_cluster_allocation_data_import' AND DATAFLOW_NAME = 'data_flow_task') AS Data_Flow_Task_ExcelSource_FilePath,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'ETPP_DEV_ContainerName' AND PIPELINE_NAME = 'ppl_etpp_cluster_allocation_data_import' AND DATAFLOW_NAME = 'data_flow_task') AS Data_Flow_Task_ETPPDEV_ContainerName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'ETPP_DEV_FileName' AND PIPELINE_NAME = 'ppl_etpp_cluster_allocation_data_import' AND DATAFLOW_NAME = 'data_flow_task') AS Data_Flow_Task_ETPPDEV_FileName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'ETPP_DEV_FilePath' AND PIPELINE_NAME = 'ppl_etpp_cluster_allocation_data_import' AND DATAFLOW_NAME = 'data_flow_task') AS Data_Flow_Task_ETPPDEV_FilePath,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Data_Flow_Task0_sink_SchemaName' AND PIPELINE_NAME = 'ppl_etpp_cluster_allocation_data_import') AS Data_Flow_Task0_sink_SchemaName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Data_Flow_Task0_sink_TableName' AND PIPELINE_NAME = 'ppl_etpp_cluster_allocation_data_import') AS Data_Flow_Task0_sink_TableName;",
+          "sqlReaderQuery" : "SELECT (SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Excel_Source_ContainerName' AND PIPELINE_NAME = 'ppl_etpp_cluster_allocation_data_import' AND DATAFLOW_NAME = 'data_flow_task') AS Data_Flow_Task_ExcelSource_ContainerName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Excel_Source_FileName' AND PIPELINE_NAME = 'ppl_etpp_cluster_allocation_data_import' AND DATAFLOW_NAME = 'data_flow_task') AS Data_Flow_Task_ExcelSource_FileName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Excel_Source_FilePath' AND PIPELINE_NAME = 'ppl_etpp_cluster_allocation_data_import' AND DATAFLOW_NAME = 'data_flow_task') AS Data_Flow_Task_ExcelSource_FilePath,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'ETPP_DEV_ContainerName' AND PIPELINE_NAME = 'ppl_etpp_cluster_allocation_data_import' AND DATAFLOW_NAME = 'data_flow_task') AS Data_Flow_Task_ETPPDEV_ContainerName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'ETPP_DEV_FileName' AND PIPELINE_NAME = 'ppl_etpp_cluster_allocation_data_import' AND DATAFLOW_NAME = 'data_flow_task') AS Data_Flow_Task_ETPPDEV_FileName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'ETPP_DEV_FilePath' AND PIPELINE_NAME = 'ppl_etpp_cluster_allocation_data_import' AND DATAFLOW_NAME = 'data_flow_task') AS Data_Flow_Task_ETPPDEV_FilePath;",
           "storedProcedureParameters" : null,
           "queryTimeout" : "02:00:00",
           "partitionOption" : "None"
@@ -42,18 +42,103 @@
         "firstRowOnly" : true
       }
     }, {
-      "name" : "ST_Truncate_Table_0",
-      "type" : "Script",
+      "name" : "FRE_FE_Archive_Files",
+      "type" : "ForEach",
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "LKP_Fetch_Param",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "items" : {
+          "value" : "@createArray(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_ExcelSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_ETPPDEV_FilePath)",
+          "type" : "Expression"
+        },
+        "activities" : [ {
+          "name" : "CPD_CP_Archive",
+          "type" : "Copy",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "source" : {
+              "type" : "BinarySource",
+              "storeSettings" : {
+                "wildcardFileName" : "*.csv",
+                "type" : "AzureBlobStorageReadSettings",
+                "recursive" : true,
+                "wildcardFolderPath" : {
+                  "value" : "@item()",
+                  "type" : "Expression"
+                },
+                "modifiedDatetimeEnd" : {
+                  "value" : "@adddays(pipeline().TriggerTime, -1, 'yyyy-MM-dd')",
+                  "type" : "Expression"
+                },
+                "deleteFilesAfterCompletion" : true
+              },
+              "formatSettings" : {
+                "type" : "BinaryReadSettings"
+              }
+            },
+            "sink" : {
+              "type" : "BinarySink",
+              "storeSettings" : {
+                "type" : "AzureBlobStorageWriteSettings",
+                "copyBehavior" : "PreserveHierarchy",
+                "metadata" : [ {
+                  "name" : "original_last_modified",
+                  "value" : "$$LASTMODIFIED"
+                } ]
+              }
+            },
+            "enableStaging" : false
+          },
+          "inputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@item()",
+                "type" : "Expression"
+              }
+            }
+          } ],
+          "outputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@concat(pipeline().parameters.p_ArchiveFolder, '/', item())",
+                "type" : "Expression"
+              }
+            }
+          } ]
+        } ],
+        "isSequential" : true
+      }
+    }, {
+      "name" : "ST_Truncate_Table_0",
+      "type" : "Script",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "FRE_FE_Archive_Files",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlmi_datacenter_etpp",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -67,44 +152,11 @@
         "scriptBlockExecutionTimeout" : null
       }
     }, {
-      "name" : "EP_REPL_Data_Flow_Task",
-      "type" : "ExecutePipeline",
-      "policy" : null,
-      "dependsOn" : [ {
-        "activity" : "ST_Truncate_Table_0",
-        "dependencyConditions" : [ "Succeeded" ]
-      } ],
-      "userProperties" : null,
-      "state" : null,
-      "onInactiveMarkAs" : null,
-      "typeProperties" : {
-        "pipeline" : {
-          "referenceName" : "Generic_db_replication_ppl",
-          "type" : "PipelineReference"
-        },
-        "waitOnCompletion" : true,
-        "parameters" : {
-          "SysDatetime" : {
-            "value" : "@formatDateTime(pipeline().TriggerTime,'yyyyMMddHHmmss')",
-            "type" : "Expression"
-          },
-          "Dataflow_Name" : "Data_Flow_Task",
-          "FilePath_Date" : {
-            "value" : "@pipeline().TriggerTime",
-            "type" : "Expression"
-          },
-          "Pipeline_Name" : {
-            "value" : "@pipeline().Pipeline",
-            "type" : "Expression"
-          }
-        }
-      }
-    }, {
       "name" : "DF_Data_Flow_Task",
       "type" : "ExecuteDataFlow",
       "policy" : null,
       "dependsOn" : [ {
-        "activity" : "EP_REPL_Data_Flow_Task",
+        "activity" : "ST_Truncate_Table_0",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
@@ -117,19 +169,14 @@
           "parameters" : { },
           "datasetParameters" : {
             "ETPPDEV" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_ETPPDEV_ContainerName",
+              "TableName" : {
+                "value" : "vrop_cluster_allocation_importtbl",
                 "type" : "Expression"
               },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_ETPPDEV_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+              "Schema" : {
+                "value" : "dbo",
                 "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_ETPPDEV_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              },
-              "ColumnDelimiter" : ","
+              }
             },
             "ExcelSource" : {
               "Container" : {
@@ -150,204 +197,18 @@
         "compute" : null
       }
     }, {
-      "name" : "CPD_Data_Flow_Task0",
-      "type" : "Copy",
+      "name" : "ST_Execute_vrop_cluster_allocation_data_master_sp_",
+      "type" : "Script",
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "DF_Data_Flow_Task",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
-      "onInactiveMarkAs" : null,
-      "typeProperties" : {
-        "source" : {
-          "type" : "DelimitedTextSource"
-        },
-        "sink" : {
-          "type" : "SqlServerSink"
-        },
-        "translator" : {
-          "type" : "TabularTranslator",
-          "typeConversion" : true,
-          "typeConversionSetting" : {
-            "allowDataTruncation" : false,
-            "treatBooleanAsNumber" : false
-          },
-          "mappings" : [ {
-            "source" : {
-              "name" : "Number_of_Hosts"
-            },
-            "sink" : {
-              "name" : "Number of Hosts"
-            }
-          }, {
-            "source" : {
-              "name" : "Number_of_Virtual_Guests"
-            },
-            "sink" : {
-              "name" : "Number of Virtual Guests"
-            }
-          }, {
-            "source" : {
-              "name" : "Powered_on_vCPUs"
-            },
-            "sink" : {
-              "name" : "Powered on vCPUs"
-            }
-          }, {
-            "source" : {
-              "name" : "importdate"
-            },
-            "sink" : {
-              "name" : "importdate"
-            }
-          }, {
-            "source" : {
-              "name" : "Source_File"
-            },
-            "sink" : {
-              "name" : "Source File"
-            }
-          }, {
-            "source" : {
-              "name" : "Interval_Breakdown"
-            },
-            "sink" : {
-              "name" : "Interval Breakdown"
-            }
-          }, {
-            "source" : {
-              "name" : "Allocated_RAM"
-            },
-            "sink" : {
-              "name" : "Allocated RAM"
-            }
-          }, {
-            "source" : {
-              "name" : "Number_of_Powered_on_Guests"
-            },
-            "sink" : {
-              "name" : "Number of Powered on Guests"
-            }
-          }, {
-            "source" : {
-              "name" : "Total_RAM"
-            },
-            "sink" : {
-              "name" : "Total RAM"
-            }
-          }, {
-            "source" : {
-              "name" : "Allocated_Disk_Space_+_Overhead"
-            },
-            "sink" : {
-              "name" : "Allocated Disk Space + Overhead"
-            }
-          }, {
-            "source" : {
-              "name" : "Name"
-            },
-            "sink" : {
-              "name" : "Name"
-            }
-          }, {
-            "source" : {
-              "name" : "Total_CPU_Cores"
-            },
-            "sink" : {
-              "name" : "Total CPU Cores"
-            }
-          }, {
-            "source" : {
-              "name" : "Powered_on_RAM"
-            },
-            "sink" : {
-              "name" : "Powered on RAM"
-            }
-          }, {
-            "source" : {
-              "name" : "DataCenter"
-            },
-            "sink" : {
-              "name" : "DataCenter"
-            }
-          }, {
-            "source" : {
-              "name" : "Total_Disk_Space"
-            },
-            "sink" : {
-              "name" : "Total Disk Space"
-            }
-          }, {
-            "source" : {
-              "name" : "Allocated_vCPUs"
-            },
-            "sink" : {
-              "name" : "Allocated vCPUs"
-            }
-          }, {
-            "source" : {
-              "name" : "Total_RAM_-_Overhead"
-            },
-            "sink" : {
-              "name" : "Total RAM - Overhead"
-            }
-          }, {
-            "source" : {
-              "name" : "Allocated_Disk_Space"
-            },
-            "sink" : {
-              "name" : "Allocated Disk Space"
-            }
-          } ]
-        }
-      },
-      "inputs" : [ {
-        "referenceName" : "Generic_File_SRC",
-        "type" : "DatasetReference",
-        "parameters" : {
-          "Container" : {
-            "value" : "@activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_ETPPDEV_ContainerName",
-            "type" : "Expression"
-          },
-          "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_ETPPDEV_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
-            "type" : "Expression"
-          },
-          "Directory" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_ETPPDEV_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-            "type" : "Expression"
-          },
-          "ColumnDelimiter" : ","
-        }
-      } ],
-      "outputs" : [ {
-        "referenceName" : "ETPP",
-        "type" : "DatasetReference",
-        "parameters" : {
-          "TableName" : {
-            "value" : "@activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task0_sink_TableName",
-            "type" : "Expression"
-          },
-          "Schema" : {
-            "value" : "@activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task0_sink_SchemaName",
-            "type" : "Expression"
-          }
-        }
-      } ]
-    }, {
-      "name" : "ST_Execute_vrop_cluster_allocation_data_master_sp_",
-      "type" : "Script",
-      "policy" : null,
-      "dependsOn" : [ {
-        "activity" : "CPD_Data_Flow_Task0",
-        "dependencyConditions" : [ "Succeeded" ]
-      } ],
-      "state" : null,
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlmi_datacenter_etpp",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -362,9 +223,14 @@
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_09_Dec/ETPP"
+      "name" : "wellsfargo_10_Dec/ETPP"
     },
-    "parameters" : { },
+    "parameters" : {
+      "p_ArchiveFolder" : {
+        "type" : "string",
+        "defaultValue" : "archive"
+      }
+    },
     "variables" : { }
   }
 }

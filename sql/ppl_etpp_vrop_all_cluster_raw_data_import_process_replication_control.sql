@@ -85,18 +85,6 @@ INSERT INTO AZ_PARAMETERS
 VALUES
     ('ppl_etpp_vrop_all_cluster_raw_data_import_process', NULL, 'File_System_Task_0_sink_FilePath', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_vrop_all_cluster_raw_data_import_process' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'All_CLUSTER0_sink_SchemaName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_etpp_vrop_all_cluster_raw_data_import_process', NULL, 'All_CLUSTER0_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
-
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_vrop_all_cluster_raw_data_import_process' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'All_CLUSTER0_sink_TableName')
-INSERT INTO AZ_PARAMETERS
-    (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
-VALUES
-    ('ppl_etpp_vrop_all_cluster_raw_data_import_process', NULL, 'All_CLUSTER0_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
-
 IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_etpp_vrop_all_cluster_raw_data_import_process' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'File_System_Task_0_1_ContainerName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
@@ -133,4 +121,4 @@ INSERT INTO AZ_PARAMETERS
 VALUES
     ('ppl_etpp_vrop_all_cluster_raw_data_import_process', NULL, 'GMD_Foreach_Loop_Container_FilePath', NULL /* PARAMETER_VALUE - user input */);
 
--- 20 parameter row(s).
+-- 18 parameter row(s).
