@@ -8,57 +8,57 @@
 -- ====================================================================================================
 
 -- ----------------------------------------------------------------------------------------------------
--- Data flow: data_flow_task_27
+-- Data flow: data_flow_task_26
 -- ----------------------------------------------------------------------------------------------------
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_imagine_facs_recon_daily_etl' AND DATAFLOW_NAME = 'data_flow_task_27' AND PARAMETER_NAME = 'TblAll_Recon_Source_ContainerName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_imagine_facs_recon_daily_etl' AND DATAFLOW_NAME = 'data_flow_task_26' AND PARAMETER_NAME = 'TblAll_Recon_Source_ContainerName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_imagine_facs_recon_daily_etl', 'data_flow_task_27', 'TblAll_Recon_Source_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_imagine_facs_recon_daily_etl', 'data_flow_task_26', 'TblAll_Recon_Source_ContainerName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_imagine_facs_recon_daily_etl' AND DATAFLOW_NAME = 'data_flow_task_27' AND PARAMETER_NAME = 'TblAll_Recon_Source_FileName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_imagine_facs_recon_daily_etl' AND DATAFLOW_NAME = 'data_flow_task_26' AND PARAMETER_NAME = 'TblAll_Recon_Source_FileName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_imagine_facs_recon_daily_etl', 'data_flow_task_27', 'TblAll_Recon_Source_FileName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_imagine_facs_recon_daily_etl', 'data_flow_task_26', 'TblAll_Recon_Source_FileName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_imagine_facs_recon_daily_etl' AND DATAFLOW_NAME = 'data_flow_task_27' AND PARAMETER_NAME = 'TblAll_Recon_Source_FilePath')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_imagine_facs_recon_daily_etl' AND DATAFLOW_NAME = 'data_flow_task_26' AND PARAMETER_NAME = 'TblAll_Recon_Source_FilePath')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_imagine_facs_recon_daily_etl', 'data_flow_task_27', 'TblAll_Recon_Source_FilePath', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_imagine_facs_recon_daily_etl', 'data_flow_task_26', 'TblAll_Recon_Source_FilePath', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_imagine_facs_recon_daily_etl' AND DATAFLOW_NAME = 'data_flow_task_27' AND PARAMETER_NAME = 'TblAll_Recon_Destination_ContainerName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_imagine_facs_recon_daily_etl' AND DATAFLOW_NAME = 'data_flow_task_26' AND PARAMETER_NAME = 'TblAll_Recon_Destination_ContainerName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_imagine_facs_recon_daily_etl', 'data_flow_task_27', 'TblAll_Recon_Destination_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_imagine_facs_recon_daily_etl', 'data_flow_task_26', 'TblAll_Recon_Destination_ContainerName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_imagine_facs_recon_daily_etl' AND DATAFLOW_NAME = 'data_flow_task_27' AND PARAMETER_NAME = 'TblAll_Recon_Destination_FileName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_imagine_facs_recon_daily_etl' AND DATAFLOW_NAME = 'data_flow_task_26' AND PARAMETER_NAME = 'TblAll_Recon_Destination_FileName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_imagine_facs_recon_daily_etl', 'data_flow_task_27', 'TblAll_Recon_Destination_FileName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_imagine_facs_recon_daily_etl', 'data_flow_task_26', 'TblAll_Recon_Destination_FileName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_imagine_facs_recon_daily_etl' AND DATAFLOW_NAME = 'data_flow_task_27' AND PARAMETER_NAME = 'TblAll_Recon_Destination_FilePath')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_imagine_facs_recon_daily_etl' AND DATAFLOW_NAME = 'data_flow_task_26' AND PARAMETER_NAME = 'TblAll_Recon_Destination_FilePath')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_imagine_facs_recon_daily_etl', 'data_flow_task_27', 'TblAll_Recon_Destination_FilePath', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_imagine_facs_recon_daily_etl', 'data_flow_task_26', 'TblAll_Recon_Destination_FilePath', NULL /* PARAMETER_VALUE - user input */);
 
 -- ----------------------------------------------------------------------------------------------------
 -- Pipeline-level parameters (DATAFLOW_NAME NULL)
 -- ----------------------------------------------------------------------------------------------------
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_imagine_facs_recon_daily_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_270_sink_SchemaName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_imagine_facs_recon_daily_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_260_sink_SchemaName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_imagine_facs_recon_daily_etl', NULL, 'Data_Flow_Task_270_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_imagine_facs_recon_daily_etl', NULL, 'Data_Flow_Task_260_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_imagine_facs_recon_daily_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_270_sink_TableName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_imagine_facs_recon_daily_etl' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_260_sink_TableName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_imagine_facs_recon_daily_etl', NULL, 'Data_Flow_Task_270_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_imagine_facs_recon_daily_etl', NULL, 'Data_Flow_Task_260_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
 
 -- 8 parameter row(s).

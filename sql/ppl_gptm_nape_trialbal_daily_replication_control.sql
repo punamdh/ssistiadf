@@ -8,57 +8,57 @@
 -- ====================================================================================================
 
 -- ----------------------------------------------------------------------------------------------------
--- Data flow: data_flow_task_25
+-- Data flow: data_flow_task_24
 -- ----------------------------------------------------------------------------------------------------
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_gptm_nape_trialbal_daily' AND DATAFLOW_NAME = 'data_flow_task_25' AND PARAMETER_NAME = 'OLE_DB_Source_ContainerName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_gptm_nape_trialbal_daily' AND DATAFLOW_NAME = 'data_flow_task_24' AND PARAMETER_NAME = 'OLE_DB_Source_ContainerName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_gptm_nape_trialbal_daily', 'data_flow_task_25', 'OLE_DB_Source_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_gptm_nape_trialbal_daily', 'data_flow_task_24', 'OLE_DB_Source_ContainerName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_gptm_nape_trialbal_daily' AND DATAFLOW_NAME = 'data_flow_task_25' AND PARAMETER_NAME = 'OLE_DB_Source_FileName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_gptm_nape_trialbal_daily' AND DATAFLOW_NAME = 'data_flow_task_24' AND PARAMETER_NAME = 'OLE_DB_Source_FileName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_gptm_nape_trialbal_daily', 'data_flow_task_25', 'OLE_DB_Source_FileName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_gptm_nape_trialbal_daily', 'data_flow_task_24', 'OLE_DB_Source_FileName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_gptm_nape_trialbal_daily' AND DATAFLOW_NAME = 'data_flow_task_25' AND PARAMETER_NAME = 'OLE_DB_Source_FilePath')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_gptm_nape_trialbal_daily' AND DATAFLOW_NAME = 'data_flow_task_24' AND PARAMETER_NAME = 'OLE_DB_Source_FilePath')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_gptm_nape_trialbal_daily', 'data_flow_task_25', 'OLE_DB_Source_FilePath', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_gptm_nape_trialbal_daily', 'data_flow_task_24', 'OLE_DB_Source_FilePath', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_gptm_nape_trialbal_daily' AND DATAFLOW_NAME = 'data_flow_task_25' AND PARAMETER_NAME = 'OLE_DB_Destination_ContainerName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_gptm_nape_trialbal_daily' AND DATAFLOW_NAME = 'data_flow_task_24' AND PARAMETER_NAME = 'OLE_DB_Destination_ContainerName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_gptm_nape_trialbal_daily', 'data_flow_task_25', 'OLE_DB_Destination_ContainerName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_gptm_nape_trialbal_daily', 'data_flow_task_24', 'OLE_DB_Destination_ContainerName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_gptm_nape_trialbal_daily' AND DATAFLOW_NAME = 'data_flow_task_25' AND PARAMETER_NAME = 'OLE_DB_Destination_FileName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_gptm_nape_trialbal_daily' AND DATAFLOW_NAME = 'data_flow_task_24' AND PARAMETER_NAME = 'OLE_DB_Destination_FileName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_gptm_nape_trialbal_daily', 'data_flow_task_25', 'OLE_DB_Destination_FileName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_gptm_nape_trialbal_daily', 'data_flow_task_24', 'OLE_DB_Destination_FileName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_gptm_nape_trialbal_daily' AND DATAFLOW_NAME = 'data_flow_task_25' AND PARAMETER_NAME = 'OLE_DB_Destination_FilePath')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_gptm_nape_trialbal_daily' AND DATAFLOW_NAME = 'data_flow_task_24' AND PARAMETER_NAME = 'OLE_DB_Destination_FilePath')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_gptm_nape_trialbal_daily', 'data_flow_task_25', 'OLE_DB_Destination_FilePath', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_gptm_nape_trialbal_daily', 'data_flow_task_24', 'OLE_DB_Destination_FilePath', NULL /* PARAMETER_VALUE - user input */);
 
 -- ----------------------------------------------------------------------------------------------------
 -- Pipeline-level parameters (DATAFLOW_NAME NULL)
 -- ----------------------------------------------------------------------------------------------------
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_gptm_nape_trialbal_daily' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_250_sink_SchemaName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_gptm_nape_trialbal_daily' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_240_sink_SchemaName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_gptm_nape_trialbal_daily', NULL, 'Data_Flow_Task_250_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_gptm_nape_trialbal_daily', NULL, 'Data_Flow_Task_240_sink_SchemaName', NULL /* PARAMETER_VALUE - user input */);
 
-IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_gptm_nape_trialbal_daily' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_250_sink_TableName')
+IF NOT EXISTS (SELECT 1 FROM AZ_PARAMETERS WHERE PIPELINE_NAME = 'ppl_gptm_nape_trialbal_daily' AND DATAFLOW_NAME IS NULL AND PARAMETER_NAME = 'Data_Flow_Task_240_sink_TableName')
 INSERT INTO AZ_PARAMETERS
     (PIPELINE_NAME, DATAFLOW_NAME, PARAMETER_NAME, PARAMETER_VALUE)
 VALUES
-    ('ppl_gptm_nape_trialbal_daily', NULL, 'Data_Flow_Task_250_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
+    ('ppl_gptm_nape_trialbal_daily', NULL, 'Data_Flow_Task_240_sink_TableName', NULL /* PARAMETER_VALUE - user input */);
 
 -- 8 parameter row(s).

@@ -53,14 +53,14 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlserver_utility_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "EXEC sp_ssis_log_insert_update\n @exec_pt  = 'START',\n @proc_pack_nm  =  @{variables('sProcessName')},\n @comment = @{variables('sMessage')}",
+            "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sMessage NVARCHAR(MAX);\nEXEC sp_ssis_log_insert_update\n @exec_pt  = 'START',\n @proc_pack_nm  =  @sProcessName,\n @comment = @sMessage;",
             "type" : "Expression"
           }
         } ],
@@ -191,40 +191,32 @@
             "dataflow" : {
               "referenceName" : "data_flow_task_daily_file_load_1",
               "type" : "DataFlowReference",
-              "parameters" : {
-                "OLEDBDestination_outputfilename" : {
-                  "type" : "Expression",
-                  "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_Daily_File_Load_1_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-                }
-              },
+              "parameters" : { },
               "datasetParameters" : {
+                "LookupLKPTABLE" : {
+                  "TableName" : {
+                    "value" : null,
+                    "type" : "Expression"
+                  },
+                  "Schema" : {
+                    "value" : null,
+                    "type" : "Expression"
+                  }
+                },
                 "OLEDBDestination" : {
                   "Container" : {
                     "value" : "@activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_Daily_File_Load_1_OLEDBDestination_ContainerName",
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_Daily_File_Load_1_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_Daily_File_Load_1_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
                     "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_Daily_File_Load_1_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                     "type" : "Expression"
-                  }
-                },
-                "LookupLKPTABLE" : {
-                  "Container" : {
-                    "value" : "@activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_Daily_File_Load_1_LookupLKPTABLE_ContainerName",
-                    "type" : "Expression"
                   },
-                  "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_Daily_File_Load_1_LookupLKPTABLE_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                    "type" : "Expression"
-                  },
-                  "Directory" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_Daily_File_Load_1_LookupLKPTABLE_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                    "type" : "Expression"
-                  }
+                  "ColumnDelimiter" : ","
                 },
                 "FlatFileSource" : {
                   "Container" : {
@@ -232,7 +224,7 @@
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_Daily_File_Load_1_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_Daily_File_Load_1_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
@@ -243,13 +235,7 @@
                 }
               }
             },
-            "compute" : null,
-            "staging" : {
-              "folderPath" : {
-                "value" : "@pipeline().parameters.Data_Flow_Task_Daily_File_Load_1_StagingFolderPath",
-                "type" : "Expression"
-              }
-            }
+            "compute" : null
           }
         }, {
           "name" : "CPD_Data_Flow_Task_Daily_File_Load_10",
@@ -263,14 +249,14 @@
           "onInactiveMarkAs" : null,
           "typeProperties" : {
             "source" : {
-              "type" : "ParquetSource"
+              "type" : "DelimitedTextSource"
             },
             "sink" : {
-              "type" : "SqlServerSink"
+              "type" : "AzureSqlMISink"
             }
           },
           "inputs" : [ {
-            "referenceName" : "genric_parquet",
+            "referenceName" : "Generic_File_SRC",
             "type" : "DatasetReference",
             "parameters" : {
               "Container" : {
@@ -278,13 +264,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_Daily_File_Load_1_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_Daily_File_Load_1_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_Daily_File_Load_1_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           } ],
           "outputs" : [ {
@@ -313,14 +300,14 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_MSOLEDBSQL_1_2",
+            "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
             "scripts" : [ {
               "type" : "NonQuery",
               "text" : {
-                "value" : "\n\nINSERT INTO [ReconControl].[dbo].[tbl_Broadridge_Affirmations_PreSettlements]\n(\t\n\t[loadDate],\n\t[CLIENT],\n\t[PRODUCT],\n\t[ACCOUNT_NUMBER],\n\t[TYPE],\n\t[Chk],\n\t[ACCOUNT_NAME] ,\n\t[CUSIP],\n\t[Symbol],\n\t[Quantity],\n\t[ORIGINAL_PRICE] ,\n\t[NET_AMOUNT],\n\t[DTC],\n\t[CUSTOMER_NUMBER],\n\t[MARKET_STATUS],\n\t[CageKey],\n\t[BuySell],\n\t[TRADE_DATE],\n\t[SETTLEMENT_DATE],\n\t[AFFIRMATION_DATE],\n\t[AFFIRMED],\n\t[IDControl],\n\t[Blotter],\n\t[INV],\n\t[BRRepID],\n\t[SALES_PERSON] ,\n\t[SALES_ASSISTANT] ,\n\t[SALES_MANAGER] ,\n\t[BACK_UP] ,\n\t[SALES_GROUP] ,\n\t[ADP_NUMBER],\n\t[Description] ,\n\t[TRADE_NUMBER],\n\t[IsCancel],\n\t[OFFSET],\n\t[Currency],\n\t[Origin],\n\t[CPNRATE] ,\n\t[LegalID],\n\t[LegalName],\n\t[COMMENTS] ,\n\t[CommentDate],\n\t[Commenter],\n\t[Reason] ,\n\t[BRRR],\n\t[DO_CLH_NBR],\n\t[CLIENT_CLNAME_PROD],\n\t[CounterParty] ,\n\t[POSITION_GROUP_DESCRIPTION] ,\n\t[SPIN],\n\t[AGENTINTACCOUNTNUMBER],\n\t[DTCAGENTBANKNUMBER],\n\t[DTCINSTID]\n)\nSELECT \n\ta.[loadDate],\n\ta.[CLIENT],\n\ta.[PRODUCT],\n\ta.[ACCOUNT_NUMBER],\n\ta.[TYPE],\n\ta.[Chk],\n\ta.[ACCOUNT_NAME] ,\n\ta.[CUSIP],\n\ta.[Symbol],\n\ta.[Quantity],\n\ta.[ORIGINAL_PRICE] ,\n\ta.[NET_AMOUNT],\n\ta.[DTC],\n\ta.[CUSTOMER_NUMBER],\n\ta.[MARKET_STATUS],\n\ta.[CageKey],\n\ta.[BuySell],\n\ta.[TRADE_DATE],\n\ta.[SETTLEMENT_DATE],\n\ta.[AFFIRMATION_DATE],\n\ta.[AFFIRMED],\n\ta.[IDControl],\n\ta.[Blotter],\n\ta.[INV],\n\ta.[BRRepID],\n\ta.[SALES_PERSON] ,\n\ta.[SALES_ASSISTANT] ,\n\ta.[SALES_MANAGER] ,\n\ta.[BACK_UP] ,\n\ta.[SALES_GROUP] ,\n\ta.[ADP_NUMBER],\n\ta.[Description] ,\n\ta.[TRADE_NUMBER],\n\ta.[IsCancel],\n\ta.[OFFSET],\n\ta.[Currency],\n\ta.[Origin],\n\ta.[CPNRATE] ,\n\ta.[LegalID],\n\ta.[LegalName],\n\ta.[COMMENTS] ,\n\ta.[CommentDate],\n\ta.[Commenter],\n\ta.[Reason] ,\n\ta.[BRRR],\n\ta.[DO_CLH_NBR],\n\ta.[CLIENT_CLNAME_PROD],\n\ta.[CounterParty] ,\n\ta.[POSITION_GROUP_DESCRIPTION] ,\n\ta.[SPIN],\n\ta.[AGENTINTACCOUNTNUMBER],\n\ta.[DTCAGENTBANKNUMBER],\n\ta.[DTCINSTID]\nFROM [ReconControl].[dbo].[tbl_Broadridge_Affirmations_PreSettlements_Staging] a\nLEFT OUTER JOIN [ReconControl].[dbo].[tbl_Broadridge_Affirmations_PreSettlements] b ON a.TRADE_DATE = b.TRADE_DATE\nWHERE ((a.IDControl is not null) and a.IDControl <> '') \nAND a.blotter not in ('6n','8n')\nAND b.TRADE_DATE IS NULL\n\n\n\n",
+                "value" : "INSERT INTO [ReconControl].[dbo].[tbl_Broadridge_Affirmations_PreSettlements]\n(\t\n\t[loadDate],\n\t[CLIENT],\n\t[PRODUCT],\n\t[ACCOUNT_NUMBER],\n\t[TYPE],\n\t[Chk],\n\t[ACCOUNT_NAME] ,\n\t[CUSIP],\n\t[Symbol],\n\t[Quantity],\n\t[ORIGINAL_PRICE] ,\n\t[NET_AMOUNT],\n\t[DTC],\n\t[CUSTOMER_NUMBER],\n\t[MARKET_STATUS],\n\t[CageKey],\n\t[BuySell],\n\t[TRADE_DATE],\n\t[SETTLEMENT_DATE],\n\t[AFFIRMATION_DATE],\n\t[AFFIRMED],\n\t[IDControl],\n\t[Blotter],\n\t[INV],\n\t[BRRepID],\n\t[SALES_PERSON] ,\n\t[SALES_ASSISTANT] ,\n\t[SALES_MANAGER] ,\n\t[BACK_UP] ,\n\t[SALES_GROUP] ,\n\t[ADP_NUMBER],\n\t[Description] ,\n\t[TRADE_NUMBER],\n\t[IsCancel],\n\t[OFFSET],\n\t[Currency],\n\t[Origin],\n\t[CPNRATE] ,\n\t[LegalID],\n\t[LegalName],\n\t[COMMENTS] ,\n\t[CommentDate],\n\t[Commenter],\n\t[Reason] ,\n\t[BRRR],\n\t[DO_CLH_NBR],\n\t[CLIENT_CLNAME_PROD],\n\t[CounterParty] ,\n\t[POSITION_GROUP_DESCRIPTION] ,\n\t[SPIN],\n\t[AGENTINTACCOUNTNUMBER],\n\t[DTCAGENTBANKNUMBER],\n\t[DTCINSTID]\n)\nSELECT \n\ta.[loadDate],\n\ta.[CLIENT],\n\ta.[PRODUCT],\n\ta.[ACCOUNT_NUMBER],\n\ta.[TYPE],\n\ta.[Chk],\n\ta.[ACCOUNT_NAME] ,\n\ta.[CUSIP],\n\ta.[Symbol],\n\ta.[Quantity],\n\ta.[ORIGINAL_PRICE] ,\n\ta.[NET_AMOUNT],\n\ta.[DTC],\n\ta.[CUSTOMER_NUMBER],\n\ta.[MARKET_STATUS],\n\ta.[CageKey],\n\ta.[BuySell],\n\ta.[TRADE_DATE],\n\ta.[SETTLEMENT_DATE],\n\ta.[AFFIRMATION_DATE],\n\ta.[AFFIRMED],\n\ta.[IDControl],\n\ta.[Blotter],\n\ta.[INV],\n\ta.[BRRepID],\n\ta.[SALES_PERSON] ,\n\ta.[SALES_ASSISTANT] ,\n\ta.[SALES_MANAGER] ,\n\ta.[BACK_UP] ,\n\ta.[SALES_GROUP] ,\n\ta.[ADP_NUMBER],\n\ta.[Description] ,\n\ta.[TRADE_NUMBER],\n\ta.[IsCancel],\n\ta.[OFFSET],\n\ta.[Currency],\n\ta.[Origin],\n\ta.[CPNRATE] ,\n\ta.[LegalID],\n\ta.[LegalName],\n\ta.[COMMENTS] ,\n\ta.[CommentDate],\n\ta.[Commenter],\n\ta.[Reason] ,\n\ta.[BRRR],\n\ta.[DO_CLH_NBR],\n\ta.[CLIENT_CLNAME_PROD],\n\ta.[CounterParty] ,\n\ta.[POSITION_GROUP_DESCRIPTION] ,\n\ta.[SPIN],\n\ta.[AGENTINTACCOUNTNUMBER],\n\ta.[DTCAGENTBANKNUMBER],\n\ta.[DTCINSTID]\nFROM [ReconControl].[dbo].[tbl_Broadridge_Affirmations_PreSettlements_Staging] a\nLEFT OUTER JOIN [ReconControl].[dbo].[tbl_Broadridge_Affirmations_PreSettlements] b ON a.TRADE_DATE = b.TRADE_DATE\nWHERE ((a.IDControl is not null) and a.IDControl <> '') \nAND a.blotter not in ('6n','8n')\nAND b.TRADE_DATE IS NULL\n\n\n\n",
                 "type" : "Expression"
               }
             } ],
@@ -338,7 +325,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_MSOLEDBSQL_1_2",
+            "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -363,7 +350,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_MSOLEDBSQL_1_2",
+            "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -429,7 +416,7 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.File_System_Task_0_source_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.File_System_Task_0_source_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
@@ -448,7 +435,7 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.File_System_Task_0_sink_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.File_System_Task_0_sink_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
@@ -536,14 +523,14 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlserver_utility_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "EXEC sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  =  @{variables('sProcessName')},\n @comment = @{variables('sMessage')},\n @status = 'Failure',\n @num_of_records = -1,\n @actual_records = -2,\n @FileName='N/A'",
+            "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sMessage NVARCHAR(MAX);\nEXEC sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  =  @sProcessName,\n @comment = @sMessage,\n @status = 'Failure',\n @num_of_records = -1,\n @actual_records = -2,\n @FileName='N/A';",
             "type" : "Expression"
           }
         } ],
@@ -561,50 +548,59 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlserver_utility_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "EXEC sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  = @{variables('sProcessName')},\n @comment = @{variables('sMessage')},\n @status = 'Success',\n @num_of_records = @{variables('nExpectedRows')},\n @actual_records = @{variables('nActualRows')},\n @FileName='N/A'",
+            "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sMessage NVARCHAR(MAX);\nDECLARE @nExpectedRows INT;\nDECLARE @nActualRows INT;\nEXEC sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  = @sProcessName,\n @comment = @sMessage,\n @status = 'Success',\n @num_of_records = @nExpectedRows,\n @actual_records = @nActualRows,\n @FileName='N/A';",
             "type" : "Expression"
           }
         } ],
         "scriptBlockExecutionTimeout" : null
       }
     }, {
-      "name" : "EP_Failure_Email",
-      "type" : "ExecutePipeline",
-      "policy" : null,
+      "name" : "Failure_Email",
+      "type" : "WebActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
       "dependsOn" : [ {
         "activity" : "ST_Log_Failure_0",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
-      "userProperties" : null,
-      "state" : null,
       "description" : "Send Mail Task",
-      "onInactiveMarkAs" : null,
       "typeProperties" : {
-        "pipeline" : {
-          "referenceName" : "Generic_email",
-          "type" : "PipelineReference"
+        "method" : "POST",
+        "headers" : {
+          "Content-Type" : "application/json"
         },
-        "waitOnCompletion" : true,
-        "parameters" : {
-          "Pipeline_Name" : {
-            "value" : "@pipeline().Pipeline",
-            "type" : "Expression"
-          }
+        "url" : {
+          "value" : "@pipeline().parameters.SendMail_Url",
+          "type" : "Expression"
+        },
+        "body" : {
+          "from" : "@variables('sFrom')",
+          "to" : "@variables('sTo')",
+          "subject" : "@concat(variables('sSubject'),'_FAILURE')",
+          "body" : "@concat(variables('sMessage'),' failed')",
+          "importance" : "Normal",
+          "smtpConnection" : "SMTP",
+          "smtpServer" : "mxtest.wellsfargo.com"
         }
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
     "parameters" : {
-      "Data_Flow_Task_Daily_File_Load_1_StagingFolderPath" : {
+      "SendMail_Url" : {
         "type" : "String",
         "defaultValue" : ""
       }

@@ -6,28 +6,28 @@
     "type" : "MappingDataFlow",
     "description" : "Data Flow Task",
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
     "typeProperties" : {
       "sources" : [ {
-        "name" : "FlatFileSource",
+        "name" : "TblAllReconSource",
         "dataset" : {
-          "referenceName" : "Generic_File_SRC",
+          "referenceName" : "LOBReportingAndSolutions",
           "type" : "DatasetReference"
         }
       } ],
       "sinks" : [ {
         "dataset" : {
-          "referenceName" : "genric_parquet",
+          "referenceName" : "Generic_File_TGT",
           "type" : "DatasetReference"
         },
-        "name" : "tblGSFDailyWFSIWFBNReportAnalystsMapping"
+        "name" : "TblAllReconDestination"
       } ],
       "transformations" : [ {
-        "name" : "LoadDateFilename",
+        "name" : "ToAddLoadDate",
         "description" : "Creates new column values by applying expressions to transformation input columns. Create new columns or overwrite existing ones. For example, concatenate the values from the 'first name' and 'last name' column to make a 'full name' column."
       } ],
-      "script" : "parameters{\n\tsFilename2 as string (),\n\ttblGSFDailyWFSIWFBNReportAnalystsMapping_outputfilename as string ()\n}\n\nsource(output(\n\t\tCreatedBy as string,\n\t\t{Full Name} as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource derive(LoadDate = toString((currentTimestamp())),\n\t\tFilename = toString(($sFilename2))) ~> LoadDateFilename\nLoadDateFilename sink(input(\n\t\tLoadDate as string,\n\t\tCreatedBy as string,\n\t\tFullName as string,\n\t\tFilename as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tLoadDate,\n\t\tCreatedBy,\n\t\tFullName = {Full Name},\n\t\tFilename),\n\tpartitionFileNames:[($tblGSFDailyWFSIWFBNReportAnalystsMapping_outputfilename)],\n\tpartitionBy('hash', 1)) ~> tblGSFDailyWFSIWFBNReportAnalystsMapping"
+      "script" : "\n\nsource(output(\n\t\tEFFDATE as timestamp,\n\t\tSYSTEMRECORD as string,\n\t\tCUSIP as string,\n\t\tTYPE as string,\n\t\tPC as string,\n\t\tSTRIKE as decimal(24,8),\n\t\tEXPIRATION as integer,\n\t\tSTRATEGY as string,\n\t\tGROUPNAME as string,\n\t\tBOOKNAME as string,\n\t\tLEGALENTITY as string,\n\t\tRC as string,\n\t\tCUSTOMERTYPE as string,\n\t\tIMAGINELONGNAME as string,\n\t\tHOLDID as integer,\n\t\tCURRMARK as decimal(24,8),\n\t\tCURRQTY as decimal(24,8),\n\t\tCURRMKTVALUSD as decimal(24,8)\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tisolationLevel: 'READ_UNCOMMITTED',\n\tquery: 'SELECT  \tTA.EFFDATE \t,SYSTEMRECORD \t,TA.CUSIP \t,TA.[TYPE] \t,TA.PC \t,STRIKE \t,TA.EXPIRATION \t,upper(STRATEGY) as STRATEGY \t,GROUPNAME \t,BOOKNAME \t,LEGALENTITY \t,RC \t,TA.CUSTOMERTYPE \t,IMAGINELONGNAME \t,HOLDID \t,CURRMARK \t,CURRQTY \t,CURRMKTVALUSD \t FROM  \tFACSEDS.dbo.IMAGINE_TBLALL TA  \tINNER JOIN\t ( SELECT  CUSIP ,[TYPE] ,PC ,EXPIRATION ,TAB.EFFDATE ,CUSTOMERTYPE FROM  FACSEDS.DBO.IMAGINE_TBLALL TAB WHERE  \tcast(TAB.EFFDATE as date)>= dateadd(d, -1 , dateadd(year, -1, getdate())) \tAND TAB.SYSTEMRECORD IN (\\'MERCURYTRADE\\',\\'MERCURYTRADEERROR\\') \tAND CURRMKTVALUSD <> 0 \tAND TAB.LEDGER NOT LIKE \\'%TEST%\\'  \tAND TAB.LEDGER NOT LIKE \\'%MANUAL%\\' \tAND TAB.CUSTOMERTYPE in ( \\'INTRACO\\',\\'INTERCO\\') \t\tGROUP BY  \t\tCUSIP \t\t,[TYPE] \t\t,PC \t\t,EXPIRATION \t\t,TAB.EFFDATE \t\t,CUSTOMERTYPE \tHAVING \t\tSUM(COALESCE(CURRMKTVALUSD,0)) not between -1 and +1\t\t)Y  \t\tON  \t\t\t\t Y.EXPIRATION=TA.EXPIRATION  \t\t\t\tAND Y.[TYPE]=TA.[TYPE] \t\tand TA.EFFDATE=y.EFFDATE and Y.CustomerType=TA.CustomerType \t\t WHERE  \t cast(TA.EFFDATE as date) >= dateadd(d, -1 , dateadd(year, -1, getdate())) \tAND TA.SYSTEMRECORD IN (\\'MERCURYTRADE\\',\\'MERCURYTRADEERROR\\') \tAND CURRMKTVALUSD <> 0 \tAND TA.LEDGER NOT LIKE \\'%TEST%\\'  \tAND TA.LEDGER NOT LIKE \\'%MANUAL%\\'  \tAND TA.CUSTOMERTYPE in ( \\'INTRACO\\',\\'INTERCO\\')',\n\tformat: 'query',\n\tstaged:false) ~> TblAllReconSource\nTblAllReconSource derive(ToAddLoadDate = currentTimestamp()) ~> ToAddLoadDate\nToAddLoadDate sink(input(\n\t\tGroupName as string,\n\t\tCurrQty as decimal(24,8),\n\t\tLegalEntity as string,\n\t\tCurrMark as decimal(24,8),\n\t\tBookName as string,\n\t\tStrike as decimal(24,8),\n\t\tExpiration as integer,\n\t\tLoad_Date as timestamp 'dd-MM-yyyy',\n\t\tEffDate as timestamp 'dd-MM-yyyy',\n\t\tCustomerType as string,\n\t\tCusip as string,\n\t\tImagineLongName as string,\n\t\tRC as string,\n\t\tHoldID as integer,\n\t\tType as string,\n\t\tPC as string,\n\t\tStrategy as string,\n\t\tSystemRecord as string,\n\t\tCurrMktValUsd as decimal(24,8)\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tGroupName = GROUPNAME,\n\t\tCurrQty = CURRQTY,\n\t\tLegalEntity = LEGALENTITY,\n\t\tCurrMark = CURRMARK,\n\t\tBookName = BOOKNAME,\n\t\tStrike = STRIKE,\n\t\tExpiration = EXPIRATION,\n\t\tLoad_Date = ToAddLoadDate,\n\t\tEffDate = EFFDATE,\n\t\tCustomerType = CUSTOMERTYPE,\n\t\tCusip = CUSIP,\n\t\tImagineLongName = IMAGINELONGNAME,\n\t\tRC,\n\t\tHoldID = HOLDID,\n\t\tType = TYPE,\n\t\tPC,\n\t\tStrategy = STRATEGY,\n\t\tSystemRecord = SYSTEMRECORD,\n\t\tCurrMktValUsd = CURRMKTVALUSD)) ~> TblAllReconDestination"
     }
   }
 }

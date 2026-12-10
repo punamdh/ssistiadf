@@ -127,7 +127,7 @@
           "type" : "Expression"
         },
         "condition" : {
-          "value" : "@and(equals(item().type, 'File'), endswith(item().name, 'HumanErrorTotal.csv*'))",
+          "value" : "@and(equals(item().type, 'File'), contains(item().name, 'HumanErrorTotal.csv'))",
           "type" : "Expression"
         }
       }
@@ -239,20 +239,30 @@
             "dataflow" : {
               "referenceName" : "data_flow_task_72",
               "type" : "DataFlowReference",
-              "parameters" : {
-                "OLEDBDestination_outputfilename" : {
-                  "type" : "Expression",
-                  "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_72_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-                }
-              },
+              "parameters" : { },
               "datasetParameters" : {
+                "OLEDBDestination" : {
+                  "Container" : {
+                    "value" : "@activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_72_OLEDBDestination_ContainerName",
+                    "type" : "Expression"
+                  },
+                  "FileName" : {
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_72_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                    "type" : "Expression"
+                  },
+                  "Directory" : {
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_72_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                    "type" : "Expression"
+                  },
+                  "ColumnDelimiter" : ","
+                },
                 "FlatFileSource" : {
                   "Container" : {
                     "value" : "@activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_72_FlatFileSource_ContainerName",
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_72_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_72_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
@@ -260,30 +270,10 @@
                     "type" : "Expression"
                   },
                   "ColumnDelimiter" : ","
-                },
-                "OLEDBDestination" : {
-                  "Container" : {
-                    "value" : "@activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_72_OLEDBDestination_ContainerName",
-                    "type" : "Expression"
-                  },
-                  "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_72_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                    "type" : "Expression"
-                  },
-                  "Directory" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_72_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                    "type" : "Expression"
-                  }
                 }
               }
             },
-            "compute" : null,
-            "staging" : {
-              "folderPath" : {
-                "value" : "@pipeline().parameters.Data_Flow_Task_72_StagingFolderPath",
-                "type" : "Expression"
-              }
-            }
+            "compute" : null
           }
         }, {
           "name" : "CPD_Data_Flow_Task_720",
@@ -297,14 +287,14 @@
           "onInactiveMarkAs" : null,
           "typeProperties" : {
             "source" : {
-              "type" : "ParquetSource"
+              "type" : "DelimitedTextSource"
             },
             "sink" : {
-              "type" : "SqlServerSink"
+              "type" : "AzureSqlMISink"
             }
           },
           "inputs" : [ {
-            "referenceName" : "genric_parquet",
+            "referenceName" : "Generic_File_SRC",
             "type" : "DatasetReference",
             "parameters" : {
               "Container" : {
@@ -312,13 +302,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_72_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_72_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_72_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           } ],
           "outputs" : [ {
@@ -354,7 +345,7 @@
             "scripts" : [ {
               "type" : "NonQuery",
               "text" : {
-                "value" : "\nexec [dcm_dataloads].[tablebackup] @table_name = N'HumanErrorTotal';\n\n\n",
+                "value" : "exec [dcm_dataloads].[tablebackup] @table_name = N'HumanErrorTotal';\n\n\n",
                 "type" : "Expression"
               }
             } ],
@@ -396,7 +387,7 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Move_File_to_Completed_folder_0_source_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Move_File_to_Completed_folder_0_source_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
@@ -415,7 +406,7 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Move_File_to_Completed_folder_0_sink_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Move_File_to_Completed_folder_0_sink_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
@@ -459,11 +450,49 @@
         "enableLogging" : false,
         "storeSettings" : null
       }
+    }, {
+      "name" : "Send_Mail_Task",
+      "type" : "WebActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "DEL_Move_File_to_Completed_folder_0_1",
+        "dependencyConditions" : [ "Failed", "Skipped" ]
+      } ],
+      "description" : "Send Mail Task",
+      "typeProperties" : {
+        "method" : "POST",
+        "headers" : {
+          "Content-Type" : "application/json"
+        },
+        "url" : {
+          "value" : "@pipeline().parameters.SendMail_Url",
+          "type" : "Expression"
+        },
+        "body" : {
+          "from" : "@variables('FromEmail')",
+          "to" : "@variables('ToEmail')",
+          "subject" : "@concat('SSIS Execution Failed: ',pipeline().Pipeline,', User: ',variables('userName'),', Machine: ',pipeline().DataFactory)",
+          "body" : "@concat('Error Code :',string(variables('ErrorCode')),'\\n','Machine Name :',pipeline().DataFactory,'\\n','Error Description :',variables('ErrorDescription'),'\\n','Start Time :',string(pipeline().TriggerTime))",
+          "importance" : "Normal",
+          "smtpConnection" : "SMTP",
+          "smtpServer" : "mxtest.wellsfargo.com"
+        }
+      }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/DARE/DARE_NAS_SpFiles"
+      "name" : "wellsfargo_10_Dec/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/DARE/DARE_NAS_SpFiles"
     },
     "parameters" : {
+      "SendMail_Url" : {
+        "type" : "String",
+        "defaultValue" : ""
+      },
       "SMTP_MailServer" : {
         "type" : "string",
         "defaultValue" : " "
@@ -479,10 +508,6 @@
       "DARE_ServerName" : {
         "type" : "string",
         "defaultValue" : " "
-      },
-      "Data_Flow_Task_72_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
       },
       "Logging_InitialCatalog" : {
         "type" : "string",

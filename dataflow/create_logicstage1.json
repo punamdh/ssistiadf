@@ -6,25 +6,25 @@
     "type" : "MappingDataFlow",
     "description" : "Data Flow Task",
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
     },
     "typeProperties" : {
       "sources" : [ {
         "name" : "fromtblY14TradeTestingStage1a",
         "dataset" : {
-          "referenceName" : "genric_parquet",
+          "referenceName" : "DRSAUTOSYSUAT_ReconControl",
           "type" : "DatasetReference"
         }
       } ],
       "sinks" : [ {
         "dataset" : {
-          "referenceName" : "genric_parquet",
+          "referenceName" : "Generic_File_TGT",
           "type" : "DatasetReference"
         },
         "name" : "totblY14TradeTestingLogicStage1"
       } ],
       "transformations" : [ ],
-      "script" : "parameters{\n\ttotblY14TradeTestingLogicStage1_outputfilename as string ()\n}\n\nsource(output(\n\t\tlogicCount as integer,\n\t\ttradeCount as integer,\n\t\tSOR as string,\n\t\tRiskRating as string,\n\t\tlogic as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> fromtblY14TradeTestingStage1a\nfromtblY14TradeTestingStage1a sink(input(\n\t\tlogicCount as integer,\n\t\ttradeCount as integer,\n\t\tSOR as string,\n\t\tRiskRating as string,\n\t\tlogic as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tlogicCount,\n\t\ttradeCount,\n\t\tSOR,\n\t\tRiskRating,\n\t\tlogic),\n\tpartitionFileNames:[($totblY14TradeTestingLogicStage1_outputfilename)],\n\tpartitionBy('hash', 1)) ~> totblY14TradeTestingLogicStage1"
+      "script" : "\n\nsource(output(\n\t\tlogicCount as integer,\n\t\ttradeCount as integer,\n\t\tSOR as string,\n\t\tRiskRating as string,\n\t\tlogic as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tisolationLevel: 'READ_UNCOMMITTED',\n\tquery: 'SELECT  [SOR] ,RiskRating ,COUNT(1) as tradeCount ,IIF(RiskRating = \\'High\\',\\'75%\\', \\'25%\\') as logic ,cast(IIF(RiskRating = \\'High\\',round(COUNT(1) * .75,0), round(COUNT(1) * .25,0)) as int) as logicCount FROM [ReconControl].[dbo].[tbl_Y14_Trade_Testing_Stage1a] where RiskRating is not null group by  [SOR] ,RiskRating',\n\tformat: 'query',\n\tstaged:false) ~> fromtblY14TradeTestingStage1a\nfromtblY14TradeTestingStage1a sink(input(\n\t\tlogicCount as integer,\n\t\ttradeCount as integer,\n\t\tSOR as string,\n\t\tRiskRating as string,\n\t\tlogic as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tlogicCount,\n\t\ttradeCount,\n\t\tSOR,\n\t\tRiskRating,\n\t\tlogic)) ~> totblY14TradeTestingLogicStage1"
     }
   }
 }
