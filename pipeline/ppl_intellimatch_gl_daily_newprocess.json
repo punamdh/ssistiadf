@@ -42,18 +42,103 @@
         "firstRowOnly" : true
       }
     }, {
-      "name" : "ST_clear_table_0",
-      "type" : "Script",
+      "name" : "FRE_FE_Archive_Files",
+      "type" : "ForEach",
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "LKP_Fetch_Param",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "items" : {
+          "value" : "@createArray(activity('LKP_Fetch_Param').output.firstRow.tbl_Intellimatch_GL_daily_NewProcess_IntellimatchSnapshot_FilePath, activity('LKP_Fetch_Param').output.firstRow.tbl_Intellimatch_GL_daily_NewProcess_tblIntellimatchGlDailyNewProcess_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_to_Nostro_report_table_tblIntellimatchGlDailyNostros_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_to_Nostro_report_table_tblIntellimatchGlDailyNostrosReport_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_to_Nostros_tbl_newProcess_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_to_Nostros_tbl_tblIntellimatchGlDailyNostros_FilePath)",
+          "type" : "Expression"
+        },
+        "activities" : [ {
+          "name" : "CPD_CP_Archive",
+          "type" : "Copy",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "source" : {
+              "type" : "BinarySource",
+              "storeSettings" : {
+                "wildcardFileName" : "*.csv",
+                "type" : "AzureBlobStorageReadSettings",
+                "recursive" : true,
+                "wildcardFolderPath" : {
+                  "value" : "@item()",
+                  "type" : "Expression"
+                },
+                "modifiedDatetimeEnd" : {
+                  "value" : "@adddays(pipeline().TriggerTime, -1, 'yyyy-MM-dd')",
+                  "type" : "Expression"
+                },
+                "deleteFilesAfterCompletion" : true
+              },
+              "formatSettings" : {
+                "type" : "BinaryReadSettings"
+              }
+            },
+            "sink" : {
+              "type" : "BinarySink",
+              "storeSettings" : {
+                "type" : "AzureBlobStorageWriteSettings",
+                "copyBehavior" : "PreserveHierarchy",
+                "metadata" : [ {
+                  "name" : "original_last_modified",
+                  "value" : "$$LASTMODIFIED"
+                } ]
+              }
+            },
+            "enableStaging" : false
+          },
+          "inputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@item()",
+                "type" : "Expression"
+              }
+            }
+          } ],
+          "outputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@concat(pipeline().parameters.p_ArchiveFolder, '/', item())",
+                "type" : "Expression"
+              }
+            }
+          } ]
+        } ],
+        "isSequential" : true
+      }
+    }, {
+      "name" : "ST_clear_table_0",
+      "type" : "Script",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "FRE_FE_Archive_Files",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -114,12 +199,7 @@
         "dataflow" : {
           "referenceName" : "tbl_intellimatch_gl_daily_newprocess",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "tblIntellimatchGlDailyNewProcess_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.tbl_Intellimatch_GL_daily_NewProcess_tblIntellimatchGlDailyNewProcess_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
             "IntellimatchSnapshot" : {
               "Container" : {
@@ -127,13 +207,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.tbl_Intellimatch_GL_daily_NewProcess_IntellimatchSnapshot_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.tbl_Intellimatch_GL_daily_NewProcess_IntellimatchSnapshot_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.tbl_Intellimatch_GL_daily_NewProcess_IntellimatchSnapshot_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
             "tblIntellimatchGlDailyNewProcess" : {
               "Container" : {
@@ -141,23 +222,18 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.tbl_Intellimatch_GL_daily_NewProcess_tblIntellimatchGlDailyNewProcess_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.tbl_Intellimatch_GL_daily_NewProcess_tblIntellimatchGlDailyNewProcess_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.tbl_Intellimatch_GL_daily_NewProcess_tblIntellimatchGlDailyNewProcess_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.tbl_Intellimatch_GL_daily_NewProcess_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_tbl_Intellimatch_GL_daily_NewProcess0",
@@ -171,14 +247,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -186,13 +262,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.tbl_Intellimatch_GL_daily_NewProcess_tblIntellimatchGlDailyNewProcess_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.tbl_Intellimatch_GL_daily_NewProcess_tblIntellimatchGlDailyNewProcess_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.tbl_Intellimatch_GL_daily_NewProcess_tblIntellimatchGlDailyNewProcess_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -241,7 +318,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -266,7 +343,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -291,7 +368,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -316,7 +393,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -330,53 +407,71 @@
         "scriptBlockExecutionTimeout" : null
       }
     }, {
-      "name" : "EP_Failure_Email",
-      "type" : "ExecutePipeline",
-      "policy" : null,
+      "name" : "Failure_Email",
+      "type" : "WebActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
       "dependsOn" : [ {
         "activity" : "ST_Update_Manager_column_0",
         "dependencyConditions" : [ "Failed" ]
       } ],
-      "userProperties" : null,
-      "state" : null,
       "description" : "Send Mail Task",
-      "onInactiveMarkAs" : null,
       "typeProperties" : {
-        "pipeline" : {
-          "referenceName" : "Generic_email",
-          "type" : "PipelineReference"
+        "method" : "POST",
+        "headers" : {
+          "Content-Type" : "application/json"
         },
-        "waitOnCompletion" : true,
-        "parameters" : {
-          "Pipeline_Name" : {
-            "value" : "@pipeline().Pipeline",
-            "type" : "Expression"
-          }
+        "url" : {
+          "value" : "@pipeline().parameters.SendMail_Url",
+          "type" : "Expression"
+        },
+        "body" : {
+          "from" : "@string((variables('sFROM')))",
+          "to" : "@variables('sTO')",
+          "subject" : "@concat(string((variables('sWFS'))),string((variables('sEnvironment'))),'_',string((variables('sProcessName'))),'_FAILURE')",
+          "body" : "@variables('sRecordsLoadeddaily')",
+          "importance" : "Normal",
+          "smtpConnection" : "SMTP",
+          "smtpServer" : "mxtest.wellsfargo.com"
         }
       }
     }, {
-      "name" : "EP_Success_Email",
-      "type" : "ExecutePipeline",
-      "policy" : null,
+      "name" : "Success_Email",
+      "type" : "WebActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
       "dependsOn" : [ {
         "activity" : "ST_Update_Manager_column_0",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
-      "userProperties" : null,
-      "state" : null,
       "description" : "Send Mail Task",
-      "onInactiveMarkAs" : null,
       "typeProperties" : {
-        "pipeline" : {
-          "referenceName" : "Generic_email",
-          "type" : "PipelineReference"
+        "method" : "POST",
+        "headers" : {
+          "Content-Type" : "application/json"
         },
-        "waitOnCompletion" : true,
-        "parameters" : {
-          "Pipeline_Name" : {
-            "value" : "@pipeline().Pipeline",
-            "type" : "Expression"
-          }
+        "url" : {
+          "value" : "@pipeline().parameters.SendMail_Url",
+          "type" : "Expression"
+        },
+        "body" : {
+          "from" : "@string((variables('sFROM')))",
+          "to" : "@variables('sTO')",
+          "subject" : "@concat(string((variables('sWFS'))),string((variables('sEnvironment'))),'_',string((variables('sProcessName'))),'_SUCCESS')",
+          "body" : "@variables('sRecordsLoadeddaily')",
+          "importance" : "Normal",
+          "smtpConnection" : "SMTP",
+          "smtpServer" : "mxtest.wellsfargo.com"
         }
       }
     }, {
@@ -427,50 +522,41 @@
         "dataflow" : {
           "referenceName" : "load_to_nostros_tbl",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "tblIntellimatchGlDailyNostros_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_Nostros_tbl_tblIntellimatchGlDailyNostros_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
-            "tblIntellimatchGlDailyNostros" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_to_Nostros_tbl_tblIntellimatchGlDailyNostros_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_Nostros_tbl_tblIntellimatchGlDailyNostros_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_Nostros_tbl_tblIntellimatchGlDailyNostros_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
             "newProcess" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_to_Nostros_tbl_newProcess_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_Nostros_tbl_newProcess_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_Nostros_tbl_newProcess_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_Nostros_tbl_newProcess_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
+            },
+            "tblIntellimatchGlDailyNostros" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_to_Nostros_tbl_tblIntellimatchGlDailyNostros_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_Nostros_tbl_tblIntellimatchGlDailyNostros_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_Nostros_tbl_tblIntellimatchGlDailyNostros_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Load_to_Nostros_tbl_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Load_to_Nostros_tbl0",
@@ -484,14 +570,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -499,13 +585,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_Nostros_tbl_tblIntellimatchGlDailyNostros_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_Nostros_tbl_tblIntellimatchGlDailyNostros_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_Nostros_tbl_tblIntellimatchGlDailyNostros_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -554,7 +641,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -615,12 +702,7 @@
         "dataflow" : {
           "referenceName" : "load_to_nostro_report_table",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "tblIntellimatchGlDailyNostrosReport_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_Nostro_report_table_tblIntellimatchGlDailyNostrosReport_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
             "tblIntellimatchGlDailyNostrosReport" : {
               "Container" : {
@@ -628,13 +710,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_Nostro_report_table_tblIntellimatchGlDailyNostrosReport_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_Nostro_report_table_tblIntellimatchGlDailyNostrosReport_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_Nostro_report_table_tblIntellimatchGlDailyNostrosReport_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
             "tblIntellimatchGlDailyNostros" : {
               "Container" : {
@@ -642,22 +725,51 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_Nostro_report_table_tblIntellimatchGlDailyNostros_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_Nostro_report_table_tblIntellimatchGlDailyNostros_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_Nostro_report_table_tblIntellimatchGlDailyNostros_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Load_to_Nostro_report_table_StagingFolderPath",
-            "type" : "Expression"
-          }
+        "compute" : null
+      }
+    }, {
+      "name" : "Nostros_Failure_Email",
+      "type" : "WebActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "DF_Load_to_Nostro_report_table",
+        "dependencyConditions" : [ "Failed" ]
+      } ],
+      "description" : "Send Mail Task",
+      "typeProperties" : {
+        "method" : "POST",
+        "headers" : {
+          "Content-Type" : "application/json"
+        },
+        "url" : {
+          "value" : "@pipeline().parameters.SendMail_Url",
+          "type" : "Expression"
+        },
+        "body" : {
+          "from" : "@string((variables('sFROM')))",
+          "to" : "@variables('sTO')",
+          "subject" : "@concat(string((variables('sWFS'))),string((variables('sEnvironment'))),'_',string((variables('sProcessNostros'))),'_FAILURE')",
+          "body" : "@variables('sRecordsLoadeddaily')",
+          "importance" : "Normal",
+          "smtpConnection" : "SMTP",
+          "smtpServer" : "mxtest.wellsfargo.com"
         }
       }
     }, {
@@ -666,20 +778,20 @@
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "DF_Load_to_Nostro_report_table",
-        "dependencyConditions" : [ "Failed" ]
+        "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -687,13 +799,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_Nostro_report_table_tblIntellimatchGlDailyNostrosReport_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_Nostro_report_table_tblIntellimatchGlDailyNostrosReport_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_Nostro_report_table_tblIntellimatchGlDailyNostrosReport_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -711,71 +824,51 @@
         }
       } ]
     }, {
-      "name" : "EP_Nostros_Failure_Email",
-      "type" : "ExecutePipeline",
-      "policy" : null,
-      "dependsOn" : [ {
-        "activity" : "CPD_Load_to_Nostro_report_table0",
-        "dependencyConditions" : [ "Failed" ]
-      } ],
-      "userProperties" : null,
-      "state" : null,
-      "description" : "Send Mail Task",
-      "onInactiveMarkAs" : null,
-      "typeProperties" : {
-        "pipeline" : {
-          "referenceName" : "Generic_email",
-          "type" : "PipelineReference"
-        },
-        "waitOnCompletion" : true,
-        "parameters" : {
-          "Pipeline_Name" : {
-            "value" : "@pipeline().Pipeline",
-            "type" : "Expression"
-          }
-        }
-      }
-    }, {
-      "name" : "EP_Nostros_Success_Email",
-      "type" : "ExecutePipeline",
-      "policy" : null,
+      "name" : "Nostros_Success_Email",
+      "type" : "WebActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
       "dependsOn" : [ {
         "activity" : "CPD_Load_to_Nostro_report_table0",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
-      "userProperties" : null,
-      "state" : null,
       "description" : "Send Mail Task",
-      "onInactiveMarkAs" : null,
       "typeProperties" : {
-        "pipeline" : {
-          "referenceName" : "Generic_email",
-          "type" : "PipelineReference"
+        "method" : "POST",
+        "headers" : {
+          "Content-Type" : "application/json"
         },
-        "waitOnCompletion" : true,
-        "parameters" : {
-          "Pipeline_Name" : {
-            "value" : "@pipeline().Pipeline",
-            "type" : "Expression"
-          }
+        "url" : {
+          "value" : "@pipeline().parameters.SendMail_Url",
+          "type" : "Expression"
+        },
+        "body" : {
+          "from" : "@string((variables('sFROM')))",
+          "to" : "@variables('sTO')",
+          "subject" : "@concat(string((variables('sWFS'))),string((variables('sEnvironment'))),'_',string((variables('sProcessNostros'))),'_SUCCESS')",
+          "body" : "@variables('sRecordsLoadeddaily')",
+          "importance" : "Normal",
+          "smtpConnection" : "SMTP",
+          "smtpServer" : "mxtest.wellsfargo.com"
         }
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
     "parameters" : {
-      "Load_to_Nostros_tbl_StagingFolderPath" : {
+      "SendMail_Url" : {
         "type" : "String",
         "defaultValue" : ""
       },
-      "Load_to_Nostro_report_table_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "tbl_Intellimatch_GL_daily_NewProcess_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
+      "p_ArchiveFolder" : {
+        "type" : "string",
+        "defaultValue" : "archive"
       }
     },
     "variables" : {

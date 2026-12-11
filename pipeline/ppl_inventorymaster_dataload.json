@@ -42,25 +42,110 @@
         "firstRowOnly" : true
       }
     }, {
-      "name" : "ST_Start_LOG_Update_0",
-      "type" : "Script",
+      "name" : "FRE_FE_Archive_Files",
+      "type" : "ForEach",
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "LKP_Fetch_Param",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "items" : {
+          "value" : "@createArray(activity('LKP_Fetch_Param').output.firstRow.Check_Records_tblIMGENERICALLSTATUSStaging_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_records_to_Staging_GETIMGENERIC_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_records_to_Staging_LoadtoReconcontrolIMGENERICStaging_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_records_tblIMGENERICALLSTATUSStaging_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_records_tblIMGENERICALLSTATUS_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_records_kpikrireporting_tblIMGENERICALLSTATUSStaging_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_records_kpikrireporting_tblIMGENERICALLSTATUS_FilePath)",
+          "type" : "Expression"
+        },
+        "activities" : [ {
+          "name" : "CPD_CP_Archive",
+          "type" : "Copy",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "source" : {
+              "type" : "BinarySource",
+              "storeSettings" : {
+                "wildcardFileName" : "*.csv",
+                "type" : "AzureBlobStorageReadSettings",
+                "recursive" : true,
+                "wildcardFolderPath" : {
+                  "value" : "@item()",
+                  "type" : "Expression"
+                },
+                "modifiedDatetimeEnd" : {
+                  "value" : "@adddays(pipeline().TriggerTime, -1, 'yyyy-MM-dd')",
+                  "type" : "Expression"
+                },
+                "deleteFilesAfterCompletion" : true
+              },
+              "formatSettings" : {
+                "type" : "BinaryReadSettings"
+              }
+            },
+            "sink" : {
+              "type" : "BinarySink",
+              "storeSettings" : {
+                "type" : "AzureBlobStorageWriteSettings",
+                "copyBehavior" : "PreserveHierarchy",
+                "metadata" : [ {
+                  "name" : "original_last_modified",
+                  "value" : "$$LASTMODIFIED"
+                } ]
+              }
+            },
+            "enableStaging" : false
+          },
+          "inputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@item()",
+                "type" : "Expression"
+              }
+            }
+          } ],
+          "outputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@concat(pipeline().parameters.p_ArchiveFolder, '/', item())",
+                "type" : "Expression"
+              }
+            }
+          } ]
+        } ],
+        "isSequential" : true
+      }
+    }, {
+      "name" : "ST_Start_LOG_Update_0",
+      "type" : "Script",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "FRE_FE_Archive_Files",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "EXEC  sp_ssis_log_insert_update\n @exec_pt  = 'START',\n @proc_pack_nm  =  @{variables('sProcessName')},\n @comment = @{variables('sComment')}",
+            "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sComment NVARCHAR(MAX);\nEXEC  sp_ssis_log_insert_update\n @exec_pt  = 'START',\n @proc_pack_nm  =  @sProcessName,\n @comment = @sComment;",
             "type" : "Expression"
           }
         } ],
@@ -78,7 +163,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -139,50 +224,41 @@
         "dataflow" : {
           "referenceName" : "load_records_to_staging",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "LoadtoReconcontrolIMGENERICStaging_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Load_records_to_Staging_LoadtoReconcontrolIMGENERICStaging_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
-            "GETIMGENERIC" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_records_to_Staging_GETIMGENERIC_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_records_to_Staging_GETIMGENERIC_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_records_to_Staging_GETIMGENERIC_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
             "LoadtoReconcontrolIMGENERICStaging" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_records_to_Staging_LoadtoReconcontrolIMGENERICStaging_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_records_to_Staging_LoadtoReconcontrolIMGENERICStaging_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_records_to_Staging_LoadtoReconcontrolIMGENERICStaging_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_records_to_Staging_LoadtoReconcontrolIMGENERICStaging_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
+            },
+            "GETIMGENERIC" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_records_to_Staging_GETIMGENERIC_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_records_to_Staging_GETIMGENERIC_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_records_to_Staging_GETIMGENERIC_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Load_records_to_Staging_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Load_records_to_Staging0",
@@ -196,14 +272,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -211,13 +287,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_records_to_Staging_LoadtoReconcontrolIMGENERICStaging_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_records_to_Staging_LoadtoReconcontrolIMGENERICStaging_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_records_to_Staging_LoadtoReconcontrolIMGENERICStaging_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -310,23 +387,18 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Check_Records_tblIMGENERICALLSTATUSStaging_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Check_Records_tblIMGENERICALLSTATUSStaging_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Check_Records_tblIMGENERICALLSTATUSStaging_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Check_Records_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "Clear_table_0_0",
@@ -354,7 +426,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -379,7 +451,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1_2",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -440,12 +512,7 @@
             "dataflow" : {
               "referenceName" : "load_records",
               "type" : "DataFlowReference",
-              "parameters" : {
-                "tblIMGENERICALLSTATUS_outputfilename" : {
-                  "type" : "Expression",
-                  "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Load_records_tblIMGENERICALLSTATUS_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-                }
-              },
+              "parameters" : { },
               "datasetParameters" : {
                 "tblIMGENERICALLSTATUS" : {
                   "Container" : {
@@ -453,13 +520,14 @@
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_records_tblIMGENERICALLSTATUS_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_records_tblIMGENERICALLSTATUS_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
                     "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_records_tblIMGENERICALLSTATUS_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                     "type" : "Expression"
-                  }
+                  },
+                  "ColumnDelimiter" : ","
                 },
                 "tblIMGENERICALLSTATUSStaging" : {
                   "Container" : {
@@ -467,23 +535,18 @@
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_records_tblIMGENERICALLSTATUSStaging_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_records_tblIMGENERICALLSTATUSStaging_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
                     "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_records_tblIMGENERICALLSTATUSStaging_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                     "type" : "Expression"
-                  }
+                  },
+                  "ColumnDelimiter" : ","
                 }
               }
             },
-            "compute" : null,
-            "staging" : {
-              "folderPath" : {
-                "value" : "@pipeline().parameters.Load_records_StagingFolderPath",
-                "type" : "Expression"
-              }
-            }
+            "compute" : null
           }
         }, {
           "name" : "CPD_Load_records0",
@@ -497,14 +560,14 @@
           "onInactiveMarkAs" : null,
           "typeProperties" : {
             "source" : {
-              "type" : "ParquetSource"
+              "type" : "DelimitedTextSource"
             },
             "sink" : {
               "type" : "SqlServerSink"
             }
           },
           "inputs" : [ {
-            "referenceName" : "genric_parquet",
+            "referenceName" : "Generic_File_SRC",
             "type" : "DatasetReference",
             "parameters" : {
               "Container" : {
@@ -512,13 +575,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_records_tblIMGENERICALLSTATUS_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_records_tblIMGENERICALLSTATUS_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_records_tblIMGENERICALLSTATUS_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           } ],
           "outputs" : [ {
@@ -567,14 +631,14 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
             "scripts" : [ {
               "type" : "NonQuery",
               "text" : {
-                "value" : "  SELECT  cast(COUNT(*) as bigint) \nfrom [ReconControl].[dbo].[tbl_IM_GENERIC_ALLSTATUS]\nwhere  cast(create_dt as date) = cast(getdate() as date)",
+                "value" : "SELECT  cast(COUNT(*) as bigint) \nfrom [ReconControl].[dbo].[tbl_IM_GENERIC_ALLSTATUS]\nwhere  cast(create_dt as date) = cast(getdate() as date)",
                 "type" : "Expression"
               }
             } ],
@@ -592,14 +656,14 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
             "scripts" : [ {
               "type" : "NonQuery",
               "text" : {
-                "value" : "EXEC  sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  =  @{variables('sProcessName')},\n @comment = @{variables('sComment')},\n@status = 'Success',\n@num_of_records = @{variables('sRowCount')},\n@actual_records = @{variables('sActualRowsLoaded')}\n",
+                "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sComment NVARCHAR(MAX);\nDECLARE @sRowCount INT;\nDECLARE @sActualRowsLoaded INT;\nEXEC  sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  =  @sProcessName,\n @comment = @sComment,\n@status = 'Success',\n@num_of_records = @sRowCount,\n@actual_records = @sActualRowsLoaded;",
                 "type" : "Expression"
               }
             } ],
@@ -653,50 +717,41 @@
             "dataflow" : {
               "referenceName" : "load_records_kpikrireporting",
               "type" : "DataFlowReference",
-              "parameters" : {
-                "tblIMGENERICALLSTATUS_outputfilename" : {
-                  "type" : "Expression",
-                  "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Load_records_kpikrireporting_tblIMGENERICALLSTATUS_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-                }
-              },
+              "parameters" : { },
               "datasetParameters" : {
-                "tblIMGENERICALLSTATUS" : {
-                  "Container" : {
-                    "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_records_kpikrireporting_tblIMGENERICALLSTATUS_ContainerName",
-                    "type" : "Expression"
-                  },
-                  "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_records_kpikrireporting_tblIMGENERICALLSTATUS_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                    "type" : "Expression"
-                  },
-                  "Directory" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_records_kpikrireporting_tblIMGENERICALLSTATUS_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                    "type" : "Expression"
-                  }
-                },
                 "tblIMGENERICALLSTATUSStaging" : {
                   "Container" : {
                     "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_records_kpikrireporting_tblIMGENERICALLSTATUSStaging_ContainerName",
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_records_kpikrireporting_tblIMGENERICALLSTATUSStaging_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_records_kpikrireporting_tblIMGENERICALLSTATUSStaging_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
                     "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_records_kpikrireporting_tblIMGENERICALLSTATUSStaging_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                     "type" : "Expression"
-                  }
+                  },
+                  "ColumnDelimiter" : ","
+                },
+                "tblIMGENERICALLSTATUS" : {
+                  "Container" : {
+                    "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_records_kpikrireporting_tblIMGENERICALLSTATUS_ContainerName",
+                    "type" : "Expression"
+                  },
+                  "FileName" : {
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_records_kpikrireporting_tblIMGENERICALLSTATUS_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                    "type" : "Expression"
+                  },
+                  "Directory" : {
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_records_kpikrireporting_tblIMGENERICALLSTATUS_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                    "type" : "Expression"
+                  },
+                  "ColumnDelimiter" : ","
                 }
               }
             },
-            "compute" : null,
-            "staging" : {
-              "folderPath" : {
-                "value" : "@pipeline().parameters.Load_records_kpikrireporting_StagingFolderPath",
-                "type" : "Expression"
-              }
-            }
+            "compute" : null
           }
         }, {
           "name" : "CPD_Load_records_kpikrireporting0",
@@ -710,14 +765,14 @@
           "onInactiveMarkAs" : null,
           "typeProperties" : {
             "source" : {
-              "type" : "ParquetSource"
+              "type" : "DelimitedTextSource"
             },
             "sink" : {
               "type" : "SqlServerSink"
             }
           },
           "inputs" : [ {
-            "referenceName" : "genric_parquet",
+            "referenceName" : "Generic_File_SRC",
             "type" : "DatasetReference",
             "parameters" : {
               "Container" : {
@@ -725,13 +780,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_records_kpikrireporting_tblIMGENERICALLSTATUS_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_records_kpikrireporting_tblIMGENERICALLSTATUS_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_records_kpikrireporting_tblIMGENERICALLSTATUS_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           } ],
           "outputs" : [ {
@@ -769,9 +825,15 @@
             "value" : "@int(coalesce(activity('DF_Load_records_kpikrireporting').output.runStatus.metrics?.RowCountCACHESINK?.rowsWritten, 0))"
           }
         }, {
-          "name" : "EP_Send_Success_Mail",
-          "type" : "ExecutePipeline",
-          "policy" : null,
+          "name" : "Send_Success_Mail",
+          "type" : "WebActivity",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
           "dependsOn" : [ {
             "activity" : "ST_Clear_table_kpikrireporting_0",
             "dependencyConditions" : [ "Succeeded" ]
@@ -782,27 +844,38 @@
             "activity" : "SETVAR_sRowCount0",
             "dependencyConditions" : [ "Succeeded" ]
           } ],
-          "userProperties" : null,
           "state" : "Inactive",
           "description" : "Send Mail Task",
           "onInactiveMarkAs" : "Succeeded",
           "typeProperties" : {
-            "pipeline" : {
-              "referenceName" : "Generic_email",
-              "type" : "PipelineReference"
+            "method" : "POST",
+            "headers" : {
+              "Content-Type" : "application/json"
             },
-            "waitOnCompletion" : true,
-            "parameters" : {
-              "Pipeline_Name" : {
-                "value" : "@pipeline().Pipeline",
-                "type" : "Expression"
-              }
+            "url" : {
+              "value" : "@pipeline().parameters.SendMail_Url",
+              "type" : "Expression"
+            },
+            "body" : {
+              "from" : "@variables('sFROM')",
+              "to" : "@variables('sTo')",
+              "subject" : "@concat(variables('sSubject'),'_SUCCESS')",
+              "body" : "@variables('sRecordsLoaded')",
+              "importance" : "Normal",
+              "smtpConnection" : "SMTP",
+              "smtpServer" : "mxtest.wellsfargo.com"
             }
           }
         }, {
-          "name" : "EP_Send_Failure_Mail",
-          "type" : "ExecutePipeline",
-          "policy" : null,
+          "name" : "Send_Failure_Mail",
+          "type" : "WebActivity",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
           "dependsOn" : [ {
             "activity" : "ST_Clear_table_kpikrireporting_0",
             "dependencyConditions" : [ "Failed" ]
@@ -813,49 +886,44 @@
             "activity" : "SETVAR_sRowCount0",
             "dependencyConditions" : [ "Failed" ]
           } ],
-          "userProperties" : null,
-          "state" : null,
           "description" : "Send Mail Task",
-          "onInactiveMarkAs" : null,
           "typeProperties" : {
-            "pipeline" : {
-              "referenceName" : "Generic_email",
-              "type" : "PipelineReference"
+            "method" : "POST",
+            "headers" : {
+              "Content-Type" : "application/json"
             },
-            "waitOnCompletion" : true,
-            "parameters" : {
-              "Pipeline_Name" : {
-                "value" : "@pipeline().Pipeline",
-                "type" : "Expression"
-              }
+            "url" : {
+              "value" : "@pipeline().parameters.SendMail_Url",
+              "type" : "Expression"
+            },
+            "body" : {
+              "from" : "@variables('sFROM')",
+              "to" : "@variables('sTo')",
+              "subject" : "@concat(variables('sSubject'),'_FAILURE')",
+              "body" : "@variables('sRecordsLoaded')",
+              "importance" : "Normal",
+              "smtpConnection" : "SMTP",
+              "smtpServer" : "mxtest.wellsfargo.com"
             }
           }
         } ]
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
     "parameters" : {
       "iRowCheck" : {
         "type" : "String",
         "defaultValue" : ""
       },
-      "Load_records_StagingFolderPath" : {
+      "SendMail_Url" : {
         "type" : "String",
         "defaultValue" : ""
       },
-      "Load_records_to_Staging_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Check_Records_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Load_records_kpikrireporting_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
+      "p_ArchiveFolder" : {
+        "type" : "string",
+        "defaultValue" : "archive"
       }
     },
     "variables" : {

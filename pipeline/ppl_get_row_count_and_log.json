@@ -27,51 +27,66 @@
           "description" : "Log END time for SSIS package",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLOLEDB_1",
+            "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
             "scripts" : [ {
               "type" : "NonQuery",
               "text" : {
-                "value" : "EXEC  sp_ssis_log_insert_update\n  @exec_pt  = 'END',\n  @proc_pack_nm  = @{variables('ProcessName')},\n  @comment = @{variables('sComment')},\n  @status = 'FAILURE',\n  @num_of_records = @{variables('iLoadedRecords')},\n  @actual_records = @{variables('iTotalRows')},\n  @filename = 'NA'",
+                "value" : "DECLARE @ProcessName NVARCHAR(MAX);\nDECLARE @sComment NVARCHAR(MAX);\nDECLARE @iLoadedRecords INT;\nDECLARE @iTotalRows INT;\nEXEC  sp_ssis_log_insert_update\n  @exec_pt  = 'END',\n  @proc_pack_nm  = @ProcessName,\n  @comment = @sComment,\n  @status = 'FAILURE',\n  @num_of_records = @iLoadedRecords,\n  @actual_records = @iTotalRows,\n  @filename = 'NA';",
                 "type" : "Expression"
               }
             } ],
             "scriptBlockExecutionTimeout" : null
           }
         }, {
-          "name" : "EP_Send_Failure_Load_Calypso",
-          "type" : "ExecutePipeline",
-          "policy" : null,
+          "name" : "Send_Failure_Load_Calypso",
+          "type" : "WebActivity",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
           "dependsOn" : [ {
             "activity" : "ST_Log_End_SSIS_Calypso_Failure_0",
             "dependencyConditions" : [ "Succeeded" ]
           } ],
-          "userProperties" : null,
           "state" : "Inactive",
           "description" : "Send Mail Task",
           "onInactiveMarkAs" : "Succeeded",
           "typeProperties" : {
-            "pipeline" : {
-              "referenceName" : "Generic_email",
-              "type" : "PipelineReference"
+            "method" : "POST",
+            "headers" : {
+              "Content-Type" : "application/json"
             },
-            "waitOnCompletion" : true,
-            "parameters" : {
-              "Pipeline_Name" : {
-                "value" : "@pipeline().Pipeline",
-                "type" : "Expression"
-              }
+            "url" : {
+              "value" : "@pipeline().parameters.SendMail_Url",
+              "type" : "Expression"
+            },
+            "body" : {
+              "from" : "@string(variables('sFROM'))",
+              "to" : "@string(variables('sTO'))",
+              "subject" : "@concat(variables('sSubject'),'_FAILURE')",
+              "body" : "@variables('sMessageFailure')",
+              "importance" : "High",
+              "smtpConnection" : "SMTP",
+              "smtpServer" : "mxtest.wellsfargo.com"
             }
           }
         } ]
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
     "parameters" : {
+      "SendMail_Url" : {
+        "type" : "String",
+        "defaultValue" : ""
+      },
       "iLoadedRecords" : {
         "type" : "String",
         "defaultValue" : ""

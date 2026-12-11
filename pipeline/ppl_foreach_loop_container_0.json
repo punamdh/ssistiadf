@@ -43,11 +43,96 @@
         "firstRowOnly" : true
       }
     }, {
+      "name" : "FRE_FE_Archive_Files",
+      "type" : "ForEach",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "LKP_Fetch_Param",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "items" : {
+          "value" : "@createArray(activity('LKP_Fetch_Param').output.firstRow.GET_Data_2_FlatFileSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.GET_Data_2_OLEDBDestination1_FilePath)",
+          "type" : "Expression"
+        },
+        "activities" : [ {
+          "name" : "CPD_CP_Archive",
+          "type" : "Copy",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "source" : {
+              "type" : "BinarySource",
+              "storeSettings" : {
+                "wildcardFileName" : "*.csv",
+                "type" : "AzureBlobStorageReadSettings",
+                "recursive" : true,
+                "wildcardFolderPath" : {
+                  "value" : "@item()",
+                  "type" : "Expression"
+                },
+                "modifiedDatetimeEnd" : {
+                  "value" : "@adddays(pipeline().TriggerTime, -1, 'yyyy-MM-dd')",
+                  "type" : "Expression"
+                },
+                "deleteFilesAfterCompletion" : true
+              },
+              "formatSettings" : {
+                "type" : "BinaryReadSettings"
+              }
+            },
+            "sink" : {
+              "type" : "BinarySink",
+              "storeSettings" : {
+                "type" : "AzureBlobStorageWriteSettings",
+                "copyBehavior" : "PreserveHierarchy",
+                "metadata" : [ {
+                  "name" : "original_last_modified",
+                  "value" : "$$LASTMODIFIED"
+                } ]
+              }
+            },
+            "enableStaging" : false
+          },
+          "inputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@item()",
+                "type" : "Expression"
+              }
+            }
+          } ],
+          "outputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@concat(pipeline().parameters.p_ArchiveFolder, '/', item())",
+                "type" : "Expression"
+              }
+            }
+          } ]
+        } ],
+        "isSequential" : true
+      }
+    }, {
       "name" : "GET_Data_2_0",
       "type" : "IfCondition",
       "policy" : null,
       "dependsOn" : [ {
-        "activity" : "LKP_Fetch_Param",
+        "activity" : "FRE_FE_Archive_Files",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
@@ -104,12 +189,7 @@
             "dataflow" : {
               "referenceName" : "get_data_2",
               "type" : "DataFlowReference",
-              "parameters" : {
-                "OLEDBDestination1_outputfilename" : {
-                  "type" : "Expression",
-                  "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.GET_Data_2_OLEDBDestination1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-                }
-              },
+              "parameters" : { },
               "datasetParameters" : {
                 "OLEDBDestination1" : {
                   "Container" : {
@@ -117,13 +197,14 @@
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.GET_Data_2_OLEDBDestination1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.GET_Data_2_OLEDBDestination1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
                     "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.GET_Data_2_OLEDBDestination1_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                     "type" : "Expression"
-                  }
+                  },
+                  "ColumnDelimiter" : ","
                 },
                 "FlatFileSource" : {
                   "Container" : {
@@ -131,7 +212,7 @@
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.GET_Data_2_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.GET_Data_2_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
@@ -142,13 +223,7 @@
                 }
               }
             },
-            "compute" : null,
-            "staging" : {
-              "folderPath" : {
-                "value" : "@pipeline().parameters.GET_Data_2_StagingFolderPath",
-                "type" : "Expression"
-              }
-            }
+            "compute" : null
           }
         }, {
           "name" : "CPD_GET_Data_20",
@@ -162,14 +237,1346 @@
           "onInactiveMarkAs" : null,
           "typeProperties" : {
             "source" : {
-              "type" : "ParquetSource"
+              "type" : "DelimitedTextSource"
             },
             "sink" : {
               "type" : "SqlServerSink"
+            },
+            "translator" : {
+              "type" : "TabularTranslator",
+              "typeConversion" : true,
+              "typeConversionSetting" : {
+                "allowDataTruncation" : false,
+                "treatBooleanAsNumber" : false
+              },
+              "mappings" : [ {
+                "source" : {
+                  "name" : "ExtProduct"
+                },
+                "sink" : {
+                  "name" : "ExtProduct"
+                }
+              }, {
+                "source" : {
+                  "name" : "DerivShareRatio"
+                },
+                "sink" : {
+                  "name" : "DerivShareRatio"
+                }
+              }, {
+                "source" : {
+                  "name" : "ExecID"
+                },
+                "sink" : {
+                  "name" : "ExecID"
+                }
+              }, {
+                "source" : {
+                  "name" : "EqDerivSORLongName"
+                },
+                "sink" : {
+                  "name" : "EqDerivSORLongName"
+                }
+              }, {
+                "source" : {
+                  "name" : "YtdIntIncomeUsd"
+                },
+                "sink" : {
+                  "name" : "YtdIntIncomeUsd"
+                }
+              }, {
+                "source" : {
+                  "name" : "ExternalSystem"
+                },
+                "sink" : {
+                  "name" : "ExternalSystem"
+                }
+              }, {
+                "source" : {
+                  "name" : "InstrumentType"
+                },
+                "sink" : {
+                  "name" : "InstrumentType"
+                }
+              }, {
+                "source" : {
+                  "name" : "Curr_Qty"
+                },
+                "sink" : {
+                  "name" : "Curr Qty"
+                }
+              }, {
+                "source" : {
+                  "name" : "VMCSADocID"
+                },
+                "sink" : {
+                  "name" : "VMCSADocID"
+                }
+              }, {
+                "source" : {
+                  "name" : "MtdBookedUsd"
+                },
+                "sink" : {
+                  "name" : "MtdBookedUsd"
+                }
+              }, {
+                "source" : {
+                  "name" : "HoldID"
+                },
+                "sink" : {
+                  "name" : "HoldID"
+                }
+              }, {
+                "source" : {
+                  "name" : "MTDTrading"
+                },
+                "sink" : {
+                  "name" : "MTDTrading"
+                }
+              }, {
+                "source" : {
+                  "name" : "rateType"
+                },
+                "sink" : {
+                  "name" : "rateType"
+                }
+              }, {
+                "source" : {
+                  "name" : "MtdFundingUsd"
+                },
+                "sink" : {
+                  "name" : "MtdFundingUsd"
+                }
+              }, {
+                "source" : {
+                  "name" : "MidPortName"
+                },
+                "sink" : {
+                  "name" : "MidPortName"
+                }
+              }, {
+                "source" : {
+                  "name" : "P_C"
+                },
+                "sink" : {
+                  "name" : "P C"
+                }
+              }, {
+                "source" : {
+                  "name" : "YtdBookedUsd"
+                },
+                "sink" : {
+                  "name" : "YtdBookedUsd"
+                }
+              }, {
+                "source" : {
+                  "name" : "markType"
+                },
+                "sink" : {
+                  "name" : "markType"
+                }
+              }, {
+                "source" : {
+                  "name" : "MtdCommissionUsd"
+                },
+                "sink" : {
+                  "name" : "MtdCommissionUsd"
+                }
+              }, {
+                "source" : {
+                  "name" : "DayFund_$"
+                },
+                "sink" : {
+                  "name" : "DayFund($)"
+                }
+              }, {
+                "source" : {
+                  "name" : "Gamma_$"
+                },
+                "sink" : {
+                  "name" : "Gamma($)"
+                }
+              }, {
+                "source" : {
+                  "name" : "DayPL_L"
+                },
+                "sink" : {
+                  "name" : "DayPL(L)"
+                }
+              }, {
+                "source" : {
+                  "name" : "MtdUnrealizedUsd"
+                },
+                "sink" : {
+                  "name" : "MtdUnrealizedUsd"
+                }
+              }, {
+                "source" : {
+                  "name" : "DTDInterest"
+                },
+                "sink" : {
+                  "name" : "DTDInterest"
+                }
+              }, {
+                "source" : {
+                  "name" : "ExtAccount"
+                },
+                "sink" : {
+                  "name" : "ExtAccount"
+                }
+              }, {
+                "source" : {
+                  "name" : "Extinguishment"
+                },
+                "sink" : {
+                  "name" : "Extinguishment"
+                }
+              }, {
+                "source" : {
+                  "name" : "PrevMark"
+                },
+                "sink" : {
+                  "name" : "PrevMark"
+                }
+              }, {
+                "source" : {
+                  "name" : "PrevQty"
+                },
+                "sink" : {
+                  "name" : "PrevQty"
+                }
+              }, {
+                "source" : {
+                  "name" : "DTDInstSalesCredits"
+                },
+                "sink" : {
+                  "name" : "DTDInstSalesCredits"
+                }
+              }, {
+                "source" : {
+                  "name" : "CurrMark"
+                },
+                "sink" : {
+                  "name" : "CurrMark"
+                }
+              }, {
+                "source" : {
+                  "name" : "DayPL_$"
+                },
+                "sink" : {
+                  "name" : "DayPL($)"
+                }
+              }, {
+                "source" : {
+                  "name" : "UltimateUnderlyer"
+                },
+                "sink" : {
+                  "name" : "UltimateUnderlyer"
+                }
+              }, {
+                "source" : {
+                  "name" : "FileSource"
+                },
+                "sink" : {
+                  "name" : "FileSource"
+                }
+              }, {
+                "source" : {
+                  "name" : "SettleQty"
+                },
+                "sink" : {
+                  "name" : "SettleQty"
+                }
+              }, {
+                "source" : {
+                  "name" : "Expiration"
+                },
+                "sink" : {
+                  "name" : "Expiration"
+                }
+              }, {
+                "source" : {
+                  "name" : "IsCFTCReportable"
+                },
+                "sink" : {
+                  "name" : "IsCFTCReportable"
+                }
+              }, {
+                "source" : {
+                  "name" : "DayDividendUsd"
+                },
+                "sink" : {
+                  "name" : "DayDividendUsd"
+                }
+              }, {
+                "source" : {
+                  "name" : "MTDInterest"
+                },
+                "sink" : {
+                  "name" : "MTDInterest"
+                }
+              }, {
+                "source" : {
+                  "name" : "CustomerType"
+                },
+                "sink" : {
+                  "name" : "CustomerType"
+                }
+              }, {
+                "source" : {
+                  "name" : "VMCptyScope"
+                },
+                "sink" : {
+                  "name" : "VMCptyScope"
+                }
+              }, {
+                "source" : {
+                  "name" : "DayFund_L"
+                },
+                "sink" : {
+                  "name" : "DayFund(L)"
+                }
+              }, {
+                "source" : {
+                  "name" : "RC"
+                },
+                "sink" : {
+                  "name" : "RC"
+                }
+              }, {
+                "source" : {
+                  "name" : "IsTRS"
+                },
+                "sink" : {
+                  "name" : "IsTRS"
+                }
+              }, {
+                "source" : {
+                  "name" : "YtdCouponsUsd"
+                },
+                "sink" : {
+                  "name" : "YtdCouponsUsd"
+                }
+              }, {
+                "source" : {
+                  "name" : "DTDFunding"
+                },
+                "sink" : {
+                  "name" : "DTDFunding"
+                }
+              }, {
+                "source" : {
+                  "name" : "EqSwapPayLeg"
+                },
+                "sink" : {
+                  "name" : "EqSwapPayLeg"
+                }
+              }, {
+                "source" : {
+                  "name" : "MidBook"
+                },
+                "sink" : {
+                  "name" : "MidBook"
+                }
+              }, {
+                "source" : {
+                  "name" : "YtdDivAccruedUsd"
+                },
+                "sink" : {
+                  "name" : "YtdDivAccruedUsd"
+                }
+              }, {
+                "source" : {
+                  "name" : "Notional"
+                },
+                "sink" : {
+                  "name" : "Notional"
+                }
+              }, {
+                "source" : {
+                  "name" : "YTDTrading"
+                },
+                "sink" : {
+                  "name" : "YTDTrading"
+                }
+              }, {
+                "source" : {
+                  "name" : "DayFeeUsd"
+                },
+                "sink" : {
+                  "name" : "DayFeeUsd"
+                }
+              }, {
+                "source" : {
+                  "name" : "Group"
+                },
+                "sink" : {
+                  "name" : "Group"
+                }
+              }, {
+                "source" : {
+                  "name" : "MtdFeeUsd"
+                },
+                "sink" : {
+                  "name" : "MtdFeeUsd"
+                }
+              }, {
+                "source" : {
+                  "name" : "CurrFxRate"
+                },
+                "sink" : {
+                  "name" : "CurrFxRate"
+                }
+              }, {
+                "source" : {
+                  "name" : "ExtHoldCode"
+                },
+                "sink" : {
+                  "name" : "ExtHoldCode"
+                }
+              }, {
+                "source" : {
+                  "name" : "QTMNumber3"
+                },
+                "sink" : {
+                  "name" : "QTMNumber3"
+                }
+              }, {
+                "source" : {
+                  "name" : "MtdRealizedUsd"
+                },
+                "sink" : {
+                  "name" : "MtdRealizedUsd"
+                }
+              }, {
+                "source" : {
+                  "name" : "DTDRetailSalesCredits"
+                },
+                "sink" : {
+                  "name" : "DTDRetailSalesCredits"
+                }
+              }, {
+                "source" : {
+                  "name" : "DayFundingUsd"
+                },
+                "sink" : {
+                  "name" : "DayFundingUsd"
+                }
+              }, {
+                "source" : {
+                  "name" : "oppositeMark"
+                },
+                "sink" : {
+                  "name" : "oppositeMark"
+                }
+              }, {
+                "source" : {
+                  "name" : "YtdRealizedUsd"
+                },
+                "sink" : {
+                  "name" : "YtdRealizedUsd"
+                }
+              }, {
+                "source" : {
+                  "name" : "IssuanceDate"
+                },
+                "sink" : {
+                  "name" : "IssuanceDate"
+                }
+              }, {
+                "source" : {
+                  "name" : "YtdCommissionUsd"
+                },
+                "sink" : {
+                  "name" : "YtdCommissionUsd"
+                }
+              }, {
+                "source" : {
+                  "name" : "DayOthAdj_$"
+                },
+                "sink" : {
+                  "name" : "DayOthAdj($)"
+                }
+              }, {
+                "source" : {
+                  "name" : "YTDRetailSalesCredits"
+                },
+                "sink" : {
+                  "name" : "YTDRetailSalesCredits"
+                }
+              }, {
+                "source" : {
+                  "name" : "DayRealizedUsd"
+                },
+                "sink" : {
+                  "name" : "DayRealizedUsd"
+                }
+              }, {
+                "source" : {
+                  "name" : "TradeDate"
+                },
+                "sink" : {
+                  "name" : "TradeDate"
+                }
+              }, {
+                "source" : {
+                  "name" : "DSymbol"
+                },
+                "sink" : {
+                  "name" : "DSymbol"
+                }
+              }, {
+                "source" : {
+                  "name" : "DayDivAccruedUsd"
+                },
+                "sink" : {
+                  "name" : "DayDivAccruedUsd"
+                }
+              }, {
+                "source" : {
+                  "name" : "Trader"
+                },
+                "sink" : {
+                  "name" : "Trader"
+                }
+              }, {
+                "source" : {
+                  "name" : "TaxCategory"
+                },
+                "sink" : {
+                  "name" : "TaxCategory"
+                }
+              }, {
+                "source" : {
+                  "name" : "BookName"
+                },
+                "sink" : {
+                  "name" : "BookName"
+                }
+              }, {
+                "source" : {
+                  "name" : "MTDDivs"
+                },
+                "sink" : {
+                  "name" : "MTDDivs"
+                }
+              }, {
+                "source" : {
+                  "name" : "YtdFundingUsd"
+                },
+                "sink" : {
+                  "name" : "YtdFundingUsd"
+                }
+              }, {
+                "source" : {
+                  "name" : "YTDDivs"
+                },
+                "sink" : {
+                  "name" : "YTDDivs"
+                }
+              }, {
+                "source" : {
+                  "name" : "DTDCommissions"
+                },
+                "sink" : {
+                  "name" : "DTDCommissions"
+                }
+              }, {
+                "source" : {
+                  "name" : "MTDRetailSalesCredits"
+                },
+                "sink" : {
+                  "name" : "MTDRetailSalesCredits"
+                }
+              }, {
+                "source" : {
+                  "name" : "MtdFund_$"
+                },
+                "sink" : {
+                  "name" : "MtdFund($)"
+                }
+              }, {
+                "source" : {
+                  "name" : "CustomBasket"
+                },
+                "sink" : {
+                  "name" : "CustomBasket"
+                }
+              }, {
+                "source" : {
+                  "name" : "GoverningDocId"
+                },
+                "sink" : {
+                  "name" : "GoverningDocId"
+                }
+              }, {
+                "source" : {
+                  "name" : "EFFDate"
+                },
+                "sink" : {
+                  "name" : "EFFDate"
+                }
+              }, {
+                "source" : {
+                  "name" : "YTDInterest"
+                },
+                "sink" : {
+                  "name" : "YTDInterest"
+                }
+              }, {
+                "source" : {
+                  "name" : "Type"
+                },
+                "sink" : {
+                  "name" : "Type"
+                }
+              }, {
+                "source" : {
+                  "name" : "Curr"
+                },
+                "sink" : {
+                  "name" : "Curr"
+                }
+              }, {
+                "source" : {
+                  "name" : "BookValue"
+                },
+                "sink" : {
+                  "name" : "BookValue"
+                }
+              }, {
+                "source" : {
+                  "name" : "Delta"
+                },
+                "sink" : {
+                  "name" : "Delta"
+                }
+              }, {
+                "source" : {
+                  "name" : "MtdDivAccruedUsd"
+                },
+                "sink" : {
+                  "name" : "MtdDivAccruedUsd"
+                }
+              }, {
+                "source" : {
+                  "name" : "AvgCost_L"
+                },
+                "sink" : {
+                  "name" : "AvgCost(L)"
+                }
+              }, {
+                "source" : {
+                  "name" : "QTMNumber2"
+                },
+                "sink" : {
+                  "name" : "QTMNumber2"
+                }
+              }, {
+                "source" : {
+                  "name" : "ParValue"
+                },
+                "sink" : {
+                  "name" : "ParValue"
+                }
+              }, {
+                "source" : {
+                  "name" : "PrevMktVal_$"
+                },
+                "sink" : {
+                  "name" : "PrevMktVal($)"
+                }
+              }, {
+                "source" : {
+                  "name" : "YtdOthAdj_$"
+                },
+                "sink" : {
+                  "name" : "YtdOthAdj($)"
+                }
+              }, {
+                "source" : {
+                  "name" : "YtdFund_L"
+                },
+                "sink" : {
+                  "name" : "YtdFund(L)"
+                }
+              }, {
+                "source" : {
+                  "name" : "YtdPL_$"
+                },
+                "sink" : {
+                  "name" : "YtdPL($)"
+                }
+              }, {
+                "source" : {
+                  "name" : "ExpiryDate"
+                },
+                "sink" : {
+                  "name" : "ExpiryDate"
+                }
+              }, {
+                "source" : {
+                  "name" : "YtdUnrealizedUsd"
+                },
+                "sink" : {
+                  "name" : "YtdUnrealizedUsd"
+                }
+              }, {
+                "source" : {
+                  "name" : "MtdFund_L"
+                },
+                "sink" : {
+                  "name" : "MtdFund(L)"
+                }
+              }, {
+                "source" : {
+                  "name" : "DayUnrealizedUsd"
+                },
+                "sink" : {
+                  "name" : "DayUnrealizedUsd"
+                }
+              }, {
+                "source" : {
+                  "name" : "NextPvResetDate"
+                },
+                "sink" : {
+                  "name" : "NextPvResetDate"
+                }
+              }, {
+                "source" : {
+                  "name" : "YtdAccrualUsd"
+                },
+                "sink" : {
+                  "name" : "YtdAccrualUsd"
+                }
+              }, {
+                "source" : {
+                  "name" : "SettlementType"
+                },
+                "sink" : {
+                  "name" : "SettlementType"
+                }
+              }, {
+                "source" : {
+                  "name" : "Legal_Entity"
+                },
+                "sink" : {
+                  "name" : "Legal Entity"
+                }
+              }, {
+                "source" : {
+                  "name" : "CalcFlag"
+                },
+                "sink" : {
+                  "name" : "CalcFlag"
+                }
+              }, {
+                "source" : {
+                  "name" : "ProductId"
+                },
+                "sink" : {
+                  "name" : "ProductId"
+                }
+              }, {
+                "source" : {
+                  "name" : "DTDDivs"
+                },
+                "sink" : {
+                  "name" : "DTDDivs"
+                }
+              }, {
+                "source" : {
+                  "name" : "PortName"
+                },
+                "sink" : {
+                  "name" : "PortName"
+                }
+              }, {
+                "source" : {
+                  "name" : "Underlyer"
+                },
+                "sink" : {
+                  "name" : "Underlyer"
+                }
+              }, {
+                "source" : {
+                  "name" : "MtdOthAdj_L"
+                },
+                "sink" : {
+                  "name" : "MtdOthAdj(L)"
+                }
+              }, {
+                "source" : {
+                  "name" : "MtdPL_L"
+                },
+                "sink" : {
+                  "name" : "MtdPL(L)"
+                }
+              }, {
+                "source" : {
+                  "name" : "MTDTotalNetPL"
+                },
+                "sink" : {
+                  "name" : "MTDTotalNetPL"
+                }
+              }, {
+                "source" : {
+                  "name" : "MtdAccrualUsd"
+                },
+                "sink" : {
+                  "name" : "MtdAccrualUsd"
+                }
+              }, {
+                "source" : {
+                  "name" : "YTDFunding"
+                },
+                "sink" : {
+                  "name" : "YTDFunding"
+                }
+              }, {
+                "source" : {
+                  "name" : "UniqueTradeReference"
+                },
+                "sink" : {
+                  "name" : "UniqueTradeReference"
+                }
+              }, {
+                "source" : {
+                  "name" : "PrevFxRate"
+                },
+                "sink" : {
+                  "name" : "PrevFxRate"
+                }
+              }, {
+                "source" : {
+                  "name" : "DayFundingRate"
+                },
+                "sink" : {
+                  "name" : "DayFundingRate"
+                }
+              }, {
+                "source" : {
+                  "name" : "Delta_$"
+                },
+                "sink" : {
+                  "name" : "Delta($)"
+                }
+              }, {
+                "source" : {
+                  "name" : "SACCR_Notional"
+                },
+                "sink" : {
+                  "name" : "SACCR_Notional"
+                }
+              }, {
+                "source" : {
+                  "name" : "PrevMktVal_L"
+                },
+                "sink" : {
+                  "name" : "PrevMktVal(L)"
+                }
+              }, {
+                "source" : {
+                  "name" : "ParentProductId"
+                },
+                "sink" : {
+                  "name" : "ParentProductId"
+                }
+              }, {
+                "source" : {
+                  "name" : "DayCount"
+                },
+                "sink" : {
+                  "name" : "DayCount"
+                }
+              }, {
+                "source" : {
+                  "name" : "CurrMktVal_L"
+                },
+                "sink" : {
+                  "name" : "CurrMktVal(L)"
+                }
+              }, {
+                "source" : {
+                  "name" : "MtdDividendUsd"
+                },
+                "sink" : {
+                  "name" : "MtdDividendUsd"
+                }
+              }, {
+                "source" : {
+                  "name" : "External_Trade_ID"
+                },
+                "sink" : {
+                  "name" : "External_Trade_ID"
+                }
+              }, {
+                "source" : {
+                  "name" : "UndSymbol"
+                },
+                "sink" : {
+                  "name" : "UndSymbol"
+                }
+              }, {
+                "source" : {
+                  "name" : "OrderContractSize"
+                },
+                "sink" : {
+                  "name" : "OrderContractSize"
+                }
+              }, {
+                "source" : {
+                  "name" : "CurrMktVal_$"
+                },
+                "sink" : {
+                  "name" : "CurrMktVal($)"
+                }
+              }, {
+                "source" : {
+                  "name" : "MtdOthAdj_$"
+                },
+                "sink" : {
+                  "name" : "MtdOthAdj($)"
+                }
+              }, {
+                "source" : {
+                  "name" : "YtdOthAdj_L"
+                },
+                "sink" : {
+                  "name" : "YtdOthAdj(L)"
+                }
+              }, {
+                "source" : {
+                  "name" : "sm_id"
+                },
+                "sink" : {
+                  "name" : "sm_id"
+                }
+              }, {
+                "source" : {
+                  "name" : "YtdFund_$"
+                },
+                "sink" : {
+                  "name" : "YtdFund($)"
+                }
+              }, {
+                "source" : {
+                  "name" : "EqSwapReceiveLeg"
+                },
+                "sink" : {
+                  "name" : "EqSwapReceiveLeg"
+                }
+              }, {
+                "source" : {
+                  "name" : "AssetOrLiability"
+                },
+                "sink" : {
+                  "name" : "AssetOrLiability"
+                }
+              }, {
+                "source" : {
+                  "name" : "OCCSymbol"
+                },
+                "sink" : {
+                  "name" : "OCCSymbol"
+                }
+              }, {
+                "source" : {
+                  "name" : "DTDTrading"
+                },
+                "sink" : {
+                  "name" : "DTDTrading"
+                }
+              }, {
+                "source" : {
+                  "name" : "ExerciseType"
+                },
+                "sink" : {
+                  "name" : "ExerciseType"
+                }
+              }, {
+                "source" : {
+                  "name" : "YTDCommissions"
+                },
+                "sink" : {
+                  "name" : "YTDCommissions"
+                }
+              }, {
+                "source" : {
+                  "name" : "DayCommissionUsd"
+                },
+                "sink" : {
+                  "name" : "DayCommissionUsd"
+                }
+              }, {
+                "source" : {
+                  "name" : "IMCSADocId"
+                },
+                "sink" : {
+                  "name" : "IMCSADocId"
+                }
+              }, {
+                "source" : {
+                  "name" : "faceValOrigAmt"
+                },
+                "sink" : {
+                  "name" : "faceValOrigAmt"
+                }
+              }, {
+                "source" : {
+                  "name" : "IMCptyScope"
+                },
+                "sink" : {
+                  "name" : "IMCptyScope"
+                }
+              }, {
+                "source" : {
+                  "name" : "paymentFreq"
+                },
+                "sink" : {
+                  "name" : "paymentFreq"
+                }
+              }, {
+                "source" : {
+                  "name" : "ProductCategory"
+                },
+                "sink" : {
+                  "name" : "ProductCategory"
+                }
+              }, {
+                "source" : {
+                  "name" : "YTDTotalNetPL"
+                },
+                "sink" : {
+                  "name" : "YTDTotalNetPL"
+                }
+              }, {
+                "source" : {
+                  "name" : "InterestExpense"
+                },
+                "sink" : {
+                  "name" : "InterestExpense"
+                }
+              }, {
+                "source" : {
+                  "name" : "ContractType"
+                },
+                "sink" : {
+                  "name" : "ContractType"
+                }
+              }, {
+                "source" : {
+                  "name" : "SystemRecord"
+                },
+                "sink" : {
+                  "name" : "SystemRecord"
+                }
+              }, {
+                "source" : {
+                  "name" : "DayOthAdj_L"
+                },
+                "sink" : {
+                  "name" : "DayOthAdj(L)"
+                }
+              }, {
+                "source" : {
+                  "name" : "RiskTransferId"
+                },
+                "sink" : {
+                  "name" : "RiskTransferId"
+                }
+              }, {
+                "source" : {
+                  "name" : "AssetClass"
+                },
+                "sink" : {
+                  "name" : "AssetClass"
+                }
+              }, {
+                "source" : {
+                  "name" : "DayCouponsUsd"
+                },
+                "sink" : {
+                  "name" : "DayCouponsUsd"
+                }
+              }, {
+                "source" : {
+                  "name" : "AGPOSID"
+                },
+                "sink" : {
+                  "name" : "AGPOSID"
+                }
+              }, {
+                "source" : {
+                  "name" : "MtdIntIncomeUsd"
+                },
+                "sink" : {
+                  "name" : "MtdIntIncomeUsd"
+                }
+              }, {
+                "source" : {
+                  "name" : "Volatility"
+                },
+                "sink" : {
+                  "name" : "Volatility"
+                }
+              }, {
+                "source" : {
+                  "name" : "Symbol"
+                },
+                "sink" : {
+                  "name" : "Symbol"
+                }
+              }, {
+                "source" : {
+                  "name" : "BatchID"
+                },
+                "sink" : {
+                  "name" : "BatchID"
+                }
+              }, {
+                "source" : {
+                  "name" : "Bo_Product_Type"
+                },
+                "sink" : {
+                  "name" : "Bo_Product_Type"
+                }
+              }, {
+                "source" : {
+                  "name" : "OptionalityIndicator"
+                },
+                "sink" : {
+                  "name" : "OptionalityIndicator"
+                }
+              }, {
+                "source" : {
+                  "name" : "DayIntIncomeUsd"
+                },
+                "sink" : {
+                  "name" : "DayIntIncomeUsd"
+                }
+              }, {
+                "source" : {
+                  "name" : "Port_Usym"
+                },
+                "sink" : {
+                  "name" : "Port Usym"
+                }
+              }, {
+                "source" : {
+                  "name" : "SwapCurrNotional"
+                },
+                "sink" : {
+                  "name" : "SwapCurrNotional"
+                }
+              }, {
+                "source" : {
+                  "name" : "RecordType"
+                },
+                "sink" : {
+                  "name" : "RecordType"
+                }
+              }, {
+                "source" : {
+                  "name" : "EqDerivSORCustomerID"
+                },
+                "sink" : {
+                  "name" : "EqDerivSORCustomerID"
+                }
+              }, {
+                "source" : {
+                  "name" : "AsOf"
+                },
+                "sink" : {
+                  "name" : "AsOf"
+                }
+              }, {
+                "source" : {
+                  "name" : "SubProductCategory"
+                },
+                "sink" : {
+                  "name" : "SubProductCategory"
+                }
+              }, {
+                "source" : {
+                  "name" : "MTDCommissions"
+                },
+                "sink" : {
+                  "name" : "MTDCommissions"
+                }
+              }, {
+                "source" : {
+                  "name" : "MtdCouponsUsd"
+                },
+                "sink" : {
+                  "name" : "MtdCouponsUsd"
+                }
+              }, {
+                "source" : {
+                  "name" : "YtdDividendUsd"
+                },
+                "sink" : {
+                  "name" : "YtdDividendUsd"
+                }
+              }, {
+                "source" : {
+                  "name" : "Ledger"
+                },
+                "sink" : {
+                  "name" : "Ledger"
+                }
+              }, {
+                "source" : {
+                  "name" : "Strike"
+                },
+                "sink" : {
+                  "name" : "Strike"
+                }
+              }, {
+                "source" : {
+                  "name" : "MtdPL_$"
+                },
+                "sink" : {
+                  "name" : "MtdPL($)"
+                }
+              }, {
+                "source" : {
+                  "name" : "YtdPL_L"
+                },
+                "sink" : {
+                  "name" : "YtdPL(L)"
+                }
+              }, {
+                "source" : {
+                  "name" : "UnderlyingRiskDriver"
+                },
+                "sink" : {
+                  "name" : "UnderlyingRiskDriver"
+                }
+              }, {
+                "source" : {
+                  "name" : "ISIN"
+                },
+                "sink" : {
+                  "name" : "ISIN"
+                }
+              }, {
+                "source" : {
+                  "name" : "DayAccrualUsd"
+                },
+                "sink" : {
+                  "name" : "DayAccrualUsd"
+                }
+              }, {
+                "source" : {
+                  "name" : "DTDTotalNetPL"
+                },
+                "sink" : {
+                  "name" : "DTDTotalNetPL"
+                }
+              }, {
+                "source" : {
+                  "name" : "Cusip"
+                },
+                "sink" : {
+                  "name" : "Cusip"
+                }
+              }, {
+                "source" : {
+                  "name" : "AssetType"
+                },
+                "sink" : {
+                  "name" : "AssetType"
+                }
+              }, {
+                "source" : {
+                  "name" : "GoverningDocType"
+                },
+                "sink" : {
+                  "name" : "GoverningDocType"
+                }
+              }, {
+                "source" : {
+                  "name" : "MTDFunding"
+                },
+                "sink" : {
+                  "name" : "MTDFunding"
+                }
+              }, {
+                "source" : {
+                  "name" : "FloatingRate"
+                },
+                "sink" : {
+                  "name" : "FloatingRate"
+                }
+              }, {
+                "source" : {
+                  "name" : "QTMNumber"
+                },
+                "sink" : {
+                  "name" : "QTMNumber"
+                }
+              }, {
+                "source" : {
+                  "name" : "IsSECReportable"
+                },
+                "sink" : {
+                  "name" : "IsSECReportable"
+                }
+              }, {
+                "source" : {
+                  "name" : "Strategy"
+                },
+                "sink" : {
+                  "name" : "Strategy"
+                }
+              }, {
+                "source" : {
+                  "name" : "MTDInstSalesCredits"
+                },
+                "sink" : {
+                  "name" : "MTDInstSalesCredits"
+                }
+              }, {
+                "source" : {
+                  "name" : "YTDInstSalesCredits"
+                },
+                "sink" : {
+                  "name" : "YTDInstSalesCredits"
+                }
+              }, {
+                "source" : {
+                  "name" : "YtdFeeUsd"
+                },
+                "sink" : {
+                  "name" : "YtdFeeUsd"
+                }
+              }, {
+                "source" : {
+                  "name" : "BatchDate"
+                },
+                "sink" : {
+                  "name" : "BatchDate"
+                }
+              }, {
+                "source" : {
+                  "name" : "faceValCurrAmt"
+                },
+                "sink" : {
+                  "name" : "faceValCurrAmt"
+                }
+              }, {
+                "source" : {
+                  "name" : "DayBookedUsd"
+                },
+                "sink" : {
+                  "name" : "DayBookedUsd"
+                }
+              } ]
             }
           },
           "inputs" : [ {
-            "referenceName" : "genric_parquet",
+            "referenceName" : "Generic_File_SRC",
             "type" : "DatasetReference",
             "parameters" : {
               "Container" : {
@@ -177,13 +1584,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.GET_Data_2_OLEDBDestination1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.GET_Data_2_OLEDBDestination1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.GET_Data_2_OLEDBDestination1_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           } ],
           "outputs" : [ {
@@ -232,7 +1640,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1_2",
+            "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -269,12 +1677,12 @@
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
     "parameters" : {
-      "GET_Data_2_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
+      "p_ArchiveFolder" : {
+        "type" : "string",
+        "defaultValue" : "archive"
       }
     },
     "variables" : {

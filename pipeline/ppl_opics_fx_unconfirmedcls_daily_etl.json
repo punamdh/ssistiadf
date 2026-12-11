@@ -42,25 +42,110 @@
         "firstRowOnly" : true
       }
     }, {
-      "name" : "ST_START_-_Call_Log_table_entry_0",
-      "type" : "Script",
+      "name" : "FRE_FE_Archive_Files",
+      "type" : "ForEach",
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "LKP_Fetch_Param",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "items" : {
+          "value" : "@createArray(activity('LKP_Fetch_Param').output.firstRow.Load_Records_3_OLEDBSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_Records_3_OLEDBDestination_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_to_Report_tblOpicsFXUnconfirmedCLSDailyStaging_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_to_Report_tblOpicsFXUnconfirmedCLSDailyReport_FilePath)",
+          "type" : "Expression"
+        },
+        "activities" : [ {
+          "name" : "CPD_CP_Archive",
+          "type" : "Copy",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "source" : {
+              "type" : "BinarySource",
+              "storeSettings" : {
+                "wildcardFileName" : "*.csv",
+                "type" : "AzureBlobStorageReadSettings",
+                "recursive" : true,
+                "wildcardFolderPath" : {
+                  "value" : "@item()",
+                  "type" : "Expression"
+                },
+                "modifiedDatetimeEnd" : {
+                  "value" : "@adddays(pipeline().TriggerTime, -1, 'yyyy-MM-dd')",
+                  "type" : "Expression"
+                },
+                "deleteFilesAfterCompletion" : true
+              },
+              "formatSettings" : {
+                "type" : "BinaryReadSettings"
+              }
+            },
+            "sink" : {
+              "type" : "BinarySink",
+              "storeSettings" : {
+                "type" : "AzureBlobStorageWriteSettings",
+                "copyBehavior" : "PreserveHierarchy",
+                "metadata" : [ {
+                  "name" : "original_last_modified",
+                  "value" : "$$LASTMODIFIED"
+                } ]
+              }
+            },
+            "enableStaging" : false
+          },
+          "inputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@item()",
+                "type" : "Expression"
+              }
+            }
+          } ],
+          "outputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@concat(pipeline().parameters.p_ArchiveFolder, '/', item())",
+                "type" : "Expression"
+              }
+            }
+          } ]
+        } ],
+        "isSequential" : true
+      }
+    }, {
+      "name" : "ST_START_-_Call_Log_table_entry_0",
+      "type" : "Script",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "FRE_FE_Archive_Files",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "EXEC  sp_ssis_log_insert_update\n @exec_pt  = 'START',\n @proc_pack_nm  =  @{variables('sProcessName')},\n @comment = @{variables('sComment')},\n@FileName='NA'",
+            "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sComment NVARCHAR(MAX);\nEXEC  sp_ssis_log_insert_update\n @exec_pt  = 'START',\n @proc_pack_nm  =  @sProcessName,\n @comment = @sComment,\n@FileName='NA';",
             "type" : "Expression"
           }
         } ],
@@ -78,7 +163,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -139,50 +224,41 @@
         "dataflow" : {
           "referenceName" : "load_records_3",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "OLEDBDestination_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Load_Records_3_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
-            "OLEDBDestination" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_Records_3_OLEDBDestination_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Records_3_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Records_3_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
             "OLEDBSource" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_Records_3_OLEDBSource_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Records_3_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Records_3_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Records_3_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
+            },
+            "OLEDBDestination" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_Records_3_OLEDBDestination_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Records_3_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Records_3_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Load_Records_3_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Load_Records_30",
@@ -196,14 +272,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -211,13 +287,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Records_3_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Records_3_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Records_3_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -302,50 +379,41 @@
         "dataflow" : {
           "referenceName" : "load_to_report",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "tblOpicsFXUnconfirmedCLSDailyReport_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_Report_tblOpicsFXUnconfirmedCLSDailyReport_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
-            "tblOpicsFXUnconfirmedCLSDailyReport" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_to_Report_tblOpicsFXUnconfirmedCLSDailyReport_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_Report_tblOpicsFXUnconfirmedCLSDailyReport_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_Report_tblOpicsFXUnconfirmedCLSDailyReport_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
             "tblOpicsFXUnconfirmedCLSDailyStaging" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_to_Report_tblOpicsFXUnconfirmedCLSDailyStaging_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_Report_tblOpicsFXUnconfirmedCLSDailyStaging_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_Report_tblOpicsFXUnconfirmedCLSDailyStaging_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_Report_tblOpicsFXUnconfirmedCLSDailyStaging_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
+            },
+            "tblOpicsFXUnconfirmedCLSDailyReport" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_to_Report_tblOpicsFXUnconfirmedCLSDailyReport_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_Report_tblOpicsFXUnconfirmedCLSDailyReport_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_Report_tblOpicsFXUnconfirmedCLSDailyReport_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Load_to_Report_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Load_to_Report0",
@@ -359,14 +427,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -374,13 +442,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_Report_tblOpicsFXUnconfirmedCLSDailyReport_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_Report_tblOpicsFXUnconfirmedCLSDailyReport_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_Report_tblOpicsFXUnconfirmedCLSDailyReport_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -409,14 +478,14 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "\nUPDATE [ReconControl].[dbo].[tbl_Opics_FX_UnconfirmedCLS_Daily_Report]\nSET TotalConfirmation = (\n    SELECT COUNT(*)\n    FROM [ReconControl].[dbo].[tbl_Opics_FX_UnconfirmedCLS_Daily_Report]\n    WHERE CAST(LOADDATE AS date) = CAST(GETDATE() AS date)\n)\nWHERE CAST(LOADDATE AS date) = CAST(GETDATE() AS date);\n\n\nUPDATE [ReconControl].[dbo].[tbl_Opics_FX_UnconfirmedCLS_Daily_Report]\nSET Age = DATEDIFF(Day,DealDate, LoadDate)\nWHERE CAST(LOADDATE AS date) = CAST(GETDATE() AS date);\n\n   \nUPDATE rc\nSET rc.SettlementAmount =\n    CASE\n        WHEN fx.TERMS = 'D'\n            THEN CAST(rc.SellAmount AS decimal(18,4)) / fx.SPOTRATE_8\n        ELSE\n            rc.SellAmount * fx.SPOTRATE_8\n    END\nFROM [ReconControl].[dbo].[tbl_Opics_FX_UnconfirmedCLS_Daily_Report] rc\nJOIN [ReconControl].[dbo].[tbl_OTC_FX_Rates] fx\n    ON CAST(fx.LSTMNTDATE AS date) = CAST(DATEADD(DAY, CASE DATENAME(WEEKDAY, GETDATE()) \n                    WHEN 'Sunday' THEN -2 \n                    WHEN 'Monday' THEN -3 \n                    ELSE -1 END, DATEDIFF(DAY, -0, GETDATE())) AS date)\n   AND rc.SellCurrency = fx.CCY\nWHERE CAST(rc.Loaddate AS date) = CAST(GETDATE() AS date);\n",
+            "value" : "UPDATE [ReconControl].[dbo].[tbl_Opics_FX_UnconfirmedCLS_Daily_Report]\nSET TotalConfirmation = (\n    SELECT COUNT(*)\n    FROM [ReconControl].[dbo].[tbl_Opics_FX_UnconfirmedCLS_Daily_Report]\n    WHERE CAST(LOADDATE AS date) = CAST(GETDATE() AS date)\n)\nWHERE CAST(LOADDATE AS date) = CAST(GETDATE() AS date);\n\n\nUPDATE [ReconControl].[dbo].[tbl_Opics_FX_UnconfirmedCLS_Daily_Report]\nSET Age = DATEDIFF(Day,DealDate, LoadDate)\nWHERE CAST(LOADDATE AS date) = CAST(GETDATE() AS date);\n\n   \nUPDATE rc\nSET rc.SettlementAmount =\n    CASE\n        WHEN fx.TERMS = 'D'\n            THEN CAST(rc.SellAmount AS decimal(18,4)) / fx.SPOTRATE_8\n        ELSE\n            rc.SellAmount * fx.SPOTRATE_8\n    END\nFROM [ReconControl].[dbo].[tbl_Opics_FX_UnconfirmedCLS_Daily_Report] rc\nJOIN [ReconControl].[dbo].[tbl_OTC_FX_Rates] fx\n    ON CAST(fx.LSTMNTDATE AS date) = CAST(DATEADD(DAY, CASE DATENAME(WEEKDAY, GETDATE()) \n                    WHEN 'Sunday' THEN -2 \n                    WHEN 'Monday' THEN -3 \n                    ELSE -1 END, DATEDIFF(DAY, -0, GETDATE())) AS date)\n   AND rc.SellCurrency = fx.CCY\nWHERE CAST(rc.Loaddate AS date) = CAST(GETDATE() AS date);\n",
             "type" : "Expression"
           }
         } ],
@@ -434,14 +503,14 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : " insert into [ReconControl].[dbo].[tbl_Opics_FX_Unconfirmed_Combined]\nselect \n\t\t'UnconfirmedCLS' as Source ,\n\t\t Branch ,\n\t\t MTSTATUS as Status ,\n\t\t DealNumber ,\n\t\t BuyCurrency as BoughtCCY ,\n\t\t BuyAmount as AmountBought ,\n\t\t SellCurrency as SoldCCY ,\n\t\t SellAmount as AmountSold ,\n\t\t '' as SENDERREF ,\n\t\t DEALDATE ,\n\t\t CTRPTYSUBMTNGPTYBIC as CUSTBIC ,\n\t\t '' as CustomerName ,\n\t\t ValueDate ,\n\t\t Age ,\n\t\t SettlementAmount ,\n         Getdate() as LoadDate, \n\t\t Getdate() as ReportDate\n from [ReconControl].[dbo].[tbl_Opics_FX_UnconfirmedCLS_Daily_Report]\n WHERE CAST(LOADDATE AS date) = CAST(GETDATE() AS date);",
+            "value" : "insert into [ReconControl].[dbo].[tbl_Opics_FX_Unconfirmed_Combined]\nselect \n\t\t'UnconfirmedCLS' as Source ,\n\t\t Branch ,\n\t\t MTSTATUS as Status ,\n\t\t DealNumber ,\n\t\t BuyCurrency as BoughtCCY ,\n\t\t BuyAmount as AmountBought ,\n\t\t SellCurrency as SoldCCY ,\n\t\t SellAmount as AmountSold ,\n\t\t '' as SENDERREF ,\n\t\t DEALDATE ,\n\t\t CTRPTYSUBMTNGPTYBIC as CUSTBIC ,\n\t\t '' as CustomerName ,\n\t\t ValueDate ,\n\t\t Age ,\n\t\t SettlementAmount ,\n         Getdate() as LoadDate, \n\t\t Getdate() as ReportDate\n from [ReconControl].[dbo].[tbl_Opics_FX_UnconfirmedCLS_Daily_Report]\n WHERE CAST(LOADDATE AS date) = CAST(GETDATE() AS date);",
             "type" : "Expression"
           }
         } ],
@@ -459,7 +528,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -513,9 +582,15 @@
         "value" : "@int(activity('ST_Get_Actual_Rows_Loaded_0').output.resultSets[0].rows[0].ActualRowsLoaded)"
       }
     }, {
-      "name" : "EP_Success_tbl_Mail",
-      "type" : "ExecutePipeline",
-      "policy" : null,
+      "name" : "Success_tbl_Mail",
+      "type" : "WebActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
       "dependsOn" : [ {
         "activity" : "SETVAR_sRowCount",
         "dependencyConditions" : [ "Succeeded" ]
@@ -523,27 +598,36 @@
         "activity" : "SETVAR_sActualRowsLoaded",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
-      "userProperties" : null,
-      "state" : null,
       "description" : "Send Mail Task",
-      "onInactiveMarkAs" : null,
       "typeProperties" : {
-        "pipeline" : {
-          "referenceName" : "Generic_email",
-          "type" : "PipelineReference"
+        "method" : "POST",
+        "headers" : {
+          "Content-Type" : "application/json"
         },
-        "waitOnCompletion" : true,
-        "parameters" : {
-          "Pipeline_Name" : {
-            "value" : "@pipeline().Pipeline",
-            "type" : "Expression"
-          }
+        "url" : {
+          "value" : "@pipeline().parameters.SendMail_Url",
+          "type" : "Expression"
+        },
+        "body" : {
+          "from" : "@string((variables('sFROM')))",
+          "to" : "@variables('sTO')",
+          "subject" : "@concat(string((variables('sWFS'))),string((variables('sEnvironment'))),'_',string((variables('sProcessName'))),'_SUCCESS')",
+          "body" : "@variables('sRecordsLoaded')",
+          "importance" : "Normal",
+          "smtpConnection" : "SMTP",
+          "smtpServer" : "mxtest.wellsfargo.com"
         }
       }
     }, {
-      "name" : "EP_Failure_tbl_Mail",
-      "type" : "ExecutePipeline",
-      "policy" : null,
+      "name" : "Failure_tbl_Mail",
+      "type" : "WebActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
       "dependsOn" : [ {
         "activity" : "SETVAR_sRowCount",
         "dependencyConditions" : [ "Failed" ]
@@ -551,35 +635,38 @@
         "activity" : "SETVAR_sActualRowsLoaded",
         "dependencyConditions" : [ "Failed" ]
       } ],
-      "userProperties" : null,
-      "state" : null,
       "description" : "Send Mail Task",
-      "onInactiveMarkAs" : null,
       "typeProperties" : {
-        "pipeline" : {
-          "referenceName" : "Generic_email",
-          "type" : "PipelineReference"
+        "method" : "POST",
+        "headers" : {
+          "Content-Type" : "application/json"
         },
-        "waitOnCompletion" : true,
-        "parameters" : {
-          "Pipeline_Name" : {
-            "value" : "@pipeline().Pipeline",
-            "type" : "Expression"
-          }
+        "url" : {
+          "value" : "@pipeline().parameters.SendMail_Url",
+          "type" : "Expression"
+        },
+        "body" : {
+          "from" : "@string(variables('sFROM'))",
+          "to" : "@variables('sTO')",
+          "subject" : "@concat('WFSR&S_ProcessAlert_',variables('sEnvironment'),'_',variables('sProcessName'),variables('sSubject'),'_FAILURE')",
+          "body" : "@variables('sMessage')",
+          "importance" : "Normal",
+          "smtpConnection" : "SMTP",
+          "smtpServer" : "mxtest.wellsfargo.com"
         }
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
     "parameters" : {
-      "Load_to_Report_StagingFolderPath" : {
+      "SendMail_Url" : {
         "type" : "String",
         "defaultValue" : ""
       },
-      "Load_Records_3_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
+      "p_ArchiveFolder" : {
+        "type" : "string",
+        "defaultValue" : "archive"
       }
     },
     "variables" : {

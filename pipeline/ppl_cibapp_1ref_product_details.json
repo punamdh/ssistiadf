@@ -42,6 +42,91 @@
         "firstRowOnly" : true
       }
     }, {
+      "name" : "FRE_FE_Archive_Files",
+      "type" : "ForEach",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "LKP_Fetch_Param",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "items" : {
+          "value" : "@createArray(activity('LKP_Fetch_Param').output.firstRow.load_staging_table_fromFileSourceConMgr1_FilePath, activity('LKP_Fetch_Param').output.firstRow.load_staging_table_totblcibaaprefdata1rdiproductdetails_FilePath, activity('LKP_Fetch_Param').output.firstRow.MoveFileToArchive_0_source_FilePath, activity('LKP_Fetch_Param').output.firstRow.MoveFileToArchive_0_sink_FilePath, activity('LKP_Fetch_Param').output.firstRow.MoveFileToArchive_0_1_FilePath, activity('LKP_Fetch_Param').output.firstRow.GMD_find_files_to_load_FilePath, activity('LKP_Fetch_Param').output.firstRow.GMD_Move_Archive_File_Loop_FilePath)",
+          "type" : "Expression"
+        },
+        "activities" : [ {
+          "name" : "CPD_CP_Archive",
+          "type" : "Copy",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "source" : {
+              "type" : "BinarySource",
+              "storeSettings" : {
+                "wildcardFileName" : "*.csv",
+                "type" : "AzureBlobStorageReadSettings",
+                "recursive" : true,
+                "wildcardFolderPath" : {
+                  "value" : "@item()",
+                  "type" : "Expression"
+                },
+                "modifiedDatetimeEnd" : {
+                  "value" : "@adddays(pipeline().TriggerTime, -1, 'yyyy-MM-dd')",
+                  "type" : "Expression"
+                },
+                "deleteFilesAfterCompletion" : true
+              },
+              "formatSettings" : {
+                "type" : "BinaryReadSettings"
+              }
+            },
+            "sink" : {
+              "type" : "BinarySink",
+              "storeSettings" : {
+                "type" : "AzureBlobStorageWriteSettings",
+                "copyBehavior" : "PreserveHierarchy",
+                "metadata" : [ {
+                  "name" : "original_last_modified",
+                  "value" : "$$LASTMODIFIED"
+                } ]
+              }
+            },
+            "enableStaging" : false
+          },
+          "inputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@item()",
+                "type" : "Expression"
+              }
+            }
+          } ],
+          "outputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@concat(pipeline().parameters.p_ArchiveFolder, '/', item())",
+                "type" : "Expression"
+              }
+            }
+          } ]
+        } ],
+        "isSequential" : true
+      }
+    }, {
       "name" : "GMD_find_files_to_load",
       "type" : "GetMetadata",
       "policy" : {
@@ -52,7 +137,7 @@
         "secureInput" : false
       },
       "dependsOn" : [ {
-        "activity" : "LKP_Fetch_Param",
+        "activity" : "FRE_FE_Archive_Files",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
@@ -153,7 +238,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_MSOLEDBSQL_1",
+            "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -218,20 +303,31 @@
                 "vFileName" : {
                   "type" : "Expression",
                   "value" : "@variables('vFileName')"
-                },
-                "totblcibaaprefdata1rdiproductdetails_outputfilename" : {
-                  "type" : "Expression",
-                  "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.load_staging_table_totblcibaaprefdata1rdiproductdetails_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
                 }
               },
               "datasetParameters" : {
+                "totblcibaaprefdata1rdiproductdetails" : {
+                  "Container" : {
+                    "value" : "@activity('LKP_Fetch_Param').output.firstRow.load_staging_table_totblcibaaprefdata1rdiproductdetails_ContainerName",
+                    "type" : "Expression"
+                  },
+                  "FileName" : {
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_staging_table_totblcibaaprefdata1rdiproductdetails_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                    "type" : "Expression"
+                  },
+                  "Directory" : {
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_staging_table_totblcibaaprefdata1rdiproductdetails_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                    "type" : "Expression"
+                  },
+                  "ColumnDelimiter" : ","
+                },
                 "fromFileSourceConMgr1" : {
                   "Container" : {
                     "value" : "@activity('LKP_Fetch_Param').output.firstRow.load_staging_table_fromFileSourceConMgr1_ContainerName",
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_staging_table_fromFileSourceConMgr1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_staging_table_fromFileSourceConMgr1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
@@ -239,29 +335,35 @@
                     "type" : "Expression"
                   },
                   "ColumnDelimiter" : "|"
-                },
-                "totblcibaaprefdata1rdiproductdetails" : {
-                  "Container" : {
-                    "value" : "@activity('LKP_Fetch_Param').output.firstRow.load_staging_table_totblcibaaprefdata1rdiproductdetails_ContainerName",
-                    "type" : "Expression"
-                  },
-                  "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_staging_table_totblcibaaprefdata1rdiproductdetails_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                    "type" : "Expression"
-                  },
-                  "Directory" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_staging_table_totblcibaaprefdata1rdiproductdetails_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                    "type" : "Expression"
-                  }
                 }
               }
             },
-            "compute" : null,
-            "staging" : {
-              "folderPath" : {
-                "value" : "@pipeline().parameters.load_staging_table_StagingFolderPath",
-                "type" : "Expression"
-              }
+            "compute" : null
+          }
+        }, {
+          "name" : "SETVAR_sSQLRegisterAlertFailure",
+          "type" : "SetVariable",
+          "policy" : {
+            "timeout" : "00:30:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 0,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ {
+            "activity" : "DF_load_staging_table",
+            "dependencyConditions" : [ "Failed" ]
+          }, {
+            "activity" : "ST_clear_staging_table_0",
+            "dependencyConditions" : [ "Failed" ]
+          } ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "variableName" : "sSQLRegisterAlertFailure",
+            "value" : {
+              "value" : "@concat('exec sp_ins_ssis_utility_alert ''', variables('sToFailure'), ''',''', variables('sEmailTeamId'), variables('sEnvironment'), '_', variables('sProcessName'), variables('sStatusFailed'), ''',\n''', variables('sHTMLTable'), '<br/><br/>JIRA Component: ', variables('sProcessName'), '. <br/><br/>job ', variables('sAutosysName'), ' has experienced an error. <br/><br/> Please review Autosys logs for error details <br/><br/> If you have any questions please contact WFSOpsReportingAndSolutions@wellsfargo.com'',\n 2')",
+              "type" : "Expression"
             }
           }
         }, {
@@ -270,20 +372,20 @@
           "policy" : null,
           "dependsOn" : [ {
             "activity" : "DF_load_staging_table",
-            "dependencyConditions" : [ "Failed" ]
+            "dependencyConditions" : [ "Succeeded" ]
           } ],
           "state" : null,
           "onInactiveMarkAs" : null,
           "typeProperties" : {
             "source" : {
-              "type" : "ParquetSource"
+              "type" : "DelimitedTextSource"
             },
             "sink" : {
               "type" : "SqlServerSink"
             }
           },
           "inputs" : [ {
-            "referenceName" : "genric_parquet",
+            "referenceName" : "Generic_File_SRC",
             "type" : "DatasetReference",
             "parameters" : {
               "Container" : {
@@ -291,13 +393,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_staging_table_totblcibaaprefdata1rdiproductdetails_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_staging_table_totblcibaaprefdata1rdiproductdetails_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_staging_table_totblcibaaprefdata1rdiproductdetails_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           } ],
           "outputs" : [ {
@@ -315,32 +418,6 @@
             }
           } ]
         }, {
-          "name" : "SETVAR_sSQLRegisterAlertFailure",
-          "type" : "SetVariable",
-          "policy" : {
-            "timeout" : "00:30:00",
-            "retry" : 0,
-            "retryIntervalInSeconds" : 0,
-            "secureOutput" : false,
-            "secureInput" : false
-          },
-          "dependsOn" : [ {
-            "activity" : "ST_clear_staging_table_0",
-            "dependencyConditions" : [ "Failed" ]
-          }, {
-            "activity" : "CPD_load_staging_table0",
-            "dependencyConditions" : [ "Failed" ]
-          } ],
-          "state" : null,
-          "onInactiveMarkAs" : null,
-          "typeProperties" : {
-            "variableName" : "sSQLRegisterAlertFailure",
-            "value" : {
-              "value" : "@concat('exec sp_ins_ssis_utility_alert ''', variables('sToFailure'), ''',''', variables('sEmailTeamId'), variables('sEnvironment'), '_', variables('sProcessName'), variables('sStatusFailed'), ''',\n''', variables('sHTMLTable'), '<br/><br/>JIRA Component: ', variables('sProcessName'), '. <br/><br/>job ', variables('sAutosysName'), ' has experienced an error. <br/><br/> Please review Autosys logs for error details <br/><br/> If you have any questions please contact WFSOpsReportingAndSolutions@wellsfargo.com'',\n 2')",
-              "type" : "Expression"
-            }
-          }
-        }, {
           "name" : "ST_Send_Failure_Email0_0",
           "type" : "Script",
           "policy" : null,
@@ -352,7 +429,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_MSOLEDBSQL_1_2",
+            "referenceName" : "ls_sqlserver_utility_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -501,7 +578,7 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.MoveFileToArchive_0_source_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.MoveFileToArchive_0_source_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
@@ -520,7 +597,7 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.MoveFileToArchive_0_sink_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.MoveFileToArchive_0_sink_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
@@ -599,7 +676,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_MSOLEDBSQL_1_2",
+            "referenceName" : "ls_sqlserver_utility_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -673,7 +750,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1_2",
+        "referenceName" : "ls_sqlserver_utility_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -698,7 +775,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1_2",
+        "referenceName" : "ls_sqlserver_utility_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -713,12 +790,12 @@
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
     "parameters" : {
-      "load_staging_table_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
+      "p_ArchiveFolder" : {
+        "type" : "string",
+        "defaultValue" : "archive"
       }
     },
     "variables" : {

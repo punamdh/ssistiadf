@@ -42,25 +42,110 @@
         "firstRowOnly" : true
       }
     }, {
-      "name" : "ST_Log_-_Start_0",
-      "type" : "Script",
+      "name" : "FRE_FE_Archive_Files",
+      "type" : "ForEach",
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "LKP_Fetch_Param",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "items" : {
+          "value" : "@createArray(activity('LKP_Fetch_Param').output.firstRow.Add_to_Adjustment_OLEDBSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Add_to_Adjustment_OLEDBDestination_FilePath, activity('LKP_Fetch_Param').output.firstRow.Add_to_Money_Pairoffs_OLEDBSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Add_to_Money_Pairoffs_OLEDBDestination_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_CAAU_OLEDBSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_CAAU_OLEDBDestination_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_DNC_OLEDBSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_DNC_OLEDBDestination_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_DNC_HIST_OLEDBSource1_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_DNC_HIST_OLEDBDestination1_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_Fail_Breaks_OLEDBSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_Fail_Breaks_OLEDBDestination_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_Money_Pairoff_NET_OLEDBSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_Money_Pairoff_NET_OLEDBDestination_FilePath, activity('LKP_Fetch_Param').output.firstRow.LOAD_QRY_PURGE_OLEDBSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.LOAD_QRY_PURGE_OLEDBDestination_FilePath, activity('LKP_Fetch_Param').output.firstRow.Make_BPS_TB_OLEDBSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Make_BPS_TB_OLEDBDestination_FilePath, activity('LKP_Fetch_Param').output.firstRow.Make_CCY_CD_OLEDBSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Make_CCY_CD_OLEDBDestination_FilePath, activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_OLEDBSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_OLEDBDestination_FilePath, activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_FUT_OLEDBSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_FUT_OLEDBDestination_FilePath, activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_OLD_OLEDBSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_OLD_OLEDBDestination_FilePath, activity('LKP_Fetch_Param').output.firstRow.Make_Money_Pairoffs_OLEDBSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Make_Money_Pairoffs_OLEDBDestination_FilePath, activity('LKP_Fetch_Param').output.firstRow.Make_RDM_OLEDBSource1_FilePath, activity('LKP_Fetch_Param').output.firstRow.Make_RDM_OLEDBDestination_FilePath, activity('LKP_Fetch_Param').output.firstRow.Make_RDM_AGGR_CUSIP_OLEDBSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Make_RDM_AGGR_CUSIP_OLEDBDestination_FilePath, activity('LKP_Fetch_Param').output.firstRow.Make_RDM_FTD_FTR_OLEDBSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Make_RDM_FTD_FTR_OLEDBDestination_FilePath, activity('LKP_Fetch_Param').output.firstRow.Make_RDM_SEC_HLDR_RECON_OLEDBSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Make_RDM_SEC_HLDR_RECON_OLEDBDestination_FilePath, activity('LKP_Fetch_Param').output.firstRow.Make_WF_TB_OLEDBSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Make_WF_TB_OLEDBDestination_FilePath)",
+          "type" : "Expression"
+        },
+        "activities" : [ {
+          "name" : "CPD_CP_Archive",
+          "type" : "Copy",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "source" : {
+              "type" : "BinarySource",
+              "storeSettings" : {
+                "wildcardFileName" : "*.csv",
+                "type" : "AzureBlobStorageReadSettings",
+                "recursive" : true,
+                "wildcardFolderPath" : {
+                  "value" : "@item()",
+                  "type" : "Expression"
+                },
+                "modifiedDatetimeEnd" : {
+                  "value" : "@adddays(pipeline().TriggerTime, -1, 'yyyy-MM-dd')",
+                  "type" : "Expression"
+                },
+                "deleteFilesAfterCompletion" : true
+              },
+              "formatSettings" : {
+                "type" : "BinaryReadSettings"
+              }
+            },
+            "sink" : {
+              "type" : "BinarySink",
+              "storeSettings" : {
+                "type" : "AzureBlobStorageWriteSettings",
+                "copyBehavior" : "PreserveHierarchy",
+                "metadata" : [ {
+                  "name" : "original_last_modified",
+                  "value" : "$$LASTMODIFIED"
+                } ]
+              }
+            },
+            "enableStaging" : false
+          },
+          "inputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@item()",
+                "type" : "Expression"
+              }
+            }
+          } ],
+          "outputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@concat(pipeline().parameters.p_ArchiveFolder, '/', item())",
+                "type" : "Expression"
+              }
+            }
+          } ]
+        } ],
+        "isSequential" : true
+      }
+    }, {
+      "name" : "ST_Log_-_Start_0",
+      "type" : "Script",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "FRE_FE_Archive_Files",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlserver_utility_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "EXEC sp_ssis_log_insert_update_new\n @exec_pt  = 'START',\n @proc_pack_nm  =  @{variables('sProcessName')},\n @comment = @{variables('sFileName')},\n @ComponentID = @{variables('iComponentID')},\n @status = 'Queued',\n @StatusID = 1,\n @FileName= @{variables('sFileName')}",
+            "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sFileName NVARCHAR(MAX);\nDECLARE @iComponentID INT;\nEXEC sp_ssis_log_insert_update_new\n @exec_pt  = 'START',\n @proc_pack_nm  =  @sProcessName,\n @comment = @sFileName,\n @ComponentID = @iComponentID,\n @status = 'Queued',\n @StatusID = 1,\n @FileName= @sFileName;",
             "type" : "Expression"
           }
         } ],
@@ -78,7 +163,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1_2",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -123,7 +208,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1_2",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -204,50 +289,41 @@
         "dataflow" : {
           "referenceName" : "load_dnc_hist",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "OLEDBDestination1_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Load_DNC_HIST_OLEDBDestination1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
-            "OLEDBDestination1" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_DNC_HIST_OLEDBDestination1_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_DNC_HIST_OLEDBDestination1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_DNC_HIST_OLEDBDestination1_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
             "OLEDBSource1" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_DNC_HIST_OLEDBSource1_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_DNC_HIST_OLEDBSource1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_DNC_HIST_OLEDBSource1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_DNC_HIST_OLEDBSource1_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
+            },
+            "OLEDBDestination1" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_DNC_HIST_OLEDBDestination1_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_DNC_HIST_OLEDBDestination1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_DNC_HIST_OLEDBDestination1_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Load_DNC_HIST_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Load_DNC_HIST0",
@@ -261,14 +337,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -276,13 +352,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_DNC_HIST_OLEDBDestination1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_DNC_HIST_OLEDBDestination1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_DNC_HIST_OLEDBDestination1_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -311,7 +388,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1_2",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -336,14 +413,14 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1_2",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "EXEC spTruncateTable tbl_Broadridge_COD_Recon_DNC \nGO\nEXEC spTruncateTable tbl_Broadridge_COD_Recon_QRY_PURGE \nGO\nEXEC spTruncateTable tbl_Broadridge_COD_Recon_Adjustment \nGO\nEXEC spTruncateTable tbl_Broadridge_COD_Recon_CAAU \nGO\nEXEC spTruncateTable tbl_Broadridge_COD_Recon_Fail_Breaks \nGO\nEXEC spTruncateTable tbl_Broadridge_COD_Recon_Money_Pairoffs \nGO\nEXEC spTruncateTable tbl_Broadridge_COD_Recon_Money_Pairoff_Net \nGO\nEXEC spTruncateTable tbl_Broadridge_COD_Recon_RDM \nGO\nEXEC spTruncateTable tbl_Broadridge_COD_Recon_WF_TB \nGO\nEXEC spTruncateTable tbl_Broadridge_COD_Recon_BPS_TB \nGO\nEXEC spTruncateTable tbl_Broadridge_COD_Recon_RDM_SEC_HLDR_RECON \nGO\nEXEC spTruncateTable tbl_Broadridge_COD_Recon_RDM_AGGR_CUSIP\n GO\nEXEC spTruncateTable tbl_Broadridge_COD_Recon_RDM_FTD_FTR \nGO\nEXEC spTruncateTable tbl_Broadridge_COD_Recon_FTR_FTD \nGO\nEXEC spTruncateTable tbl_Broadridge_COD_Recon_CCY_CD \nGO\nEXEC spTruncateTable tbl_Broadridge_COD_Recon_FTR_FTD_FUT \nGO\nEXEC spTruncateTable tbl_Broadridge_COD_Recon_FTR_FTD_OLD",
+            "value" : "EXEC spTruncateTable tbl_Broadridge_COD_Recon_DNC \nEXEC spTruncateTable tbl_Broadridge_COD_Recon_QRY_PURGE \nEXEC spTruncateTable tbl_Broadridge_COD_Recon_Adjustment \nEXEC spTruncateTable tbl_Broadridge_COD_Recon_CAAU \nEXEC spTruncateTable tbl_Broadridge_COD_Recon_Fail_Breaks \nEXEC spTruncateTable tbl_Broadridge_COD_Recon_Money_Pairoffs \nEXEC spTruncateTable tbl_Broadridge_COD_Recon_Money_Pairoff_Net \nEXEC spTruncateTable tbl_Broadridge_COD_Recon_RDM \nEXEC spTruncateTable tbl_Broadridge_COD_Recon_WF_TB \nEXEC spTruncateTable tbl_Broadridge_COD_Recon_BPS_TB \nEXEC spTruncateTable tbl_Broadridge_COD_Recon_RDM_SEC_HLDR_RECON \nEXEC spTruncateTable tbl_Broadridge_COD_Recon_RDM_AGGR_CUSIP\nEXEC spTruncateTable tbl_Broadridge_COD_Recon_RDM_FTD_FTR \nEXEC spTruncateTable tbl_Broadridge_COD_Recon_FTR_FTD \nEXEC spTruncateTable tbl_Broadridge_COD_Recon_CCY_CD \nEXEC spTruncateTable tbl_Broadridge_COD_Recon_FTR_FTD_FUT \nEXEC spTruncateTable tbl_Broadridge_COD_Recon_FTR_FTD_OLD",
             "type" : "Expression"
           }
         } ],
@@ -397,50 +474,41 @@
         "dataflow" : {
           "referenceName" : "load_dnc",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "OLEDBDestination_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Load_DNC_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
-            "OLEDBDestination" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_DNC_OLEDBDestination_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_DNC_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_DNC_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
             "OLEDBSource" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_DNC_OLEDBSource_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_DNC_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_DNC_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_DNC_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
+            },
+            "OLEDBDestination" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_DNC_OLEDBDestination_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_DNC_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_DNC_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Load_DNC_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Load_DNC0",
@@ -454,14 +522,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -469,13 +537,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_DNC_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_DNC_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_DNC_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -540,12 +609,7 @@
         "dataflow" : {
           "referenceName" : "load_qry_purge",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "OLEDBDestination_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.LOAD_QRY_PURGE_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
             "OLEDBDestination" : {
               "Container" : {
@@ -553,13 +617,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.LOAD_QRY_PURGE_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.LOAD_QRY_PURGE_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.LOAD_QRY_PURGE_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
             "OLEDBSource" : {
               "Container" : {
@@ -567,23 +632,18 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.LOAD_QRY_PURGE_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.LOAD_QRY_PURGE_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.LOAD_QRY_PURGE_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.LOAD_QRY_PURGE_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_LOAD_QRY_PURGE0",
@@ -597,14 +657,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -612,13 +672,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.LOAD_QRY_PURGE_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.LOAD_QRY_PURGE_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.LOAD_QRY_PURGE_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -647,7 +708,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1_2",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -708,12 +769,7 @@
         "dataflow" : {
           "referenceName" : "add_to_adjustment",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "OLEDBDestination_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Add_to_Adjustment_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
             "OLEDBDestination" : {
               "Container" : {
@@ -721,13 +777,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Add_to_Adjustment_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Add_to_Adjustment_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Add_to_Adjustment_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
             "OLEDBSource" : {
               "Container" : {
@@ -735,23 +792,18 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Add_to_Adjustment_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Add_to_Adjustment_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Add_to_Adjustment_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Add_to_Adjustment_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Add_to_Adjustment0",
@@ -765,14 +817,86 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
+        },
+        "translator" : {
+          "type" : "TabularTranslator",
+          "typeConversion" : true,
+          "typeConversionSetting" : {
+            "allowDataTruncation" : false,
+            "treatBooleanAsNumber" : false
+          },
+          "mappings" : [ {
+            "source" : {
+              "name" : "client_nbr"
+            },
+            "sink" : {
+              "name" : "client_nbr"
+            }
+          }, {
+            "source" : {
+              "name" : "MONEY_ADJ"
+            },
+            "sink" : {
+              "name" : "MONEY ADJ"
+            }
+          }, {
+            "source" : {
+              "name" : "ACCOUNT"
+            },
+            "sink" : {
+              "name" : "ACCOUNT"
+            }
+          }, {
+            "source" : {
+              "name" : "security_adp_nbr"
+            },
+            "sink" : {
+              "name" : "security_adp_nbr"
+            }
+          }, {
+            "source" : {
+              "name" : "cusip_nbr"
+            },
+            "sink" : {
+              "name" : "cusip_nbr"
+            }
+          }, {
+            "source" : {
+              "name" : "iso_currency_cd"
+            },
+            "sink" : {
+              "name" : "iso_currency_cd"
+            }
+          }, {
+            "source" : {
+              "name" : "account_unit_cd"
+            },
+            "sink" : {
+              "name" : "account_unit_cd"
+            }
+          }, {
+            "source" : {
+              "name" : "company_cd"
+            },
+            "sink" : {
+              "name" : "company_cd"
+            }
+          }, {
+            "source" : {
+              "name" : "QTY_ADJ"
+            },
+            "sink" : {
+              "name" : "QTY ADJ"
+            }
+          } ]
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -780,13 +904,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Add_to_Adjustment_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Add_to_Adjustment_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Add_to_Adjustment_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -815,14 +940,14 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1_2",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "USE [ReconControl]\nGO\n\nUPDATE [dbo].[tbl_Broadridge_COD_Recon_Adjustment]\nSET\n    [dbo].[tbl_Broadridge_COD_Recon_Adjustment].oracle_acct_nbr = c.oracle_acct_nbr,\n    [dbo].[tbl_Broadridge_COD_Recon_Adjustment].instr_spcl_cage_cd = 'COR'\nFROM [dbo].[tbl_Broadridge_COD_Recon_Adjustment] t\nINNER JOIN [dbo].[tbl_Broadridge_COD_Recon_CAAU] c\n    ON t.client_nbr = c.client_nbr\n    AND t.branch_cd = c.branch_cd\nWHERE\n    (t.oracle_acct_nbr IS NULL OR t.oracle_acct_nbr = '')\n    AND t.[MONEY ADJ] > 0\n    AND t.company_cd IS NOT NULL\n    AND (t.company_cd <> '' OR t.company_cd IS NOT NULL)\n    AND c.instr_spcl_cage_cd = 'COR';",
+            "value" : "USE [ReconControl]\n\nUPDATE [dbo].[tbl_Broadridge_COD_Recon_Adjustment]\nSET\n    [dbo].[tbl_Broadridge_COD_Recon_Adjustment].oracle_acct_nbr = c.oracle_acct_nbr,\n    [dbo].[tbl_Broadridge_COD_Recon_Adjustment].instr_spcl_cage_cd = 'COR'\nFROM [dbo].[tbl_Broadridge_COD_Recon_Adjustment] t\nINNER JOIN [dbo].[tbl_Broadridge_COD_Recon_CAAU] c\n    ON t.client_nbr = c.client_nbr\n    AND t.branch_cd = c.branch_cd\nWHERE\n    (t.oracle_acct_nbr IS NULL OR t.oracle_acct_nbr = '')\n    AND t.[MONEY ADJ] > 0\n    AND t.company_cd IS NOT NULL\n    AND (t.company_cd <> '' OR t.company_cd IS NOT NULL)\n    AND c.instr_spcl_cage_cd = 'COR';",
             "type" : "Expression"
           }
         } ],
@@ -840,7 +965,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1_2",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -901,50 +1026,41 @@
         "dataflow" : {
           "referenceName" : "load_caau",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "OLEDBDestination_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Load_CAAU_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
-            "OLEDBSource" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_CAAU_OLEDBSource_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_CAAU_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_CAAU_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
             "OLEDBDestination" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_CAAU_OLEDBDestination_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_CAAU_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_CAAU_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_CAAU_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
+            },
+            "OLEDBSource" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_CAAU_OLEDBSource_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_CAAU_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_CAAU_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Load_CAAU_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Load_CAAU0",
@@ -958,14 +1074,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -973,13 +1089,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_CAAU_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_CAAU_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_CAAU_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -1044,12 +1161,7 @@
         "dataflow" : {
           "referenceName" : "load_fail_breaks",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "OLEDBDestination_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Load_Fail_Breaks_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
             "OLEDBSource" : {
               "Container" : {
@@ -1057,13 +1169,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Fail_Breaks_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Fail_Breaks_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Fail_Breaks_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
             "OLEDBDestination" : {
               "Container" : {
@@ -1071,23 +1184,18 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Fail_Breaks_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Fail_Breaks_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Fail_Breaks_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Load_Fail_Breaks_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Load_Fail_Breaks0",
@@ -1101,14 +1209,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -1116,13 +1224,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Fail_Breaks_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Fail_Breaks_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Fail_Breaks_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -1187,50 +1296,41 @@
         "dataflow" : {
           "referenceName" : "make_money_pairoffs",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "OLEDBDestination_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Make_Money_Pairoffs_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
-            "OLEDBSource" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Make_Money_Pairoffs_OLEDBSource_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_Money_Pairoffs_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_Money_Pairoffs_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
             "OLEDBDestination" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.Make_Money_Pairoffs_OLEDBDestination_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_Money_Pairoffs_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_Money_Pairoffs_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_Money_Pairoffs_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
+            },
+            "OLEDBSource" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Make_Money_Pairoffs_OLEDBSource_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_Money_Pairoffs_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_Money_Pairoffs_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Make_Money_Pairoffs_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Make_Money_Pairoffs0",
@@ -1244,14 +1344,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -1259,13 +1359,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_Money_Pairoffs_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_Money_Pairoffs_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_Money_Pairoffs_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -1330,12 +1431,7 @@
         "dataflow" : {
           "referenceName" : "add_to_money_pairoffs",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "OLEDBDestination_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Add_to_Money_Pairoffs_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
             "OLEDBSource" : {
               "Container" : {
@@ -1343,13 +1439,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Add_to_Money_Pairoffs_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Add_to_Money_Pairoffs_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Add_to_Money_Pairoffs_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
             "OLEDBDestination" : {
               "Container" : {
@@ -1357,23 +1454,18 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Add_to_Money_Pairoffs_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Add_to_Money_Pairoffs_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Add_to_Money_Pairoffs_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Add_to_Money_Pairoffs_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Add_to_Money_Pairoffs0",
@@ -1387,14 +1479,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -1402,13 +1494,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Add_to_Money_Pairoffs_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Add_to_Money_Pairoffs_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Add_to_Money_Pairoffs_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -1473,12 +1566,7 @@
         "dataflow" : {
           "referenceName" : "load_money_pairoff_net",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "OLEDBDestination_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Load_Money_Pairoff_NET_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
             "OLEDBDestination" : {
               "Container" : {
@@ -1486,13 +1574,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Money_Pairoff_NET_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Money_Pairoff_NET_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Money_Pairoff_NET_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
             "OLEDBSource" : {
               "Container" : {
@@ -1500,23 +1589,18 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Money_Pairoff_NET_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Money_Pairoff_NET_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Money_Pairoff_NET_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Load_Money_Pairoff_NET_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Load_Money_Pairoff_NET0",
@@ -1530,14 +1614,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -1545,13 +1629,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Money_Pairoff_NET_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Money_Pairoff_NET_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Money_Pairoff_NET_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -1616,12 +1701,7 @@
         "dataflow" : {
           "referenceName" : "make_rdm",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "OLEDBDestination_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
             "OLEDBSource1" : {
               "Container" : {
@@ -1629,13 +1709,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_OLEDBSource1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_OLEDBSource1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_OLEDBSource1_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
             "OLEDBDestination" : {
               "Container" : {
@@ -1643,23 +1724,18 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Make_RDM_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Make_RDM0",
@@ -1673,14 +1749,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -1688,13 +1764,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -1759,12 +1836,7 @@
         "dataflow" : {
           "referenceName" : "make_wf_tb",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "OLEDBDestination_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Make_WF_TB_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
             "OLEDBDestination" : {
               "Container" : {
@@ -1772,13 +1844,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_WF_TB_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_WF_TB_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_WF_TB_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
             "OLEDBSource" : {
               "Container" : {
@@ -1786,23 +1859,18 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_WF_TB_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_WF_TB_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_WF_TB_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Make_WF_TB_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Make_WF_TB0",
@@ -1816,14 +1884,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -1831,13 +1899,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_WF_TB_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_WF_TB_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_WF_TB_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -1902,12 +1971,7 @@
         "dataflow" : {
           "referenceName" : "make_rdm_sec_hldr_recon",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "OLEDBDestination_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_SEC_HLDR_RECON_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
             "OLEDBSource" : {
               "Container" : {
@@ -1915,13 +1979,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_SEC_HLDR_RECON_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_SEC_HLDR_RECON_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_SEC_HLDR_RECON_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
             "OLEDBDestination" : {
               "Container" : {
@@ -1929,23 +1994,18 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_SEC_HLDR_RECON_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_SEC_HLDR_RECON_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_SEC_HLDR_RECON_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Make_RDM_SEC_HLDR_RECON_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Make_RDM_SEC_HLDR_RECON0",
@@ -1959,14 +2019,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -1974,13 +2034,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_SEC_HLDR_RECON_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_SEC_HLDR_RECON_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_SEC_HLDR_RECON_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -2045,12 +2106,7 @@
         "dataflow" : {
           "referenceName" : "make_bps_tb",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "OLEDBDestination_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Make_BPS_TB_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
             "OLEDBDestination" : {
               "Container" : {
@@ -2058,13 +2114,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_BPS_TB_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_BPS_TB_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_BPS_TB_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
             "OLEDBSource" : {
               "Container" : {
@@ -2072,23 +2129,18 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_BPS_TB_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_BPS_TB_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_BPS_TB_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Make_BPS_TB_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Make_BPS_TB0",
@@ -2102,14 +2154,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -2117,13 +2169,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_BPS_TB_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_BPS_TB_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_BPS_TB_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -2188,12 +2241,7 @@
         "dataflow" : {
           "referenceName" : "make_rdm_aggr_cusip",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "OLEDBDestination_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_AGGR_CUSIP_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
             "OLEDBDestination" : {
               "Container" : {
@@ -2201,13 +2249,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_AGGR_CUSIP_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_AGGR_CUSIP_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_AGGR_CUSIP_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
             "OLEDBSource" : {
               "Container" : {
@@ -2215,23 +2264,18 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_AGGR_CUSIP_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_AGGR_CUSIP_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_AGGR_CUSIP_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Make_RDM_AGGR_CUSIP_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Make_RDM_AGGR_CUSIP0",
@@ -2245,14 +2289,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -2260,13 +2304,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_AGGR_CUSIP_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_AGGR_CUSIP_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_AGGR_CUSIP_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -2331,50 +2376,41 @@
         "dataflow" : {
           "referenceName" : "make_rdm_ftd_ftr",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "OLEDBDestination_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_FTD_FTR_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
-            "OLEDBDestination" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Make_RDM_FTD_FTR_OLEDBDestination_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_FTD_FTR_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_FTD_FTR_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
             "OLEDBSource" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.Make_RDM_FTD_FTR_OLEDBSource_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_FTD_FTR_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_FTD_FTR_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_FTD_FTR_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
+            },
+            "OLEDBDestination" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Make_RDM_FTD_FTR_OLEDBDestination_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_FTD_FTR_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_FTD_FTR_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Make_RDM_FTD_FTR_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Make_RDM_FTD_FTR0",
@@ -2388,14 +2424,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -2403,13 +2439,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_FTD_FTR_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_FTD_FTR_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_RDM_FTD_FTR_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -2474,12 +2511,7 @@
         "dataflow" : {
           "referenceName" : "make_ftr_ftd",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "OLEDBDestination_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
             "OLEDBSource" : {
               "Container" : {
@@ -2487,13 +2519,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
             "OLEDBDestination" : {
               "Container" : {
@@ -2501,23 +2534,18 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Make_FTR_FTD_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Make_FTR_FTD0",
@@ -2531,14 +2559,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -2546,13 +2574,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -2617,50 +2646,41 @@
         "dataflow" : {
           "referenceName" : "make_ccy_cd",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "OLEDBDestination_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Make_CCY_CD_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
-            "OLEDBDestination" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Make_CCY_CD_OLEDBDestination_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_CCY_CD_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_CCY_CD_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
             "OLEDBSource" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.Make_CCY_CD_OLEDBSource_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_CCY_CD_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_CCY_CD_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_CCY_CD_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
+            },
+            "OLEDBDestination" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Make_CCY_CD_OLEDBDestination_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_CCY_CD_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_CCY_CD_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Make_CCY_CD_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Make_CCY_CD0",
@@ -2674,14 +2694,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -2689,13 +2709,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_CCY_CD_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_CCY_CD_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_CCY_CD_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -2760,50 +2781,41 @@
         "dataflow" : {
           "referenceName" : "make_ftr_ftd_fut",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "OLEDBDestination_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_FUT_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
-            "OLEDBSource" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_FUT_OLEDBSource_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_FUT_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_FUT_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
             "OLEDBDestination" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_FUT_OLEDBDestination_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_FUT_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_FUT_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_FUT_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
+            },
+            "OLEDBSource" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_FUT_OLEDBSource_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_FUT_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_FUT_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Make_FTR_FTD_FUT_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Make_FTR_FTD_FUT0",
@@ -2817,14 +2829,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -2832,13 +2844,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_FUT_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_FUT_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_FUT_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -2903,50 +2916,66 @@
         "dataflow" : {
           "referenceName" : "make_ftr_ftd_old",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "OLEDBDestination_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_OLD_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
-            "OLEDBSource" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_OLD_OLEDBSource_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_OLD_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_OLD_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
             "OLEDBDestination" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_OLD_OLEDBDestination_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_OLD_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_OLD_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_OLD_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
+            },
+            "OLEDBSource" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_OLD_OLEDBSource_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_OLD_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_OLD_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Make_FTR_FTD_OLD_StagingFolderPath",
+        "compute" : null
+      }
+    }, {
+      "name" : "ST_Log_-_Load_Failure_0",
+      "type" : "Script",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "DF_Make_FTR_FTD_OLD",
+        "dependencyConditions" : [ "Failed" ]
+      } ],
+      "state" : null,
+      "description" : "Execute SQL Task",
+      "onInactiveMarkAs" : null,
+      "linkedServiceName" : {
+        "referenceName" : "ls_sqlserver_utility_1eqs",
+        "type" : "LinkedServiceReference"
+      },
+      "typeProperties" : {
+        "scripts" : [ {
+          "type" : "NonQuery",
+          "text" : {
+            "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sRowCount INT;\nDECLARE @sRowCountFinal INT;\nDECLARE @sFileName NVARCHAR(MAX);\nDECLARE @iComponentID INT;\nEXEC  sp_ssis_log_insert_update_new\n @exec_pt  = 'END',\n @proc_pack_nm  =  @sProcessName,\n@status = 'Success',\n@num_of_records = @sRowCount,\n@actual_records = @sRowCountFinal,\n@FileName=@sFileName,\n@ComponentID = @iComponentID,\n@StatusID = 3,\n @comment = @sFileName;",
             "type" : "Expression"
           }
-        }
+        } ],
+        "scriptBlockExecutionTimeout" : null
       }
     }, {
       "name" : "CPD_Make_FTR_FTD_OLD0",
@@ -2954,20 +2983,20 @@
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "DF_Make_FTR_FTD_OLD",
-        "dependencyConditions" : [ "Failed" ]
+        "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -2975,13 +3004,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_OLD_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_OLD_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Make_FTR_FTD_OLD_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -2999,29 +3029,38 @@
         }
       } ]
     }, {
-      "name" : "ST_Log_-_Load_Failure_0",
-      "type" : "Script",
-      "policy" : null,
-      "dependsOn" : [ {
-        "activity" : "CPD_Make_FTR_FTD_OLD0",
-        "dependencyConditions" : [ "Failed" ]
-      } ],
-      "state" : null,
-      "description" : "Execute SQL Task",
-      "onInactiveMarkAs" : null,
-      "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
-        "type" : "LinkedServiceReference"
+      "name" : "Failure_Email",
+      "type" : "WebActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
       },
+      "dependsOn" : [ {
+        "activity" : "ST_Log_-_Load_Failure_0",
+        "dependencyConditions" : [ "Completed" ]
+      } ],
+      "description" : "Send Mail Task",
       "typeProperties" : {
-        "scripts" : [ {
-          "type" : "NonQuery",
-          "text" : {
-            "value" : "EXEC  sp_ssis_log_insert_update_new\n @exec_pt  = 'END',\n @proc_pack_nm  =  @{variables('sProcessName')},\n@status = 'Success',\n@num_of_records = @{variables('sRowCount')},\n@actual_records = @{variables('sRowCount')}Final,\n@FileName=@{variables('sFileName')},\n@ComponentID = @{variables('iComponentID')},\n@StatusID = 3,\n @comment = @{variables('sFileName')}\n\n",
-            "type" : "Expression"
-          }
-        } ],
-        "scriptBlockExecutionTimeout" : null
+        "method" : "POST",
+        "headers" : {
+          "Content-Type" : "application/json"
+        },
+        "url" : {
+          "value" : "@pipeline().parameters.SendMail_Url",
+          "type" : "Expression"
+        },
+        "body" : {
+          "from" : "@string(variables('sFROM'))",
+          "to" : "@string(variables('sTO'))",
+          "subject" : "@concat(string(variables('sSubject')),'_FAILURE')",
+          "body" : "@variables('sMessage')",
+          "importance" : "Normal",
+          "smtpConnection" : "SMTP",
+          "smtpServer" : "mxtest.wellsfargo.com"
+        }
       }
     }, {
       "name" : "ST_Log_-_Load_Success_0",
@@ -3035,124 +3074,31 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlserver_utility_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "EXEC  sp_ssis_log_insert_update_new\n @exec_pt  = 'END',\n @proc_pack_nm  =  @{variables('sProcessName')},\n@status = 'Success',\n@num_of_records = @{variables('sRowCount')},\n@actual_records = @{variables('sRowCount')}Final,\n@FileName=@{variables('sFileName')},\n@ComponentID = @{variables('iComponentID')},\n@StatusID = 2,\n @comment = @{variables('sFileName')}\n",
+            "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sRowCount INT;\nDECLARE @sRowCountFinal INT;\nDECLARE @sFileName NVARCHAR(MAX);\nDECLARE @iComponentID INT;\nEXEC  sp_ssis_log_insert_update_new\n @exec_pt  = 'END',\n @proc_pack_nm  =  @sProcessName,\n@status = 'Success',\n@num_of_records = @sRowCount,\n@actual_records = @sRowCountFinal,\n@FileName=@sFileName,\n@ComponentID = @iComponentID,\n@StatusID = 2,\n @comment = @sFileName;",
             "type" : "Expression"
           }
         } ],
         "scriptBlockExecutionTimeout" : null
       }
-    }, {
-      "name" : "EP_Failure_Email",
-      "type" : "ExecutePipeline",
-      "policy" : null,
-      "dependsOn" : [ {
-        "activity" : "ST_Log_-_Load_Failure_0",
-        "dependencyConditions" : [ "Completed" ]
-      } ],
-      "userProperties" : null,
-      "state" : null,
-      "description" : "Send Mail Task",
-      "onInactiveMarkAs" : null,
-      "typeProperties" : {
-        "pipeline" : {
-          "referenceName" : "Generic_email",
-          "type" : "PipelineReference"
-        },
-        "waitOnCompletion" : true,
-        "parameters" : {
-          "Pipeline_Name" : {
-            "value" : "@pipeline().Pipeline",
-            "type" : "Expression"
-          }
-        }
-      }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
     "parameters" : {
-      "LOAD_QRY_PURGE_StagingFolderPath" : {
+      "SendMail_Url" : {
         "type" : "String",
         "defaultValue" : ""
       },
-      "Load_DNC_HIST_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Load_DNC_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Make_FTR_FTD_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Make_WF_TB_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Load_Money_Pairoff_NET_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Make_CCY_CD_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Make_BPS_TB_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Make_RDM_AGGR_CUSIP_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Load_CAAU_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Load_Fail_Breaks_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Make_FTR_FTD_OLD_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Add_to_Money_Pairoffs_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Make_RDM_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Make_RDM_FTD_FTR_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Make_RDM_SEC_HLDR_RECON_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Add_to_Adjustment_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Make_Money_Pairoffs_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Make_FTR_FTD_FUT_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
+      "p_ArchiveFolder" : {
+        "type" : "string",
+        "defaultValue" : "archive"
       }
     },
     "variables" : {

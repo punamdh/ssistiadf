@@ -20,7 +20,7 @@
         "source" : {
           "type" : "AzureSqlSource",
           "sqlReaderStoredProcedureName" : null,
-          "sqlReaderQuery" : "ASTFieldExpression{expression=null, name='sSQLSelectAlertData'}",
+          "sqlReaderQuery" : "@variables('sSQLSelectAlertData')",
           "storedProcedureParameters" : null,
           "queryTimeout" : "02:00:00",
           "partitionOption" : "None"
@@ -111,7 +111,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1_2",
+            "referenceName" : "ls_sqlserver_utility_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -128,9 +128,15 @@
         "isSequential" : true
       }
     }, {
-      "name" : "EP_Send_Failure_EMail_Task",
-      "type" : "ExecutePipeline",
-      "policy" : null,
+      "name" : "Send_Failure_EMail_Task",
+      "type" : "WebActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
       "dependsOn" : [ {
         "activity" : "LKP_Get_alert_data_0",
         "dependencyConditions" : [ "Failed" ]
@@ -138,28 +144,37 @@
         "activity" : "FRE_Foreach_Loop_Container_0",
         "dependencyConditions" : [ "Failed" ]
       } ],
-      "userProperties" : null,
       "state" : "Inactive",
       "description" : "Send Mail Task",
       "onInactiveMarkAs" : "Succeeded",
       "typeProperties" : {
-        "pipeline" : {
-          "referenceName" : "Generic_email",
-          "type" : "PipelineReference"
+        "method" : "POST",
+        "headers" : {
+          "Content-Type" : "application/json"
         },
-        "waitOnCompletion" : true,
-        "parameters" : {
-          "Pipeline_Name" : {
-            "value" : "@pipeline().Pipeline",
-            "type" : "Expression"
-          }
+        "url" : {
+          "value" : "@pipeline().parameters.SendMail_Url",
+          "type" : "Expression"
+        },
+        "body" : {
+          "from" : "WFSRS@wellsfargo.com",
+          "to" : "WFSRS@wellsfargo.com",
+          "subject" : "@concat('WFSR&S_ProcessAlert_',variables('sEnvironment'),'_',variables('sProcessName'),'_FAILURE')",
+          "importance" : "Normal",
+          "smtpConnection" : "SMTP",
+          "smtpServer" : "mxtest.wellsfargo.com"
         }
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
-    "parameters" : { },
+    "parameters" : {
+      "SendMail_Url" : {
+        "type" : "String",
+        "defaultValue" : ""
+      }
+    },
     "variables" : {
       "sProcessName" : {
         "type" : "String",

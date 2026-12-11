@@ -42,18 +42,103 @@
         "firstRowOnly" : true
       }
     }, {
-      "name" : "ST_Log_Start_of_the_Process_Load_CALYPSO_DBA_BO_Au",
-      "type" : "Script",
+      "name" : "FRE_FE_Archive_Files",
+      "type" : "ForEach",
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "LKP_Fetch_Param",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "items" : {
+          "value" : "@createArray(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_CALYPSODBABOAUDITcreate_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_CALYPSODBABOAUDITstatus1_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_CALYPSODBAProductDescription_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_CALYPSODBATRADE_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LookupLKPTABLE_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_Lookup1LKPTABLE_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LoadtblCALYPSODBATrade_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LoadtotblCalypsoDBABOAuditCreate_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LoadtotblCalypsoDBABOAuditStatus_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_tblCalypsoProductDescription_FilePath, activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_CALYPSODBABook1_FilePath, activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_GetrecordsAuditStatusTradeProductDesc_FilePath, activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_Internals1_FilePath, activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_INVMASTERVIMGENERICALLSTATUS1_FilePath, activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_LegalEntity1_FilePath, activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_TradeClearingCpty_FilePath, activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_LoadtoLifecycleStage_FilePath)",
+          "type" : "Expression"
+        },
+        "activities" : [ {
+          "name" : "CPD_CP_Archive",
+          "type" : "Copy",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "source" : {
+              "type" : "BinarySource",
+              "storeSettings" : {
+                "wildcardFileName" : "*.csv",
+                "type" : "AzureBlobStorageReadSettings",
+                "recursive" : true,
+                "wildcardFolderPath" : {
+                  "value" : "@item()",
+                  "type" : "Expression"
+                },
+                "modifiedDatetimeEnd" : {
+                  "value" : "@adddays(pipeline().TriggerTime, -1, 'yyyy-MM-dd')",
+                  "type" : "Expression"
+                },
+                "deleteFilesAfterCompletion" : true
+              },
+              "formatSettings" : {
+                "type" : "BinaryReadSettings"
+              }
+            },
+            "sink" : {
+              "type" : "BinarySink",
+              "storeSettings" : {
+                "type" : "AzureBlobStorageWriteSettings",
+                "copyBehavior" : "PreserveHierarchy",
+                "metadata" : [ {
+                  "name" : "original_last_modified",
+                  "value" : "$$LASTMODIFIED"
+                } ]
+              }
+            },
+            "enableStaging" : false
+          },
+          "inputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@item()",
+                "type" : "Expression"
+              }
+            }
+          } ],
+          "outputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@concat(pipeline().parameters.p_ArchiveFolder, '/', item())",
+                "type" : "Expression"
+              }
+            }
+          } ]
+        } ],
+        "isSequential" : true
+      }
+    }, {
+      "name" : "ST_Log_Start_of_the_Process_Load_CALYPSO_DBA_BO_Au",
+      "type" : "Script",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "FRE_FE_Archive_Files",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -78,7 +163,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -139,108 +224,22 @@
         "dataflow" : {
           "referenceName" : "load_load_calypso_dba_bo_auditcreate_status_produc",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "LoadtotblCalypsoDBABOAuditCreate_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LoadtotblCalypsoDBABOAuditCreate_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            },
-            "LoadtblCALYPSODBATrade_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LoadtblCALYPSODBATrade_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            },
-            "tblCalypsoProductDescription_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_tblCalypsoProductDescription_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            },
-            "LoadtotblCalypsoDBABOAuditStatus_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LoadtotblCalypsoDBABOAuditStatus_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
-            "CALYPSODBABOAUDITcreate" : {
+            "CALYPSODBAProductDescription" : {
               "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_CALYPSODBABOAUDITcreate_ContainerName",
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_CALYPSODBAProductDescription_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_CALYPSODBABOAUDITcreate_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_CALYPSODBAProductDescription_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_CALYPSODBABOAUDITcreate_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
-            "tblCalypsoProductDescription" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_tblCalypsoProductDescription_ContainerName",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_CALYPSODBAProductDescription_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
               },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_tblCalypsoProductDescription_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_tblCalypsoProductDescription_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
-            "LoadtotblCalypsoDBABOAuditStatus" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LoadtotblCalypsoDBABOAuditStatus_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LoadtotblCalypsoDBABOAuditStatus_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LoadtotblCalypsoDBABOAuditStatus_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
-            "CALYPSODBABOAUDITstatus1" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_CALYPSODBABOAUDITstatus1_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_CALYPSODBABOAUDITstatus1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_CALYPSODBABOAUDITstatus1_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
-            "LookupLKPTABLE" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LookupLKPTABLE_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LookupLKPTABLE_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LookupLKPTABLE_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
-            "LoadtotblCalypsoDBABOAuditCreate" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LoadtotblCalypsoDBABOAuditCreate_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LoadtotblCalypsoDBABOAuditCreate_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LoadtotblCalypsoDBABOAuditCreate_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
+              "ColumnDelimiter" : ","
             },
             "CALYPSODBATRADE" : {
               "Container" : {
@@ -248,27 +247,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_CALYPSODBATRADE_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_CALYPSODBATRADE_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_CALYPSODBATRADE_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
-            },
-            "CALYPSODBAProductDescription" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_CALYPSODBAProductDescription_ContainerName",
-                "type" : "Expression"
               },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_CALYPSODBAProductDescription_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_CALYPSODBAProductDescription_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
+              "ColumnDelimiter" : ","
             },
             "Lookup1LKPTABLE" : {
               "Container" : {
@@ -276,13 +262,89 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_Lookup1LKPTABLE_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_Lookup1LKPTABLE_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_Lookup1LKPTABLE_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
+            },
+            "CALYPSODBABOAUDITstatus1" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_CALYPSODBABOAUDITstatus1_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_CALYPSODBABOAUDITstatus1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_CALYPSODBABOAUDITstatus1_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
+            },
+            "CALYPSODBABOAUDITcreate" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_CALYPSODBABOAUDITcreate_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_CALYPSODBABOAUDITcreate_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_CALYPSODBABOAUDITcreate_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
+            },
+            "LoadtotblCalypsoDBABOAuditCreate" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LoadtotblCalypsoDBABOAuditCreate_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LoadtotblCalypsoDBABOAuditCreate_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LoadtotblCalypsoDBABOAuditCreate_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
+            },
+            "LoadtotblCalypsoDBABOAuditStatus" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LoadtotblCalypsoDBABOAuditStatus_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LoadtotblCalypsoDBABOAuditStatus_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LoadtotblCalypsoDBABOAuditStatus_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
+            },
+            "tblCalypsoProductDescription" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_tblCalypsoProductDescription_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_tblCalypsoProductDescription_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_tblCalypsoProductDescription_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
             },
             "LoadtblCALYPSODBATrade" : {
               "Container" : {
@@ -290,23 +352,33 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LoadtblCALYPSODBATrade_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LoadtblCALYPSODBATrade_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LoadtblCALYPSODBATrade_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
+            },
+            "LookupLKPTABLE" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LookupLKPTABLE_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LookupLKPTABLE_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LookupLKPTABLE_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Load_tbl_CALYPSO_DBA_Trade_Load_Load_CALYPSO_D",
@@ -320,14 +392,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -335,13 +407,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LoadtblCALYPSODBATrade_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LoadtblCALYPSODBATrade_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LoadtblCALYPSODBATrade_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -370,14 +443,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -385,13 +458,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LoadtotblCalypsoDBABOAuditCreate_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LoadtotblCalypsoDBABOAuditCreate_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LoadtotblCalypsoDBABOAuditCreate_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -420,14 +494,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -435,13 +509,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LoadtotblCalypsoDBABOAuditStatus_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LoadtotblCalypsoDBABOAuditStatus_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_LoadtotblCalypsoDBABOAuditStatus_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -470,14 +545,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -485,13 +560,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_tblCalypsoProductDescription_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_tblCalypsoProductDescription_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_tblCalypsoProductDescription_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -529,7 +605,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -590,12 +666,7 @@
         "dataflow" : {
           "referenceName" : "transform_and_load_into_tbl_calypso_lifecycle",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "LoadtoLifecycleStage_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_LoadtoLifecycleStage_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
             "TradeClearingCpty" : {
               "Container" : {
@@ -603,83 +674,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_TradeClearingCpty_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_TradeClearingCpty_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_TradeClearingCpty_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
-            },
-            "GetrecordsAuditStatusTradeProductDesc" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_GetrecordsAuditStatusTradeProductDesc_ContainerName",
-                "type" : "Expression"
               },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_GetrecordsAuditStatusTradeProductDesc_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_GetrecordsAuditStatusTradeProductDesc_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
-            "LoadtoLifecycleStage" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_LoadtoLifecycleStage_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_LoadtoLifecycleStage_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_LoadtoLifecycleStage_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
-            "CALYPSODBABook1" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_CALYPSODBABook1_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_CALYPSODBABook1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_CALYPSODBABook1_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
-            "Internals1" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_Internals1_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_Internals1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_Internals1_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
-            "INVMASTERVIMGENERICALLSTATUS1" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_INVMASTERVIMGENERICALLSTATUS1_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_INVMASTERVIMGENERICALLSTATUS1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_INVMASTERVIMGENERICALLSTATUS1_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
+              "ColumnDelimiter" : ","
             },
             "LegalEntity1" : {
               "Container" : {
@@ -687,23 +689,93 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_LegalEntity1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_LegalEntity1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_LegalEntity1_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
+            },
+            "GetrecordsAuditStatusTradeProductDesc" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_GetrecordsAuditStatusTradeProductDesc_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_GetrecordsAuditStatusTradeProductDesc_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_GetrecordsAuditStatusTradeProductDesc_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
+            },
+            "CALYPSODBABook1" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_CALYPSODBABook1_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_CALYPSODBABook1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_CALYPSODBABook1_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
+            },
+            "LoadtoLifecycleStage" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_LoadtoLifecycleStage_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_LoadtoLifecycleStage_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_LoadtoLifecycleStage_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
+            },
+            "Internals1" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_Internals1_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_Internals1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_Internals1_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
+            },
+            "INVMASTERVIMGENERICALLSTATUS1" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_INVMASTERVIMGENERICALLSTATUS1_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_INVMASTERVIMGENERICALLSTATUS1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_INVMASTERVIMGENERICALLSTATUS1_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Transform_and_Load_into_tbl_Calypso_Lifecycle_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Transform_and_Load_into_tbl_Calypso_Lifecycle0",
@@ -717,14 +789,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -732,13 +804,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_LoadtoLifecycleStage_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_LoadtoLifecycleStage_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Transform_and_Load_into_tbl_Calypso_Lifecycle_LoadtoLifecycleStage_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -767,7 +840,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -792,7 +865,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -817,7 +890,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -832,16 +905,12 @@
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
     "parameters" : {
-      "Load_Load_CALYPSO_DBA_BO_AuditCreate_Status_Produc_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Transform_and_Load_into_tbl_Calypso_Lifecycle_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
+      "p_ArchiveFolder" : {
+        "type" : "string",
+        "defaultValue" : "archive"
       }
     },
     "variables" : { }

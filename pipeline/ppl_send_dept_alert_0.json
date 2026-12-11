@@ -43,11 +43,96 @@
         "firstRowOnly" : true
       }
     }, {
+      "name" : "FRE_FE_Archive_Files",
+      "type" : "ForEach",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "LKP_Fetch_Param",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "items" : {
+          "value" : "@createArray(activity('LKP_Fetch_Param').output.firstRow.Load_IM04_to_rpt_tbl_tblIntellimatchGLMonthly_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_IM04_to_rpt_tbl_tblOTCDerivSettRMURER_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_IM03_to_rpt_tbl_tblIntellimatchGLMonthly_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_IM03_to_rpt_tbl_tblOTCDerivSettRMURER_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_to_historical_rpt_tbl_tblOTCDerivSettRMURER_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_to_historical_rpt_tbl_tblOTCDerivSettRMURERhistorical_FilePath)",
+          "type" : "Expression"
+        },
+        "activities" : [ {
+          "name" : "CPD_CP_Archive",
+          "type" : "Copy",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "source" : {
+              "type" : "BinarySource",
+              "storeSettings" : {
+                "wildcardFileName" : "*.csv",
+                "type" : "AzureBlobStorageReadSettings",
+                "recursive" : true,
+                "wildcardFolderPath" : {
+                  "value" : "@item()",
+                  "type" : "Expression"
+                },
+                "modifiedDatetimeEnd" : {
+                  "value" : "@adddays(pipeline().TriggerTime, -1, 'yyyy-MM-dd')",
+                  "type" : "Expression"
+                },
+                "deleteFilesAfterCompletion" : true
+              },
+              "formatSettings" : {
+                "type" : "BinaryReadSettings"
+              }
+            },
+            "sink" : {
+              "type" : "BinarySink",
+              "storeSettings" : {
+                "type" : "AzureBlobStorageWriteSettings",
+                "copyBehavior" : "PreserveHierarchy",
+                "metadata" : [ {
+                  "name" : "original_last_modified",
+                  "value" : "$$LASTMODIFIED"
+                } ]
+              }
+            },
+            "enableStaging" : false
+          },
+          "inputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@item()",
+                "type" : "Expression"
+              }
+            }
+          } ],
+          "outputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@concat(pipeline().parameters.p_ArchiveFolder, '/', item())",
+                "type" : "Expression"
+              }
+            }
+          } ]
+        } ],
+        "isSequential" : true
+      }
+    }, {
       "name" : "Send_account_alert_0",
       "type" : "IfCondition",
       "policy" : null,
       "dependsOn" : [ {
-        "activity" : "LKP_Fetch_Param",
+        "activity" : "FRE_FE_Archive_Files",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
@@ -60,50 +145,69 @@
         },
         "ifFalseActivities" : [ ],
         "ifTrueActivities" : [ {
-          "name" : "EP_Send_account_alert",
-          "type" : "ExecutePipeline",
-          "policy" : null,
+          "name" : "Send_account_alert",
+          "type" : "WebActivity",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
           "dependsOn" : [ ],
-          "userProperties" : null,
-          "state" : null,
           "description" : "Send Mail Task",
-          "onInactiveMarkAs" : null,
           "typeProperties" : {
-            "pipeline" : {
-              "referenceName" : "Generic_email",
-              "type" : "PipelineReference"
+            "method" : "POST",
+            "headers" : {
+              "Content-Type" : "application/json"
             },
-            "waitOnCompletion" : true,
-            "parameters" : {
-              "Pipeline_Name" : {
-                "value" : "@pipeline().Pipeline",
-                "type" : "Expression"
-              }
+            "url" : {
+              "value" : "@pipeline().parameters.SendMail_Url",
+              "type" : "Expression"
+            },
+            "body" : {
+              "from" : "@string((variables('sFrom')))",
+              "to" : "@variables('sTo')",
+              "subject" : "@concat(string((variables('sWFS'))),string((variables('sEnvironment'))),'_',string((variables('sProcessName_Accnt'))),'_SUCCESS')",
+              "body" : "@variables('sMessageA')",
+              "importance" : "Normal",
+              "attachments" : "@variables('NewAccntFilePath')",
+              "smtpConnection" : "SMTP",
+              "smtpServer" : "mxtest.wellsfargo.com"
             }
           }
         }, {
-          "name" : "EP_Send_failure_email",
-          "type" : "ExecutePipeline",
-          "policy" : null,
+          "name" : "Send_failure_email",
+          "type" : "WebActivity",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
           "dependsOn" : [ {
-            "activity" : "EP_Send_account_alert",
+            "activity" : "Send_account_alert",
             "dependencyConditions" : [ "Failed" ]
           } ],
-          "userProperties" : null,
-          "state" : null,
           "description" : "Send Mail Task",
-          "onInactiveMarkAs" : null,
           "typeProperties" : {
-            "pipeline" : {
-              "referenceName" : "Generic_email",
-              "type" : "PipelineReference"
+            "method" : "POST",
+            "headers" : {
+              "Content-Type" : "application/json"
             },
-            "waitOnCompletion" : true,
-            "parameters" : {
-              "Pipeline_Name" : {
-                "value" : "@pipeline().Pipeline",
-                "type" : "Expression"
-              }
+            "url" : {
+              "value" : "@pipeline().parameters.SendMail_Url",
+              "type" : "Expression"
+            },
+            "body" : {
+              "from" : "@string((variables('sFrom')))",
+              "to" : "@variables('sTo')",
+              "subject" : "@concat(string((variables('sWFS'))),string((variables('sEnvironment'))),'_',string((variables('sProcessName'))),'_FAILURE')",
+              "body" : "@variables('sMessage')",
+              "importance" : "Normal",
+              "smtpConnection" : "SMTP",
+              "smtpServer" : "mxtest.wellsfargo.com"
             }
           }
         }, {
@@ -111,14 +215,14 @@
           "type" : "Script",
           "policy" : null,
           "dependsOn" : [ {
-            "activity" : "EP_Send_account_alert",
+            "activity" : "Send_account_alert",
             "dependencyConditions" : [ "Succeeded" ]
           } ],
           "state" : "Inactive",
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : "Succeeded",
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_MSOLEDBSQL_1",
+            "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -136,7 +240,7 @@
           "type" : "ExecutePipeline",
           "policy" : null,
           "dependsOn" : [ {
-            "activity" : "EP_Send_account_alert",
+            "activity" : "Send_account_alert",
             "dependencyConditions" : [ "Failed" ]
           } ],
           "userProperties" : null,
@@ -183,7 +287,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_MSOLEDBSQL_1",
+            "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -244,12 +348,7 @@
             "dataflow" : {
               "referenceName" : "load_im04_to_rpt_tbl",
               "type" : "DataFlowReference",
-              "parameters" : {
-                "tblOTCDerivSettRMURER_outputfilename" : {
-                  "type" : "Expression",
-                  "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Load_IM04_to_rpt_tbl_tblOTCDerivSettRMURER_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-                }
-              },
+              "parameters" : { },
               "datasetParameters" : {
                 "tblIntellimatchGLMonthly" : {
                   "Container" : {
@@ -257,13 +356,14 @@
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_IM04_to_rpt_tbl_tblIntellimatchGLMonthly_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_IM04_to_rpt_tbl_tblIntellimatchGLMonthly_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
                     "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_IM04_to_rpt_tbl_tblIntellimatchGLMonthly_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                     "type" : "Expression"
-                  }
+                  },
+                  "ColumnDelimiter" : ","
                 },
                 "tblOTCDerivSettRMURER" : {
                   "Container" : {
@@ -271,23 +371,18 @@
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_IM04_to_rpt_tbl_tblOTCDerivSettRMURER_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_IM04_to_rpt_tbl_tblOTCDerivSettRMURER_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
                     "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_IM04_to_rpt_tbl_tblOTCDerivSettRMURER_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                     "type" : "Expression"
-                  }
+                  },
+                  "ColumnDelimiter" : ","
                 }
               }
             },
-            "compute" : null,
-            "staging" : {
-              "folderPath" : {
-                "value" : "@pipeline().parameters.Load_IM04_to_rpt_tbl_StagingFolderPath",
-                "type" : "Expression"
-              }
-            }
+            "compute" : null
           }
         }, {
           "name" : "CPD_Load_IM04_to_rpt_tbl0",
@@ -301,14 +396,254 @@
           "onInactiveMarkAs" : null,
           "typeProperties" : {
             "source" : {
-              "type" : "ParquetSource"
+              "type" : "DelimitedTextSource"
             },
             "sink" : {
               "type" : "SqlServerSink"
+            },
+            "translator" : {
+              "type" : "TabularTranslator",
+              "typeConversion" : true,
+              "typeConversionSetting" : {
+                "allowDataTruncation" : false,
+                "treatBooleanAsNumber" : false
+              },
+              "mappings" : [ {
+                "source" : {
+                  "name" : "USD_Amount"
+                },
+                "sink" : {
+                  "name" : "USD Amount"
+                }
+              }, {
+                "source" : {
+                  "name" : "Policy_Violation"
+                },
+                "sink" : {
+                  "name" : "Policy Violation"
+                }
+              }, {
+                "source" : {
+                  "name" : "Account"
+                },
+                "sink" : {
+                  "name" : "Account"
+                }
+              }, {
+                "source" : {
+                  "name" : "DebitCredit"
+                },
+                "sink" : {
+                  "name" : "DebitCredit"
+                }
+              }, {
+                "source" : {
+                  "name" : "STD"
+                },
+                "sink" : {
+                  "name" : "STD"
+                }
+              }, {
+                "source" : {
+                  "name" : "SRC"
+                },
+                "sink" : {
+                  "name" : "SRC"
+                }
+              }, {
+                "source" : {
+                  "name" : "Trn_Ref"
+                },
+                "sink" : {
+                  "name" : "Trn Ref"
+                }
+              }, {
+                "source" : {
+                  "name" : "ReportDate"
+                },
+                "sink" : {
+                  "name" : "ReportDate"
+                }
+              }, {
+                "source" : {
+                  "name" : "Entry_Date"
+                },
+                "sink" : {
+                  "name" : "Entry Date"
+                }
+              }, {
+                "source" : {
+                  "name" : "Manager"
+                },
+                "sink" : {
+                  "name" : "Manager"
+                }
+              }, {
+                "source" : {
+                  "name" : "ImportID"
+                },
+                "sink" : {
+                  "name" : "ImportID"
+                }
+              }, {
+                "source" : {
+                  "name" : "Buckets"
+                },
+                "sink" : {
+                  "name" : "Buckets"
+                }
+              }, {
+                "source" : {
+                  "name" : "Ap"
+                },
+                "sink" : {
+                  "name" : "Ap"
+                }
+              }, {
+                "source" : {
+                  "name" : "Side"
+                },
+                "sink" : {
+                  "name" : "Side"
+                }
+              }, {
+                "source" : {
+                  "name" : "Department"
+                },
+                "sink" : {
+                  "name" : "Department"
+                }
+              }, {
+                "source" : {
+                  "name" : "Credit"
+                },
+                "sink" : {
+                  "name" : "Credit"
+                }
+              }, {
+                "source" : {
+                  "name" : "taxID"
+                },
+                "sink" : {
+                  "name" : "taxID"
+                }
+              }, {
+                "source" : {
+                  "name" : "Division"
+                },
+                "sink" : {
+                  "name" : "Division"
+                }
+              }, {
+                "source" : {
+                  "name" : "Debit"
+                },
+                "sink" : {
+                  "name" : "Debit"
+                }
+              }, {
+                "source" : {
+                  "name" : "Ops_Control"
+                },
+                "sink" : {
+                  "name" : "Ops Control"
+                }
+              }, {
+                "source" : {
+                  "name" : "Amount"
+                },
+                "sink" : {
+                  "name" : "Amount"
+                }
+              }, {
+                "source" : {
+                  "name" : "Director"
+                },
+                "sink" : {
+                  "name" : "Director"
+                }
+              }, {
+                "source" : {
+                  "name" : "Desc_2"
+                },
+                "sink" : {
+                  "name" : "Desc 2"
+                }
+              }, {
+                "source" : {
+                  "name" : "CO"
+                },
+                "sink" : {
+                  "name" : "CO"
+                }
+              }, {
+                "source" : {
+                  "name" : "Desc_1"
+                },
+                "sink" : {
+                  "name" : "Desc 1"
+                }
+              }, {
+                "source" : {
+                  "name" : "Itemid"
+                },
+                "sink" : {
+                  "name" : "Itemid"
+                }
+              }, {
+                "source" : {
+                  "name" : "RC"
+                },
+                "sink" : {
+                  "name" : "RC"
+                }
+              }, {
+                "source" : {
+                  "name" : "SubAccount"
+                },
+                "sink" : {
+                  "name" : "SubAccount"
+                }
+              }, {
+                "source" : {
+                  "name" : "CCY"
+                },
+                "sink" : {
+                  "name" : "CCY"
+                }
+              }, {
+                "source" : {
+                  "name" : "DCIP"
+                },
+                "sink" : {
+                  "name" : "DCIP"
+                }
+              }, {
+                "source" : {
+                  "name" : "#_Day"
+                },
+                "sink" : {
+                  "name" : "# Day"
+                }
+              }, {
+                "source" : {
+                  "name" : "Balance_Pool"
+                },
+                "sink" : {
+                  "name" : "Balance Pool"
+                }
+              }, {
+                "source" : {
+                  "name" : "EffectiveDate"
+                },
+                "sink" : {
+                  "name" : "EffectiveDate"
+                }
+              } ]
             }
           },
           "inputs" : [ {
-            "referenceName" : "genric_parquet",
+            "referenceName" : "Generic_File_SRC",
             "type" : "DatasetReference",
             "parameters" : {
               "Container" : {
@@ -316,13 +651,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_IM04_to_rpt_tbl_tblOTCDerivSettRMURER_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_IM04_to_rpt_tbl_tblOTCDerivSettRMURER_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_IM04_to_rpt_tbl_tblOTCDerivSettRMURER_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           } ],
           "outputs" : [ {
@@ -387,50 +723,41 @@
             "dataflow" : {
               "referenceName" : "load_im03_to_rpt_tbl",
               "type" : "DataFlowReference",
-              "parameters" : {
-                "tblOTCDerivSettRMURER_outputfilename" : {
-                  "type" : "Expression",
-                  "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Load_IM03_to_rpt_tbl_tblOTCDerivSettRMURER_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-                }
-              },
+              "parameters" : { },
               "datasetParameters" : {
-                "tblOTCDerivSettRMURER" : {
-                  "Container" : {
-                    "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_IM03_to_rpt_tbl_tblOTCDerivSettRMURER_ContainerName",
-                    "type" : "Expression"
-                  },
-                  "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_IM03_to_rpt_tbl_tblOTCDerivSettRMURER_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                    "type" : "Expression"
-                  },
-                  "Directory" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_IM03_to_rpt_tbl_tblOTCDerivSettRMURER_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                    "type" : "Expression"
-                  }
-                },
                 "tblIntellimatchGLMonthly" : {
                   "Container" : {
                     "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_IM03_to_rpt_tbl_tblIntellimatchGLMonthly_ContainerName",
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_IM03_to_rpt_tbl_tblIntellimatchGLMonthly_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_IM03_to_rpt_tbl_tblIntellimatchGLMonthly_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
                     "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_IM03_to_rpt_tbl_tblIntellimatchGLMonthly_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                     "type" : "Expression"
-                  }
+                  },
+                  "ColumnDelimiter" : ","
+                },
+                "tblOTCDerivSettRMURER" : {
+                  "Container" : {
+                    "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_IM03_to_rpt_tbl_tblOTCDerivSettRMURER_ContainerName",
+                    "type" : "Expression"
+                  },
+                  "FileName" : {
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_IM03_to_rpt_tbl_tblOTCDerivSettRMURER_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                    "type" : "Expression"
+                  },
+                  "Directory" : {
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_IM03_to_rpt_tbl_tblOTCDerivSettRMURER_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                    "type" : "Expression"
+                  },
+                  "ColumnDelimiter" : ","
                 }
               }
             },
-            "compute" : null,
-            "staging" : {
-              "folderPath" : {
-                "value" : "@pipeline().parameters.Load_IM03_to_rpt_tbl_StagingFolderPath",
-                "type" : "Expression"
-              }
-            }
+            "compute" : null
           }
         }, {
           "name" : "CPD_Load_IM03_to_rpt_tbl0",
@@ -444,14 +771,254 @@
           "onInactiveMarkAs" : null,
           "typeProperties" : {
             "source" : {
-              "type" : "ParquetSource"
+              "type" : "DelimitedTextSource"
             },
             "sink" : {
               "type" : "SqlServerSink"
+            },
+            "translator" : {
+              "type" : "TabularTranslator",
+              "typeConversion" : true,
+              "typeConversionSetting" : {
+                "allowDataTruncation" : false,
+                "treatBooleanAsNumber" : false
+              },
+              "mappings" : [ {
+                "source" : {
+                  "name" : "USD_Amount"
+                },
+                "sink" : {
+                  "name" : "USD Amount"
+                }
+              }, {
+                "source" : {
+                  "name" : "Policy_Violation"
+                },
+                "sink" : {
+                  "name" : "Policy Violation"
+                }
+              }, {
+                "source" : {
+                  "name" : "Account"
+                },
+                "sink" : {
+                  "name" : "Account"
+                }
+              }, {
+                "source" : {
+                  "name" : "DebitCredit"
+                },
+                "sink" : {
+                  "name" : "DebitCredit"
+                }
+              }, {
+                "source" : {
+                  "name" : "STD"
+                },
+                "sink" : {
+                  "name" : "STD"
+                }
+              }, {
+                "source" : {
+                  "name" : "SRC"
+                },
+                "sink" : {
+                  "name" : "SRC"
+                }
+              }, {
+                "source" : {
+                  "name" : "Trn_Ref"
+                },
+                "sink" : {
+                  "name" : "Trn Ref"
+                }
+              }, {
+                "source" : {
+                  "name" : "ReportDate"
+                },
+                "sink" : {
+                  "name" : "ReportDate"
+                }
+              }, {
+                "source" : {
+                  "name" : "Entry_Date"
+                },
+                "sink" : {
+                  "name" : "Entry Date"
+                }
+              }, {
+                "source" : {
+                  "name" : "Manager"
+                },
+                "sink" : {
+                  "name" : "Manager"
+                }
+              }, {
+                "source" : {
+                  "name" : "ImportID"
+                },
+                "sink" : {
+                  "name" : "ImportID"
+                }
+              }, {
+                "source" : {
+                  "name" : "Buckets"
+                },
+                "sink" : {
+                  "name" : "Buckets"
+                }
+              }, {
+                "source" : {
+                  "name" : "Ap"
+                },
+                "sink" : {
+                  "name" : "Ap"
+                }
+              }, {
+                "source" : {
+                  "name" : "Side"
+                },
+                "sink" : {
+                  "name" : "Side"
+                }
+              }, {
+                "source" : {
+                  "name" : "Department"
+                },
+                "sink" : {
+                  "name" : "Department"
+                }
+              }, {
+                "source" : {
+                  "name" : "Credit"
+                },
+                "sink" : {
+                  "name" : "Credit"
+                }
+              }, {
+                "source" : {
+                  "name" : "taxID"
+                },
+                "sink" : {
+                  "name" : "taxID"
+                }
+              }, {
+                "source" : {
+                  "name" : "Division"
+                },
+                "sink" : {
+                  "name" : "Division"
+                }
+              }, {
+                "source" : {
+                  "name" : "Debit"
+                },
+                "sink" : {
+                  "name" : "Debit"
+                }
+              }, {
+                "source" : {
+                  "name" : "Ops_Control"
+                },
+                "sink" : {
+                  "name" : "Ops Control"
+                }
+              }, {
+                "source" : {
+                  "name" : "Amount"
+                },
+                "sink" : {
+                  "name" : "Amount"
+                }
+              }, {
+                "source" : {
+                  "name" : "Director"
+                },
+                "sink" : {
+                  "name" : "Director"
+                }
+              }, {
+                "source" : {
+                  "name" : "Desc_2"
+                },
+                "sink" : {
+                  "name" : "Desc 2"
+                }
+              }, {
+                "source" : {
+                  "name" : "CO"
+                },
+                "sink" : {
+                  "name" : "CO"
+                }
+              }, {
+                "source" : {
+                  "name" : "Desc_1"
+                },
+                "sink" : {
+                  "name" : "Desc 1"
+                }
+              }, {
+                "source" : {
+                  "name" : "Itemid"
+                },
+                "sink" : {
+                  "name" : "Itemid"
+                }
+              }, {
+                "source" : {
+                  "name" : "RC"
+                },
+                "sink" : {
+                  "name" : "RC"
+                }
+              }, {
+                "source" : {
+                  "name" : "SubAccount"
+                },
+                "sink" : {
+                  "name" : "SubAccount"
+                }
+              }, {
+                "source" : {
+                  "name" : "CCY"
+                },
+                "sink" : {
+                  "name" : "CCY"
+                }
+              }, {
+                "source" : {
+                  "name" : "DCIP"
+                },
+                "sink" : {
+                  "name" : "DCIP"
+                }
+              }, {
+                "source" : {
+                  "name" : "#_Day"
+                },
+                "sink" : {
+                  "name" : "# Day"
+                }
+              }, {
+                "source" : {
+                  "name" : "Balance_Pool"
+                },
+                "sink" : {
+                  "name" : "Balance Pool"
+                }
+              }, {
+                "source" : {
+                  "name" : "EffectiveDate"
+                },
+                "sink" : {
+                  "name" : "EffectiveDate"
+                }
+              } ]
             }
           },
           "inputs" : [ {
-            "referenceName" : "genric_parquet",
+            "referenceName" : "Generic_File_SRC",
             "type" : "DatasetReference",
             "parameters" : {
               "Container" : {
@@ -459,13 +1026,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_IM03_to_rpt_tbl_tblOTCDerivSettRMURER_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_IM03_to_rpt_tbl_tblOTCDerivSettRMURER_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_IM03_to_rpt_tbl_tblOTCDerivSettRMURER_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           } ],
           "outputs" : [ {
@@ -494,7 +1062,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_MSOLEDBSQL_1",
+            "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -519,7 +1087,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_MSOLEDBSQL_1",
+            "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -590,7 +1158,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_MSOLEDBSQL_1",
+            "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -651,50 +1219,41 @@
             "dataflow" : {
               "referenceName" : "load_to_historical_rpt_tbl",
               "type" : "DataFlowReference",
-              "parameters" : {
-                "tblOTCDerivSettRMURERhistorical_outputfilename" : {
-                  "type" : "Expression",
-                  "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_historical_rpt_tbl_tblOTCDerivSettRMURERhistorical_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-                }
-              },
+              "parameters" : { },
               "datasetParameters" : {
-                "tblOTCDerivSettRMURERhistorical" : {
-                  "Container" : {
-                    "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_to_historical_rpt_tbl_tblOTCDerivSettRMURERhistorical_ContainerName",
-                    "type" : "Expression"
-                  },
-                  "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_historical_rpt_tbl_tblOTCDerivSettRMURERhistorical_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                    "type" : "Expression"
-                  },
-                  "Directory" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_historical_rpt_tbl_tblOTCDerivSettRMURERhistorical_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                    "type" : "Expression"
-                  }
-                },
                 "tblOTCDerivSettRMURER" : {
                   "Container" : {
                     "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_to_historical_rpt_tbl_tblOTCDerivSettRMURER_ContainerName",
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_historical_rpt_tbl_tblOTCDerivSettRMURER_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_historical_rpt_tbl_tblOTCDerivSettRMURER_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
                     "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_historical_rpt_tbl_tblOTCDerivSettRMURER_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                     "type" : "Expression"
-                  }
+                  },
+                  "ColumnDelimiter" : ","
+                },
+                "tblOTCDerivSettRMURERhistorical" : {
+                  "Container" : {
+                    "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_to_historical_rpt_tbl_tblOTCDerivSettRMURERhistorical_ContainerName",
+                    "type" : "Expression"
+                  },
+                  "FileName" : {
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_historical_rpt_tbl_tblOTCDerivSettRMURERhistorical_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                    "type" : "Expression"
+                  },
+                  "Directory" : {
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_historical_rpt_tbl_tblOTCDerivSettRMURERhistorical_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                    "type" : "Expression"
+                  },
+                  "ColumnDelimiter" : ","
                 }
               }
             },
-            "compute" : null,
-            "staging" : {
-              "folderPath" : {
-                "value" : "@pipeline().parameters.Load_to_historical_rpt_tbl_StagingFolderPath",
-                "type" : "Expression"
-              }
-            }
+            "compute" : null
           }
         }, {
           "name" : "CPD_Load_to_historical_rpt_tbl0",
@@ -708,14 +1267,275 @@
           "onInactiveMarkAs" : null,
           "typeProperties" : {
             "source" : {
-              "type" : "ParquetSource"
+              "type" : "DelimitedTextSource"
             },
             "sink" : {
               "type" : "SqlServerSink"
+            },
+            "translator" : {
+              "type" : "TabularTranslator",
+              "typeConversion" : true,
+              "typeConversionSetting" : {
+                "allowDataTruncation" : false,
+                "treatBooleanAsNumber" : false
+              },
+              "mappings" : [ {
+                "source" : {
+                  "name" : "USD_Amount"
+                },
+                "sink" : {
+                  "name" : "USD Amount"
+                }
+              }, {
+                "source" : {
+                  "name" : "Policy_Violation"
+                },
+                "sink" : {
+                  "name" : "Policy Violation"
+                }
+              }, {
+                "source" : {
+                  "name" : "Account"
+                },
+                "sink" : {
+                  "name" : "Account"
+                }
+              }, {
+                "source" : {
+                  "name" : "DebitCredit"
+                },
+                "sink" : {
+                  "name" : "DebitCredit"
+                }
+              }, {
+                "source" : {
+                  "name" : "STD"
+                },
+                "sink" : {
+                  "name" : "STD"
+                }
+              }, {
+                "source" : {
+                  "name" : "SRC"
+                },
+                "sink" : {
+                  "name" : "SRC"
+                }
+              }, {
+                "source" : {
+                  "name" : "Trn_Ref"
+                },
+                "sink" : {
+                  "name" : "Trn Ref"
+                }
+              }, {
+                "source" : {
+                  "name" : "ReportDate"
+                },
+                "sink" : {
+                  "name" : "ReportDate"
+                }
+              }, {
+                "source" : {
+                  "name" : "Entry_Date"
+                },
+                "sink" : {
+                  "name" : "Entry Date"
+                }
+              }, {
+                "source" : {
+                  "name" : "Manager"
+                },
+                "sink" : {
+                  "name" : "Manager"
+                }
+              }, {
+                "source" : {
+                  "name" : "ImportID"
+                },
+                "sink" : {
+                  "name" : "ImportID"
+                }
+              }, {
+                "source" : {
+                  "name" : "Buckets"
+                },
+                "sink" : {
+                  "name" : "Buckets"
+                }
+              }, {
+                "source" : {
+                  "name" : "Ap"
+                },
+                "sink" : {
+                  "name" : "Ap"
+                }
+              }, {
+                "source" : {
+                  "name" : "Side"
+                },
+                "sink" : {
+                  "name" : "Side"
+                }
+              }, {
+                "source" : {
+                  "name" : "Department"
+                },
+                "sink" : {
+                  "name" : "Department"
+                }
+              }, {
+                "source" : {
+                  "name" : "Credit"
+                },
+                "sink" : {
+                  "name" : "Credit"
+                }
+              }, {
+                "source" : {
+                  "name" : "taxID"
+                },
+                "sink" : {
+                  "name" : "taxID"
+                }
+              }, {
+                "source" : {
+                  "name" : "Loaddate"
+                },
+                "sink" : {
+                  "name" : "Loaddate"
+                }
+              }, {
+                "source" : {
+                  "name" : "Division"
+                },
+                "sink" : {
+                  "name" : "Division"
+                }
+              }, {
+                "source" : {
+                  "name" : "Debit"
+                },
+                "sink" : {
+                  "name" : "Debit"
+                }
+              }, {
+                "source" : {
+                  "name" : "Ops_Control"
+                },
+                "sink" : {
+                  "name" : "Ops Control"
+                }
+              }, {
+                "source" : {
+                  "name" : "Amount"
+                },
+                "sink" : {
+                  "name" : "Amount"
+                }
+              }, {
+                "source" : {
+                  "name" : "Director"
+                },
+                "sink" : {
+                  "name" : "Director"
+                }
+              }, {
+                "source" : {
+                  "name" : "Desc_2"
+                },
+                "sink" : {
+                  "name" : "Desc 2"
+                }
+              }, {
+                "source" : {
+                  "name" : "CO"
+                },
+                "sink" : {
+                  "name" : "CO"
+                }
+              }, {
+                "source" : {
+                  "name" : "Desc_1"
+                },
+                "sink" : {
+                  "name" : "Desc 1"
+                }
+              }, {
+                "source" : {
+                  "name" : "Itemid"
+                },
+                "sink" : {
+                  "name" : "Itemid"
+                }
+              }, {
+                "source" : {
+                  "name" : "RC"
+                },
+                "sink" : {
+                  "name" : "RC"
+                }
+              }, {
+                "source" : {
+                  "name" : "RecCount"
+                },
+                "sink" : {
+                  "name" : "RecCount"
+                }
+              }, {
+                "source" : {
+                  "name" : "SubAccount"
+                },
+                "sink" : {
+                  "name" : "SubAccount"
+                }
+              }, {
+                "source" : {
+                  "name" : "CCY"
+                },
+                "sink" : {
+                  "name" : "CCY"
+                }
+              }, {
+                "source" : {
+                  "name" : "DCIP"
+                },
+                "sink" : {
+                  "name" : "DCIP"
+                }
+              }, {
+                "source" : {
+                  "name" : "#_Day"
+                },
+                "sink" : {
+                  "name" : "# Day"
+                }
+              }, {
+                "source" : {
+                  "name" : "Balance_Pool"
+                },
+                "sink" : {
+                  "name" : "Balance Pool"
+                }
+              }, {
+                "source" : {
+                  "name" : "ReconDate"
+                },
+                "sink" : {
+                  "name" : "ReconDate"
+                }
+              }, {
+                "source" : {
+                  "name" : "EffectiveDate"
+                },
+                "sink" : {
+                  "name" : "EffectiveDate"
+                }
+              } ]
             }
           },
           "inputs" : [ {
-            "referenceName" : "genric_parquet",
+            "referenceName" : "Generic_File_SRC",
             "type" : "DatasetReference",
             "parameters" : {
               "Container" : {
@@ -723,13 +1543,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_historical_rpt_tbl_tblOTCDerivSettRMURERhistorical_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_historical_rpt_tbl_tblOTCDerivSettRMURERhistorical_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_historical_rpt_tbl_tblOTCDerivSettRMURERhistorical_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           } ],
           "outputs" : [ {
@@ -758,7 +1579,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : "Succeeded",
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_MSOLEDBSQL_1",
+            "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -783,7 +1604,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_MSOLEDBSQL_1",
+            "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -828,42 +1649,51 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_MSOLEDBSQL_1_2",
+            "referenceName" : "ls_sqlserver_utility_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
             "scripts" : [ {
               "type" : "NonQuery",
               "text" : {
-                "value" : "EXEC sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  = @{variables('sProcessName')},\n @comment = 'Final Report Count',\n @status = 'SUCCESS',\n @num_of_records = @{variables('sRowCountReport')},\n @actual_records = @{variables('sRowCountReport')},\n @FileName='N/A'",
+                "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sRowCountReport INT;\nEXEC sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  = @sProcessName,\n @comment = 'Final Report Count',\n @status = 'SUCCESS',\n @num_of_records = @sRowCountReport,\n @actual_records = @sRowCountReport,\n @FileName='N/A';",
                 "type" : "Expression"
               }
             } ],
             "scriptBlockExecutionTimeout" : null
           }
         }, {
-          "name" : "EP_Success_OTC_RER_RMU_Email",
-          "type" : "ExecutePipeline",
-          "policy" : null,
+          "name" : "Success_OTC_RER_RMU_Email",
+          "type" : "WebActivity",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
           "dependsOn" : [ {
             "activity" : "ST_Completion_OUTPUT_CHECK_-_Log_to_Table_0",
             "dependencyConditions" : [ "Succeeded" ]
           } ],
-          "userProperties" : null,
-          "state" : null,
           "description" : "Send Mail Task",
-          "onInactiveMarkAs" : null,
           "typeProperties" : {
-            "pipeline" : {
-              "referenceName" : "Generic_email",
-              "type" : "PipelineReference"
+            "method" : "POST",
+            "headers" : {
+              "Content-Type" : "application/json"
             },
-            "waitOnCompletion" : true,
-            "parameters" : {
-              "Pipeline_Name" : {
-                "value" : "@pipeline().Pipeline",
-                "type" : "Expression"
-              }
+            "url" : {
+              "value" : "@pipeline().parameters.SendMail_Url",
+              "type" : "Expression"
+            },
+            "body" : {
+              "from" : "@string((variables('sFrom')))",
+              "to" : "@variables('sTo')",
+              "subject" : "@concat(string((variables('sWFS'))),string((variables('sEnvironment'))),'_',string((variables('sProcessName'))),'_SUCCESS')",
+              "body" : "@variables('sRecordsloaded')",
+              "importance" : "Normal",
+              "smtpConnection" : "SMTP",
+              "smtpServer" : "mxtest.wellsfargo.com"
             }
           }
         }, {
@@ -878,14 +1708,14 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_MSOLEDBSQL_1_2",
+            "referenceName" : "ls_sqlserver_utility_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
             "scripts" : [ {
               "type" : "NonQuery",
               "text" : {
-                "value" : "EXEC sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  = @{variables('sProcessName')},\n @comment = @{variables('sMessage')},\n @status = 'SUCCESS',\n @num_of_records = @{variables('sRowCount')},\n @actual_records = @{variables('sRowCount')}Final,\n @FileName='N/A'",
+                "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sMessage NVARCHAR(MAX);\nDECLARE @sRowCount INT;\nDECLARE @sRowCountFinal INT;\nEXEC sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  = @sProcessName,\n @comment = @sMessage,\n @status = 'SUCCESS',\n @num_of_records = @sRowCount,\n @actual_records = @sRowCountFinal,\n @FileName='N/A';",
                 "type" : "Expression"
               }
             } ],
@@ -903,14 +1733,14 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_MSOLEDBSQL_1_2",
+            "referenceName" : "ls_sqlserver_utility_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
             "scripts" : [ {
               "type" : "Query",
               "text" : {
-                "value" : "  SELECT AVG([NUM_RECORDS_INSERTED_UPDATED]) as AvgRecCount \n  FROM [Utility].[dbo].[tbl_SSIS_LOG] \n  WHERE [PROC_NM_OR_SSIS_PACKAGE_NM] = 'OTC_DerivSett_RMU_RER' \n  AND COMMENT = 'Final Report Count' \n  AND NUM_RECORDS_INSERTED_UPDATED != 0\n  AND START_DATETIME < (GETDATE()) AND START_DATETIME > (DATEADD(d,-210,GETDATE()))",
+                "value" : "SELECT AVG([NUM_RECORDS_INSERTED_UPDATED]) as AvgRecCount \n  FROM [Utility].[dbo].[tbl_SSIS_LOG] \n  WHERE [PROC_NM_OR_SSIS_PACKAGE_NM] = 'OTC_DerivSett_RMU_RER' \n  AND COMMENT = 'Final Report Count' \n  AND NUM_RECORDS_INSERTED_UPDATED != 0\n  AND START_DATETIME < (GETDATE()) AND START_DATETIME > (DATEADD(d,-210,GETDATE()))",
                 "type" : "Expression"
               }
             } ],
@@ -928,14 +1758,14 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_MSOLEDBSQL_1",
+            "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
             "scripts" : [ {
               "type" : "Query",
               "text" : {
-                "value" : " SELECT SUM(AvgRecCount) as AvgRecCount\n FROM (\n\t\tSELECT AVG(rownums) as AvgRecCount \n\t\tFROM (\n\t\t\t\tSELECT Count(*) as rownums \n\t\t\t\tFROM [tbl_Intellimatch_GL_Monthly]  \n\t\t\t\tWHERE CAST([ProcessedDate] as date) < (GETDATE()) AND CAST([ProcessedDate] as date) > (DATEADD(d,-210,GETDATE()))\n\t\t\t\tAND sourceName IN ('IM03')\n\t\t\t\tGROUP BY CAST([ProcessedDate] as date), sourceName\n\t\t\t ) as tIM03\nUNION ALL\n\t\tSELECT AVG(rownums) as AvgRecCount \n\t\tFROM (\n\t\t\t\tSELECT Count(*) as rownums \n\t\t\t\tFROM [tbl_Intellimatch_GL_Monthly]  \n\t\t\t\tWHERE CAST([ProcessedDate] as date) < (GETDATE()) AND CAST([ProcessedDate] as date) > (DATEADD(d,-210,GETDATE()))\n\t\t\t\tAND sourceName IN ('IM04')\n\t\t\t\tGROUP BY CAST([ProcessedDate] as date), sourceName\n\t\t\t ) as tIM04\n\t) as t",
+                "value" : "SELECT SUM(AvgRecCount) as AvgRecCount\n FROM (\n\t\tSELECT AVG(rownums) as AvgRecCount \n\t\tFROM (\n\t\t\t\tSELECT Count(*) as rownums \n\t\t\t\tFROM [tbl_Intellimatch_GL_Monthly]  \n\t\t\t\tWHERE CAST([ProcessedDate] as date) < (GETDATE()) AND CAST([ProcessedDate] as date) > (DATEADD(d,-210,GETDATE()))\n\t\t\t\tAND sourceName IN ('IM03')\n\t\t\t\tGROUP BY CAST([ProcessedDate] as date), sourceName\n\t\t\t ) as tIM03\nUNION ALL\n\t\tSELECT AVG(rownums) as AvgRecCount \n\t\tFROM (\n\t\t\t\tSELECT Count(*) as rownums \n\t\t\t\tFROM [tbl_Intellimatch_GL_Monthly]  \n\t\t\t\tWHERE CAST([ProcessedDate] as date) < (GETDATE()) AND CAST([ProcessedDate] as date) > (DATEADD(d,-210,GETDATE()))\n\t\t\t\tAND sourceName IN ('IM04')\n\t\t\t\tGROUP BY CAST([ProcessedDate] as date), sourceName\n\t\t\t ) as tIM04\n\t) as t",
                 "type" : "Expression"
               }
             } ],
@@ -1066,20 +1896,16 @@
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
     "parameters" : {
-      "Load_to_historical_rpt_tbl_StagingFolderPath" : {
+      "SendMail_Url" : {
         "type" : "String",
         "defaultValue" : ""
       },
-      "Load_IM03_to_rpt_tbl_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Load_IM04_to_rpt_tbl_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
+      "p_ArchiveFolder" : {
+        "type" : "string",
+        "defaultValue" : "archive"
       }
     },
     "variables" : {

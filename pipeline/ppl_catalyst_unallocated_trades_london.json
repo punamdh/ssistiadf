@@ -42,18 +42,103 @@
         "firstRowOnly" : true
       }
     }, {
-      "name" : "ST_truncate_tbl_Catalyst_Unallocated_Trades_London",
-      "type" : "Script",
+      "name" : "FRE_FE_Archive_Files",
+      "type" : "ForEach",
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "LKP_Fetch_Param",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "items" : {
+          "value" : "@createArray(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Unallocated_Trades_London_1_fromtblCatalystTrade_FilePath, activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Unallocated_Trades_London_1_LookupLKPTABLE_FilePath, activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Unallocated_Trades_London_1_totblCatalystUnallocatedTradesLondonStaging_FilePath)",
+          "type" : "Expression"
+        },
+        "activities" : [ {
+          "name" : "CPD_CP_Archive",
+          "type" : "Copy",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "source" : {
+              "type" : "BinarySource",
+              "storeSettings" : {
+                "wildcardFileName" : "*.csv",
+                "type" : "AzureBlobStorageReadSettings",
+                "recursive" : true,
+                "wildcardFolderPath" : {
+                  "value" : "@item()",
+                  "type" : "Expression"
+                },
+                "modifiedDatetimeEnd" : {
+                  "value" : "@adddays(pipeline().TriggerTime, -1, 'yyyy-MM-dd')",
+                  "type" : "Expression"
+                },
+                "deleteFilesAfterCompletion" : true
+              },
+              "formatSettings" : {
+                "type" : "BinaryReadSettings"
+              }
+            },
+            "sink" : {
+              "type" : "BinarySink",
+              "storeSettings" : {
+                "type" : "AzureBlobStorageWriteSettings",
+                "copyBehavior" : "PreserveHierarchy",
+                "metadata" : [ {
+                  "name" : "original_last_modified",
+                  "value" : "$$LASTMODIFIED"
+                } ]
+              }
+            },
+            "enableStaging" : false
+          },
+          "inputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@item()",
+                "type" : "Expression"
+              }
+            }
+          } ],
+          "outputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@concat(pipeline().parameters.p_ArchiveFolder, '/', item())",
+                "type" : "Expression"
+              }
+            }
+          } ]
+        } ],
+        "isSequential" : true
+      }
+    }, {
+      "name" : "ST_truncate_tbl_Catalyst_Unallocated_Trades_London",
+      "type" : "Script",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "FRE_FE_Archive_Files",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -114,26 +199,37 @@
         "dataflow" : {
           "referenceName" : "get_tbl_catalyst_unallocated_trades_london_1",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "totblCatalystUnallocatedTradesLondonStaging_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Unallocated_Trades_London_1_totblCatalystUnallocatedTradesLondonStaging_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
+            "totblCatalystUnallocatedTradesLondonStaging" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Unallocated_Trades_London_1_totblCatalystUnallocatedTradesLondonStaging_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Unallocated_Trades_London_1_totblCatalystUnallocatedTradesLondonStaging_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Unallocated_Trades_London_1_totblCatalystUnallocatedTradesLondonStaging_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
+            },
             "fromtblCatalystTrade" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Unallocated_Trades_London_1_fromtblCatalystTrade_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Unallocated_Trades_London_1_fromtblCatalystTrade_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Unallocated_Trades_London_1_fromtblCatalystTrade_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Unallocated_Trades_London_1_fromtblCatalystTrade_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
             "LookupLKPTABLE" : {
               "Container" : {
@@ -141,37 +237,18 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Unallocated_Trades_London_1_LookupLKPTABLE_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Unallocated_Trades_London_1_LookupLKPTABLE_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Unallocated_Trades_London_1_LookupLKPTABLE_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
-            },
-            "totblCatalystUnallocatedTradesLondonStaging" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Unallocated_Trades_London_1_totblCatalystUnallocatedTradesLondonStaging_ContainerName",
-                "type" : "Expression"
               },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Unallocated_Trades_London_1_totblCatalystUnallocatedTradesLondonStaging_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Unallocated_Trades_London_1_totblCatalystUnallocatedTradesLondonStaging_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Get_tbl_Catalyst_Unallocated_Trades_London_1_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Get_tbl_Catalyst_Unallocated_Trades_London_10",
@@ -179,20 +256,20 @@
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "DF_Get_tbl_Catalyst_Unallocated_Trades_London_1",
-        "dependencyConditions" : [ "Failed" ]
+        "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -200,13 +277,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Unallocated_Trades_London_1_totblCatalystUnallocatedTradesLondonStaging_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Unallocated_Trades_London_1_totblCatalystUnallocatedTradesLondonStaging_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Unallocated_Trades_London_1_totblCatalystUnallocatedTradesLondonStaging_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -235,14 +313,14 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "\n--Existing Trades - Suballocated\n\nWITH SubAllocated\nAS\n(\n\tSELECT distinct a.catalyst_trade_number, CAST(b.effective_date as Date) as effective_date, b.trade_state\n\tFROM [ReconControl].[dbo].[tbl_Catalyst_Unallocated_Trades_London_Staging] a\n\tLEFT JOIN [ReconControl].[dbo].[tbl_Catalyst_Trade] b \n\tON a.catalyst_trade_number = b.parent_trade_number\n\tWHERE b.trade_state in ('SUBALLOCATED','CONFIRMED', 'CANCELLED')\n\tAND a.trade_state IS NULL\n\n\n\tUNION\n\n\tSELECT distinct a.catalyst_trade_number, CAST(b.effective_date as Date) as effective_date, b.trade_state\n\tFROM [ReconControl].[dbo].[tbl_Catalyst_Unallocated_Trades_London_Staging] a\n\tLEFT JOIN [ReconControl].[dbo].[tbl_Catalyst_Trade] b \n\tON a.catalyst_trade_number = b.prev_trade_number\n\tWHERE b.trade_state  in ('SUBALLOCATED','CONFIRMED','CANCELLED')\n\tAND a.trade_state IS NULL\n\n\tUNION\n\n\tSELECT distinct a.catalyst_trade_number, CAST(b.effective_date as Date) as effective_date, b.trade_state\n\tFROM [ReconControl].[dbo].[tbl_Catalyst_Unallocated_Trades_London_Staging] a\n\tLEFT JOIN [ReconControl].[dbo].[tbl_Catalyst_Trade] b \n\tON a.catalyst_trade_number = b.catalyst_trade_number\n\tWHERE b.trade_status  in ('CNCL')\n\tAND a.trade_state IS NULL\n\n)\n\n\nUpdate A\nSET A.trade_state = B.trade_state \n       ,A.allocatedDate = CAST(B.effective_date as Date)\nFrom  [ReconControl].[dbo].[tbl_Catalyst_Unallocated_Trades_London_Staging] A\nINNER JOIN SubAllocated B\nON A.Catalyst_trade_number = B.catalyst_trade_number;\n\n\n\n--Existing Trades - Aging\n\nUPDATE A\nSET A.aging = DATEDIFF(d, A.entry_time, CAST(GETDATE() as Date))\n  FROM [ReconControl].[dbo].[tbl_Catalyst_Unallocated_Trades_London_Staging] A",
+            "value" : "--Existing Trades - Suballocated\n\nWITH SubAllocated\nAS\n(\n\tSELECT distinct a.catalyst_trade_number, CAST(b.effective_date as Date) as effective_date, b.trade_state\n\tFROM [ReconControl].[dbo].[tbl_Catalyst_Unallocated_Trades_London_Staging] a\n\tLEFT JOIN [ReconControl].[dbo].[tbl_Catalyst_Trade] b \n\tON a.catalyst_trade_number = b.parent_trade_number\n\tWHERE b.trade_state in ('SUBALLOCATED','CONFIRMED', 'CANCELLED')\n\tAND a.trade_state IS NULL\n\n\n\tUNION\n\n\tSELECT distinct a.catalyst_trade_number, CAST(b.effective_date as Date) as effective_date, b.trade_state\n\tFROM [ReconControl].[dbo].[tbl_Catalyst_Unallocated_Trades_London_Staging] a\n\tLEFT JOIN [ReconControl].[dbo].[tbl_Catalyst_Trade] b \n\tON a.catalyst_trade_number = b.prev_trade_number\n\tWHERE b.trade_state  in ('SUBALLOCATED','CONFIRMED','CANCELLED')\n\tAND a.trade_state IS NULL\n\n\tUNION\n\n\tSELECT distinct a.catalyst_trade_number, CAST(b.effective_date as Date) as effective_date, b.trade_state\n\tFROM [ReconControl].[dbo].[tbl_Catalyst_Unallocated_Trades_London_Staging] a\n\tLEFT JOIN [ReconControl].[dbo].[tbl_Catalyst_Trade] b \n\tON a.catalyst_trade_number = b.catalyst_trade_number\n\tWHERE b.trade_status  in ('CNCL')\n\tAND a.trade_state IS NULL\n\n)\n\n\nUpdate A\nSET A.trade_state = B.trade_state \n       ,A.allocatedDate = CAST(B.effective_date as Date)\nFrom  [ReconControl].[dbo].[tbl_Catalyst_Unallocated_Trades_London_Staging] A\nINNER JOIN SubAllocated B\nON A.Catalyst_trade_number = B.catalyst_trade_number;\n\n\n\n--Existing Trades - Aging\n\nUPDATE A\nSET A.aging = DATEDIFF(d, A.entry_time, CAST(GETDATE() as Date))\n  FROM [ReconControl].[dbo].[tbl_Catalyst_Unallocated_Trades_London_Staging] A",
             "type" : "Expression"
           }
         } ],
@@ -260,7 +338,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -293,7 +371,7 @@
         "source" : {
           "type" : "AzureSqlSource",
           "sqlReaderStoredProcedureName" : null,
-          "sqlReaderQuery" : "ASTFieldExpression{expression=null, name='sSQLSelectAlertData'}",
+          "sqlReaderQuery" : "@variables('sSQLSelectAlertData')",
           "storedProcedureParameters" : null,
           "queryTimeout" : "02:00:00",
           "partitionOption" : "None"
@@ -365,7 +443,7 @@
           "typeProperties" : {
             "variableName" : "sHTMLTable",
             "value" : {
-              "value" : "",
+              "value" : "@item().html",
               "type" : "Expression"
             }
           }
@@ -384,7 +462,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_MSOLEDBSQL_1_2",
+            "referenceName" : "ls_sqlserver_utility_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -401,10 +479,19 @@
         "isSequential" : true
       }
     }, {
-      "name" : "EP_Send_Failure_EMail_Task",
-      "type" : "ExecutePipeline",
-      "policy" : null,
+      "name" : "Send_Failure_EMail_Task",
+      "type" : "WebActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
       "dependsOn" : [ {
+        "activity" : "DF_Get_tbl_Catalyst_Unallocated_Trades_London_1",
+        "dependencyConditions" : [ "Failed" ]
+      }, {
         "activity" : "LKP_Get_Alert_Data_0",
         "dependencyConditions" : [ "Failed" ]
       }, {
@@ -419,35 +506,38 @@
       }, {
         "activity" : "FRE_Foreach_Loop_Container_0",
         "dependencyConditions" : [ "Failed" ]
-      }, {
-        "activity" : "CPD_Get_tbl_Catalyst_Unallocated_Trades_London_10",
-        "dependencyConditions" : [ "Failed" ]
       } ],
-      "userProperties" : null,
-      "state" : null,
       "description" : "Send Mail Task",
-      "onInactiveMarkAs" : null,
       "typeProperties" : {
-        "pipeline" : {
-          "referenceName" : "Generic_email",
-          "type" : "PipelineReference"
+        "method" : "POST",
+        "headers" : {
+          "Content-Type" : "application/json"
         },
-        "waitOnCompletion" : true,
-        "parameters" : {
-          "Pipeline_Name" : {
-            "value" : "@pipeline().Pipeline",
-            "type" : "Expression"
-          }
+        "url" : {
+          "value" : "@pipeline().parameters.SendMail_Url",
+          "type" : "Expression"
+        },
+        "body" : {
+          "from" : "WFSRS@wellsfargo.com",
+          "to" : "WFSRS@wellsfargo.com",
+          "subject" : "@concat('WFSR&S_ProcessAlert_',variables('sEnvironment'),'_',variables('sProcessName'),'_FAILURE')",
+          "importance" : "Normal",
+          "smtpConnection" : "SMTP",
+          "smtpServer" : "mxtest.wellsfargo.com"
         }
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
     "parameters" : {
-      "Get_tbl_Catalyst_Unallocated_Trades_London_1_StagingFolderPath" : {
+      "SendMail_Url" : {
         "type" : "String",
         "defaultValue" : ""
+      },
+      "p_ArchiveFolder" : {
+        "type" : "string",
+        "defaultValue" : "archive"
       }
     },
     "variables" : {

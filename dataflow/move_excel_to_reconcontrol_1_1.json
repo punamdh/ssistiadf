@@ -1,0 +1,49 @@
+{
+  "name" : "move_excel_to_reconcontrol_1_1",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "description" : "Data Flow Task",
+    "folder" : {
+      "name" : "wellsfargo_10_Dec/1EQS"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "PaymentTrackerAuto",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      }, {
+        "name" : "LookupLKPTABLE",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : {
+          "referenceName" : "Generic_File_TGT",
+          "type" : "DatasetReference"
+        },
+        "name" : "OLEDBDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "RemoveRowDefinition",
+        "description" : "Routes data rows to different outputs depending on the content of the data. Use conditions (SSIS expressions) to specify which rows are routed. For example, separate records that need to be cleaned from those that are ready to be loaded or route only a subset of records."
+      }, {
+        "name" : "DerivedColumn",
+        "description" : "Creates new column values by applying expressions to transformation input columns. Create new columns or overwrite existing ones. For example, concatenate the values from the 'first name' and 'last name' column to make a 'full name' column."
+      }, {
+        "name" : "Lookup",
+        "description" : "Joins additional columns to the data flow by looking up values in a table. For example, join to the 'employee id' column the employees table to get 'hire date' and 'employee name'. We recommend this transformation when the lookup table can fit into memory."
+      }, {
+        "name" : "Lookup01"
+      }, {
+        "name" : "Lookup0"
+      } ],
+      "script" : "\n\nsource(output(\n\t\tBRANCH as string,\n\t\tDirection as string,\n\t\tSwift_Msg_Type as string,\n\t\tSwift_Reference as string,\n\t\tReason as string,\n\t\tReason_Details as string,\n\t\tTrade_Id as string,\n\t\tSource_BIC as string,\n\t\tDestination_BIC as string,\n\t\tCCY as string,\n\t\tAmount as string,\n\t\tCurrent_Status as string,\n\t\tUpdate_Time_EST_ as string,\n\t\tCreation_Date as string,\n\t\tUpdate_User as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> PaymentTrackerAuto\tsource(output(\n\t\tBRANCH as string,\n\t\tDirection as string,\n\t\tSwift_Msg_Type as string,\n\t\tSwift_Reference as string,\n\t\tReason as string,\n\t\tReason_Details as string,\n\t\tTrade_Id as string,\n\t\tSource_BIC as string,\n\t\tDestination_BIC as string,\n\t\tCCY as string,\n\t\tAmount as integer,\n\t\tCurrent_Status as string,\n\t\tUpdate_Time_EST_ as string,\n\t\tCreation_Date as date,\n\t\tUpdate_User as string,\n\t\tImport_date as date\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> LookupLKPTABLE\nPaymentTrackerAuto split(ltrim(toString(rtrim(toString(Swift_Reference),' ')),' ') == '', disjoint: true) ~> RemoveRowDefinition@(Case1,ConditionalSplitDefaultOutput)\nRemoveRowDefinition@ConditionalSplitDefaultOutput derive({Derived Column 1} = currentDate(),\n\t\tAmount = toString(iif(isNull(Amount), toDecimal('0',38,4), toDecimal(Amount,38,4)))) ~> DerivedColumn\nDerivedColumn,LookupLKPTABLE lookup(Swift_Reference == LookupLKPTABLE@Swift_Reference,\n\tmultiple: false,\n\tpickup: 'any',\n\tbroadcast: 'none')~> Lookup\nLookup select(mapColumn(\n\t\t{Derived Column 1} = {Derived Column 1},\n\t\tSwift_Reference = RemoveRowDefinition@ConditionalSplitDefaultOutput@Swift_Reference,\n\t\tBRANCH = RemoveRowDefinition@ConditionalSplitDefaultOutput@BRANCH,\n\t\tDirection = RemoveRowDefinition@ConditionalSplitDefaultOutput@Direction,\n\t\tSwift_Msg_Type = RemoveRowDefinition@ConditionalSplitDefaultOutput@Swift_Msg_Type,\n\t\tReason = RemoveRowDefinition@ConditionalSplitDefaultOutput@Reason,\n\t\tReason_Details = RemoveRowDefinition@ConditionalSplitDefaultOutput@Reason_Details,\n\t\tTrade_Id = RemoveRowDefinition@ConditionalSplitDefaultOutput@Trade_Id,\n\t\tSource_BIC = RemoveRowDefinition@ConditionalSplitDefaultOutput@Source_BIC,\n\t\tDestination_BIC = RemoveRowDefinition@ConditionalSplitDefaultOutput@Destination_BIC,\n\t\tCCY = RemoveRowDefinition@ConditionalSplitDefaultOutput@CCY,\n\t\tAmount = DerivedColumn@Amount,\n\t\tCurrent_Status = RemoveRowDefinition@ConditionalSplitDefaultOutput@Current_Status,\n\t\tUpdate_Time_EST_ = RemoveRowDefinition@ConditionalSplitDefaultOutput@Update_Time_EST_,\n\t\tCreation_Date = RemoveRowDefinition@ConditionalSplitDefaultOutput@Creation_Date,\n\t\tUpdate_User = RemoveRowDefinition@ConditionalSplitDefaultOutput@Update_User,\n\t\tImport_date = Import_date\n\t),\n\t skipDuplicateMapInputs: true,\n\t skipDuplicateMapOutputs: true) ~> Lookup01\nLookup01 filter(!isMatch()) ~> Lookup0\nLookup0 sink(input(\n\t\tBRANCH as string,\n\t\tSwift_Msg_Type as string,\n\t\tDestination_BIC as string,\n\t\tAmount as decimal(36,4),\n\t\tTrade_Id as string,\n\t\tUpdate_User as string,\n\t\tDirection as string,\n\t\tSwift_Reference as string,\n\t\tReason as string,\n\t\tReason_Details as string,\n\t\tSource_BIC as string,\n\t\tUpdate_Time_EST_ as string,\n\t\tCurrent_Status as string,\n\t\tCCY as string,\n\t\tCreation_Date as date 'dd-MM-yyyy'\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tBRANCH,\n\t\tSwift_Msg_Type,\n\t\tDestination_BIC,\n\t\tAmount,\n\t\tTrade_Id,\n\t\tUpdate_User,\n\t\tDirection,\n\t\tSwift_Reference,\n\t\tReason,\n\t\tReason_Details,\n\t\tSource_BIC,\n\t\tUpdate_Time_EST_,\n\t\tCurrent_Status,\n\t\tCCY,\n\t\tCreation_Date)) ~> OLEDBDestination"
+    }
+  }
+}

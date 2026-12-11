@@ -42,11 +42,96 @@
         "firstRowOnly" : true
       }
     }, {
+      "name" : "FRE_FE_Archive_Files",
+      "type" : "ForEach",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "LKP_Fetch_Param",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "items" : {
+          "value" : "@createArray(activity('LKP_Fetch_Param').output.firstRow.Load_Records_1_OLEDBSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_Records_1_tblOpicsFXVolumeDailyStaging_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_to_Archive_3_tblOpicsFXVolumeDailyStaging_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_to_Archive_3_tblOpicsFXVolumeDailyArchive_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_rpt_tbl_1_tblOpicsFXVolumeDailyArchive_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_rpt_tbl_1_tblOpicsFXVolumeDailyReport_FilePath)",
+          "type" : "Expression"
+        },
+        "activities" : [ {
+          "name" : "CPD_CP_Archive",
+          "type" : "Copy",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "source" : {
+              "type" : "BinarySource",
+              "storeSettings" : {
+                "wildcardFileName" : "*.csv",
+                "type" : "AzureBlobStorageReadSettings",
+                "recursive" : true,
+                "wildcardFolderPath" : {
+                  "value" : "@item()",
+                  "type" : "Expression"
+                },
+                "modifiedDatetimeEnd" : {
+                  "value" : "@adddays(pipeline().TriggerTime, -1, 'yyyy-MM-dd')",
+                  "type" : "Expression"
+                },
+                "deleteFilesAfterCompletion" : true
+              },
+              "formatSettings" : {
+                "type" : "BinaryReadSettings"
+              }
+            },
+            "sink" : {
+              "type" : "BinarySink",
+              "storeSettings" : {
+                "type" : "AzureBlobStorageWriteSettings",
+                "copyBehavior" : "PreserveHierarchy",
+                "metadata" : [ {
+                  "name" : "original_last_modified",
+                  "value" : "$$LASTMODIFIED"
+                } ]
+              }
+            },
+            "enableStaging" : false
+          },
+          "inputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@item()",
+                "type" : "Expression"
+              }
+            }
+          } ],
+          "outputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@concat(pipeline().parameters.p_ArchiveFolder, '/', item())",
+                "type" : "Expression"
+              }
+            }
+          } ]
+        } ],
+        "isSequential" : true
+      }
+    }, {
       "name" : "ST_Clear_Staging_0",
       "type" : "Script",
       "policy" : null,
       "dependsOn" : [ {
-        "activity" : "LKP_Fetch_Param",
+        "activity" : "FRE_FE_Archive_Files",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
@@ -116,21 +201,6 @@
           "type" : "DataFlowReference",
           "parameters" : { },
           "datasetParameters" : {
-            "OLEDBSource" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_Records_1_OLEDBSource_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Records_1_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Records_1_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              },
-              "ColumnDelimiter" : ","
-            },
             "tblOpicsFXVolumeDailyStaging" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_Records_1_tblOpicsFXVolumeDailyStaging_ContainerName",
@@ -142,6 +212,21 @@
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Records_1_tblOpicsFXVolumeDailyStaging_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
+            },
+            "OLEDBSource" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_Records_1_OLEDBSource_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Records_1_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Records_1_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
               },
               "ColumnDelimiter" : ","
@@ -165,7 +250,7 @@
           "type" : "DelimitedTextSource"
         },
         "sink" : {
-          "type" : "AzureSqlMISink"
+          "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
@@ -271,6 +356,21 @@
           "type" : "DataFlowReference",
           "parameters" : { },
           "datasetParameters" : {
+            "tblOpicsFXVolumeDailyStaging" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_to_Archive_3_tblOpicsFXVolumeDailyStaging_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_Archive_3_tblOpicsFXVolumeDailyStaging_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_to_Archive_3_tblOpicsFXVolumeDailyStaging_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
+            },
             "tblOpicsFXVolumeDailyArchive" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_to_Archive_3_tblOpicsFXVolumeDailyArchive_ContainerName",
@@ -285,16 +385,6 @@
                 "type" : "Expression"
               },
               "ColumnDelimiter" : ","
-            },
-            "tblOpicsFXVolumeDailyStaging" : {
-              "TableName" : {
-                "value" : "tbl_Opics_FXVolume_Daily_Staging",
-                "type" : "Expression"
-              },
-              "Schema" : {
-                "value" : "dbo",
-                "type" : "Expression"
-              }
             }
           }
         },
@@ -349,7 +439,7 @@
           "type" : "DelimitedTextSource"
         },
         "sink" : {
-          "type" : "AzureSqlMISink"
+          "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
@@ -494,16 +584,6 @@
           "type" : "DataFlowReference",
           "parameters" : { },
           "datasetParameters" : {
-            "tblOpicsFXVolumeDailyArchive" : {
-              "TableName" : {
-                "value" : "tbl_Opics_FXVolume_Daily_Archive",
-                "type" : "Expression"
-              },
-              "Schema" : {
-                "value" : "dbo",
-                "type" : "Expression"
-              }
-            },
             "tblOpicsFXVolumeDailyReport" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_rpt_tbl_1_tblOpicsFXVolumeDailyReport_ContainerName",
@@ -515,6 +595,21 @@
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_rpt_tbl_1_tblOpicsFXVolumeDailyReport_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
+            },
+            "tblOpicsFXVolumeDailyArchive" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_rpt_tbl_1_tblOpicsFXVolumeDailyArchive_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_rpt_tbl_1_tblOpicsFXVolumeDailyArchive_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_rpt_tbl_1_tblOpicsFXVolumeDailyArchive_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
               },
               "ColumnDelimiter" : ","
@@ -572,7 +667,7 @@
           "type" : "DelimitedTextSource"
         },
         "sink" : {
-          "type" : "AzureSqlMISink"
+          "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
@@ -650,6 +745,10 @@
       "SendMail_Url" : {
         "type" : "String",
         "defaultValue" : ""
+      },
+      "p_ArchiveFolder" : {
+        "type" : "string",
+        "defaultValue" : "archive"
       }
     },
     "variables" : {

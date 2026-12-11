@@ -6,25 +6,25 @@
     "type" : "MappingDataFlow",
     "description" : "Data Flow Task",
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
     "typeProperties" : {
       "sources" : [ {
         "name" : "OLEDBSource",
         "dataset" : {
-          "referenceName" : "genric_parquet",
+          "referenceName" : "Generic_File_SRC",
           "type" : "DatasetReference"
         }
       }, {
         "name" : "LookupLKPTABLE",
         "dataset" : {
-          "referenceName" : "genric_parquet",
+          "referenceName" : "Generic_File_SRC",
           "type" : "DatasetReference"
         }
       } ],
       "sinks" : [ {
         "dataset" : {
-          "referenceName" : "genric_parquet",
+          "referenceName" : "Generic_File_TGT",
           "type" : "DatasetReference"
         },
         "name" : "OLEDBDestination"
@@ -40,7 +40,7 @@
       }, {
         "name" : "Lookup0"
       } ],
-      "script" : "parameters{\n\tOLEDBDestination_outputfilename as string ()\n}\n\nsource(output(\n\t\tEFFDATE as timestamp,\n\t\tEFFECTIVEDATE as decimal(38,0),\n\t\tSTTLM_DT_MRKT_AMT_TOT as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> OLEDBSource\tsource(output(\n\t\tEffDate as date\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> LookupLKPTABLE\nOLEDBSource derive(loadDate = currentTimestamp()) ~> GetLoadDate\nGetLoadDate derive({Copy of EFFDATE} = toDate(toString(EFFDATE, 'MM/dd/yyyy'), \"MM/dd/yyyy\"),\n\t\t{Copy of loadDate} = loadDate,\n\t\t{Copy of STTLM_DT_MRKT_AMT_TOT} = toInteger(STTLM_DT_MRKT_AMT_TOT),\n\t\t{Copy of EFFECTIVEDATE} = EFFECTIVEDATE) ~> DataConversion\nDataConversion,LookupLKPTABLE lookup({Copy of EFFDATE} == LookupLKPTABLE@EffDate,\n\tmultiple: false,\n\tpickup: 'any',\n\tbroadcast: 'none')~> Lookup\nLookup filter(!isMatch()) ~> Lookup0\nLookup0 sink(input(\n\t\tLoadDate as timestamp 'dd-MM-yyyy',\n\t\tSTTLM_DT_MRKT_AMT as integer,\n\t\tEFFDATE as date 'dd-MM-yyyy',\n\t\tEFFECTIVEDATE as integer\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tLoadDate = {Copy of loadDate},\n\t\tSTTLM_DT_MRKT_AMT = {Copy of STTLM_DT_MRKT_AMT_TOT},\n\t\tEFFDATE = {Copy of EFFDATE},\n\t\tEFFECTIVEDATE = {Copy of EFFECTIVEDATE}),\n\tpartitionFileNames:[($OLEDBDestination_outputfilename)],\n\tpartitionBy('hash', 1)) ~> OLEDBDestination"
+      "script" : "\n\nsource(output(\n\t\tEFFDATE as timestamp,\n\t\tEFFECTIVEDATE as decimal(38,0),\n\t\tSTTLM_DT_MRKT_AMT_TOT as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> OLEDBSource\tsource(output(\n\t\tEffDate as date\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> LookupLKPTABLE\nOLEDBSource derive(loadDate = currentTimestamp()) ~> GetLoadDate\nGetLoadDate derive({Copy of loadDate} = loadDate,\n\t\t{Copy of EFFDATE} = toDate(EFFDATE),\n\t\t{Copy of STTLM_DT_MRKT_AMT_TOT} = toInteger(STTLM_DT_MRKT_AMT_TOT),\n\t\t{Copy of EFFECTIVEDATE} = EFFECTIVEDATE) ~> DataConversion\nDataConversion,LookupLKPTABLE lookup({Copy of EFFDATE} == LookupLKPTABLE@EffDate,\n\tmultiple: false,\n\tpickup: 'any',\n\tbroadcast: 'none')~> Lookup\nLookup filter(!isMatch()) ~> Lookup0\nLookup0 sink(input(\n\t\tLoadDate as timestamp 'dd-MM-yyyy',\n\t\tSTTLM_DT_MRKT_AMT as decimal(17,2),\n\t\tEFFDATE as date 'dd-MM-yyyy',\n\t\tEFFECTIVEDATE as integer\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tLoadDate = {Copy of loadDate},\n\t\tSTTLM_DT_MRKT_AMT = {Copy of STTLM_DT_MRKT_AMT_TOT},\n\t\tEFFDATE = {Copy of EFFDATE},\n\t\tEFFECTIVEDATE = {Copy of EFFECTIVEDATE})) ~> OLEDBDestination"
     }
   }
 }

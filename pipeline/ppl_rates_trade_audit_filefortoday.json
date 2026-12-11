@@ -84,6 +84,91 @@
         "firstRowOnly" : true
       }
     }, {
+      "name" : "FRE_FE_Archive_Files",
+      "type" : "ForEach",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "LKP_Fetch_Param",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "items" : {
+          "value" : "@createArray(activity('LKP_Fetch_Param').output.firstRow.GMD_Loop_Through_Files_In_Folder_FilePath)",
+          "type" : "Expression"
+        },
+        "activities" : [ {
+          "name" : "CPD_CP_Archive",
+          "type" : "Copy",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "source" : {
+              "type" : "BinarySource",
+              "storeSettings" : {
+                "wildcardFileName" : "*.csv",
+                "type" : "AzureBlobStorageReadSettings",
+                "recursive" : true,
+                "wildcardFolderPath" : {
+                  "value" : "@item()",
+                  "type" : "Expression"
+                },
+                "modifiedDatetimeEnd" : {
+                  "value" : "@adddays(pipeline().TriggerTime, -1, 'yyyy-MM-dd')",
+                  "type" : "Expression"
+                },
+                "deleteFilesAfterCompletion" : true
+              },
+              "formatSettings" : {
+                "type" : "BinaryReadSettings"
+              }
+            },
+            "sink" : {
+              "type" : "BinarySink",
+              "storeSettings" : {
+                "type" : "AzureBlobStorageWriteSettings",
+                "copyBehavior" : "PreserveHierarchy",
+                "metadata" : [ {
+                  "name" : "original_last_modified",
+                  "value" : "$$LASTMODIFIED"
+                } ]
+              }
+            },
+            "enableStaging" : false
+          },
+          "inputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@item()",
+                "type" : "Expression"
+              }
+            }
+          } ],
+          "outputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@concat(pipeline().parameters.p_ArchiveFolder, '/', item())",
+                "type" : "Expression"
+              }
+            }
+          } ]
+        } ],
+        "isSequential" : true
+      }
+    }, {
       "name" : "GMD_Loop_Through_Files_In_Folder",
       "type" : "GetMetadata",
       "policy" : {
@@ -100,7 +185,7 @@
         "activity" : "SETVAR_Set_vFileForTodayEvaluation_to_False",
         "dependencyConditions" : [ "Succeeded" ]
       }, {
-        "activity" : "LKP_Fetch_Param",
+        "activity" : "FRE_FE_Archive_Files",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
@@ -150,7 +235,7 @@
           "type" : "Expression"
         },
         "condition" : {
-          "value" : "@and(equals(item().type, 'File'), and(startswith(item().name, 'PnLByTradeDetails_'), endswith(item().name, '.*')))",
+          "value" : "@and(equals(item().type, 'File'), and(startswith(item().name, 'PnLByTradeDetails_'), contains(item().name, '.')))",
           "type" : "Expression"
         }
       }
@@ -263,7 +348,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_utility_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -304,14 +389,14 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_utility_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
             "scripts" : [ {
               "type" : "NonQuery",
               "text" : {
-                "value" : "\nINSERT INTO [Utility].[dbo].[tbl_ssis_utility] ([To], [Subject], [body], [ReceiveDate], [SendDate], [BodyFormat], [CC])\nVALUES\n('WFSRS@wellsfargo.com', \n'WFSR&S_ProcessAlert_UAT_Rates_Trade_Audit_FileNotFound',\nCONCAT('<p>File NOT Found</a></p>', '<p> File Name: PnLByTradeDetails_', replace(convert(varchar(10), getdate()-1, 101), '/', ''), '</p>', '<p> Component Name: Calypso_Rates_Trade_Audit_ETL </p>'),\nGETDATE(), \nNULL, \n2, \n'Manoj.Bhattarai@wellsfargo.com')",
+                "value" : "INSERT INTO [Utility].[dbo].[tbl_ssis_utility] ([To], [Subject], [body], [ReceiveDate], [SendDate], [BodyFormat], [CC])\nVALUES\n('WFSRS@wellsfargo.com', \n'WFSR&S_ProcessAlert_UAT_Rates_Trade_Audit_FileNotFound',\nCONCAT('<p>File NOT Found</a></p>', '<p> File Name: PnLByTradeDetails_', replace(convert(varchar(10), getdate()-1, 101), '/', ''), '</p>', '<p> Component Name: Calypso_Rates_Trade_Audit_ETL </p>'),\nGETDATE(), \nNULL, \n2, \n'Manoj.Bhattarai@wellsfargo.com')",
                 "type" : "Expression"
               }
             } ],
@@ -321,9 +406,14 @@
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
-    "parameters" : { },
+    "parameters" : {
+      "p_ArchiveFolder" : {
+        "type" : "string",
+        "defaultValue" : "archive"
+      }
+    },
     "variables" : {
       "vFileForTodayEvaluation" : {
         "type" : "Boolean",

@@ -42,18 +42,103 @@
         "firstRowOnly" : true
       }
     }, {
-      "name" : "ST_Clear_tbl_OpicsTradeRepair_Staging_0",
-      "type" : "Script",
+      "name" : "FRE_FE_Archive_Files",
+      "type" : "ForEach",
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "LKP_Fetch_Param",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "items" : {
+          "value" : "@createArray(activity('LKP_Fetch_Param').output.firstRow.Load_Repair_Data_to_Staging_OpicsPlusRepairQueueDLDT_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_Repair_Data_to_Staging_OpicsPlusRepairQueueFXDH_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_Repair_Data_to_Staging_LookupLKPTABLE_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_Repair_Data_to_Staging_tblOpicsTradeRepairStaging_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_Repair_to_Archive_tblOpicsTradeRepairStaging_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_Repair_to_Archive_tblOpicsTradeRepairArchive_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_Data_to_Staging_OpicsPlusReversalTradesDLDT_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_Data_to_Staging_OpicsPlusReversalTradesFXDH_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_Data_to_Staging_LookupLKPTABLE_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_Data_to_Staging_tblOpicsTradeReversalStaging_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_to_Archive_tblOpicsTradeReversalStaging_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_to_Archive_tblOpicsTradeReversalArchive_FilePath)",
+          "type" : "Expression"
+        },
+        "activities" : [ {
+          "name" : "CPD_CP_Archive",
+          "type" : "Copy",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "source" : {
+              "type" : "BinarySource",
+              "storeSettings" : {
+                "wildcardFileName" : "*.csv",
+                "type" : "AzureBlobStorageReadSettings",
+                "recursive" : true,
+                "wildcardFolderPath" : {
+                  "value" : "@item()",
+                  "type" : "Expression"
+                },
+                "modifiedDatetimeEnd" : {
+                  "value" : "@adddays(pipeline().TriggerTime, -1, 'yyyy-MM-dd')",
+                  "type" : "Expression"
+                },
+                "deleteFilesAfterCompletion" : true
+              },
+              "formatSettings" : {
+                "type" : "BinaryReadSettings"
+              }
+            },
+            "sink" : {
+              "type" : "BinarySink",
+              "storeSettings" : {
+                "type" : "AzureBlobStorageWriteSettings",
+                "copyBehavior" : "PreserveHierarchy",
+                "metadata" : [ {
+                  "name" : "original_last_modified",
+                  "value" : "$$LASTMODIFIED"
+                } ]
+              }
+            },
+            "enableStaging" : false
+          },
+          "inputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@item()",
+                "type" : "Expression"
+              }
+            }
+          } ],
+          "outputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@concat(pipeline().parameters.p_ArchiveFolder, '/', item())",
+                "type" : "Expression"
+              }
+            }
+          } ]
+        } ],
+        "isSequential" : true
+      }
+    }, {
+      "name" : "ST_Clear_tbl_OpicsTradeRepair_Staging_0",
+      "type" : "Script",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "FRE_FE_Archive_Files",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -78,7 +163,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -139,26 +224,22 @@
         "dataflow" : {
           "referenceName" : "load_repair_data_to_staging",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "tblOpicsTradeRepairStaging_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Load_Repair_Data_to_Staging_tblOpicsTradeRepairStaging_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
-            "OpicsPlusRepairQueueFXDH" : {
+            "tblOpicsTradeRepairStaging" : {
               "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_Repair_Data_to_Staging_OpicsPlusRepairQueueFXDH_ContainerName",
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_Repair_Data_to_Staging_tblOpicsTradeRepairStaging_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Repair_Data_to_Staging_OpicsPlusRepairQueueFXDH_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Repair_Data_to_Staging_tblOpicsTradeRepairStaging_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Repair_Data_to_Staging_OpicsPlusRepairQueueFXDH_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Repair_Data_to_Staging_tblOpicsTradeRepairStaging_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
             "LookupLKPTABLE" : {
               "Container" : {
@@ -166,13 +247,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Repair_Data_to_Staging_LookupLKPTABLE_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Repair_Data_to_Staging_LookupLKPTABLE_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Repair_Data_to_Staging_LookupLKPTABLE_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
             "OpicsPlusRepairQueueDLDT" : {
               "Container" : {
@@ -180,37 +262,33 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Repair_Data_to_Staging_OpicsPlusRepairQueueDLDT_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Repair_Data_to_Staging_OpicsPlusRepairQueueDLDT_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Repair_Data_to_Staging_OpicsPlusRepairQueueDLDT_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
-            "tblOpicsTradeRepairStaging" : {
+            "OpicsPlusRepairQueueFXDH" : {
               "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_Repair_Data_to_Staging_tblOpicsTradeRepairStaging_ContainerName",
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_Repair_Data_to_Staging_OpicsPlusRepairQueueFXDH_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Repair_Data_to_Staging_tblOpicsTradeRepairStaging_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Repair_Data_to_Staging_OpicsPlusRepairQueueFXDH_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Repair_Data_to_Staging_tblOpicsTradeRepairStaging_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Repair_Data_to_Staging_OpicsPlusRepairQueueFXDH_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Load_Repair_Data_to_Staging_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Load_Repair_Data_to_Staging0",
@@ -224,14 +302,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -239,13 +317,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Repair_Data_to_Staging_tblOpicsTradeRepairStaging_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Repair_Data_to_Staging_tblOpicsTradeRepairStaging_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Repair_Data_to_Staging_tblOpicsTradeRepairStaging_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -274,7 +353,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -335,40 +414,22 @@
         "dataflow" : {
           "referenceName" : "load_reversal_data_to_staging",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "tblOpicsTradeReversalStaging_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_Data_to_Staging_tblOpicsTradeReversalStaging_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
-            "tblOpicsTradeReversalStaging" : {
+            "OpicsPlusReversalTradesDLDT" : {
               "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_Data_to_Staging_tblOpicsTradeReversalStaging_ContainerName",
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_Data_to_Staging_OpicsPlusReversalTradesDLDT_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_Data_to_Staging_tblOpicsTradeReversalStaging_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_Data_to_Staging_OpicsPlusReversalTradesDLDT_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_Data_to_Staging_tblOpicsTradeReversalStaging_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
-            "LookupLKPTABLE" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_Data_to_Staging_LookupLKPTABLE_ContainerName",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_Data_to_Staging_OpicsPlusReversalTradesDLDT_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
               },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_Data_to_Staging_LookupLKPTABLE_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_Data_to_Staging_LookupLKPTABLE_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
+              "ColumnDelimiter" : ","
             },
             "OpicsPlusReversalTradesFXDH" : {
               "Container" : {
@@ -376,37 +437,48 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_Data_to_Staging_OpicsPlusReversalTradesFXDH_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_Data_to_Staging_OpicsPlusReversalTradesFXDH_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_Data_to_Staging_OpicsPlusReversalTradesFXDH_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
-            "OpicsPlusReversalTradesDLDT" : {
+            "tblOpicsTradeReversalStaging" : {
               "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_Data_to_Staging_OpicsPlusReversalTradesDLDT_ContainerName",
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_Data_to_Staging_tblOpicsTradeReversalStaging_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_Data_to_Staging_OpicsPlusReversalTradesDLDT_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_Data_to_Staging_tblOpicsTradeReversalStaging_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_Data_to_Staging_OpicsPlusReversalTradesDLDT_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_Data_to_Staging_tblOpicsTradeReversalStaging_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
+            },
+            "LookupLKPTABLE" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_Data_to_Staging_LookupLKPTABLE_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_Data_to_Staging_LookupLKPTABLE_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_Data_to_Staging_LookupLKPTABLE_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Load_Reversal_Data_to_Staging_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Load_Reversal_Data_to_Staging0",
@@ -420,14 +492,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -435,13 +507,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_Data_to_Staging_tblOpicsTradeReversalStaging_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_Data_to_Staging_tblOpicsTradeReversalStaging_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_Data_to_Staging_tblOpicsTradeReversalStaging_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -470,7 +543,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -531,12 +604,7 @@
         "dataflow" : {
           "referenceName" : "load_repair_to_archive",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "tblOpicsTradeRepairArchive_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Load_Repair_to_Archive_tblOpicsTradeRepairArchive_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
             "tblOpicsTradeRepairArchive" : {
               "Container" : {
@@ -544,13 +612,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Repair_to_Archive_tblOpicsTradeRepairArchive_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Repair_to_Archive_tblOpicsTradeRepairArchive_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Repair_to_Archive_tblOpicsTradeRepairArchive_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
             "tblOpicsTradeRepairStaging" : {
               "Container" : {
@@ -558,23 +627,18 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Repair_to_Archive_tblOpicsTradeRepairStaging_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Repair_to_Archive_tblOpicsTradeRepairStaging_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Repair_to_Archive_tblOpicsTradeRepairStaging_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Load_Repair_to_Archive_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Load_Repair_to_Archive0",
@@ -588,14 +652,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -603,13 +667,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Repair_to_Archive_tblOpicsTradeRepairArchive_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Repair_to_Archive_tblOpicsTradeRepairArchive_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Repair_to_Archive_tblOpicsTradeRepairArchive_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -694,55 +759,52 @@
         "dataflow" : {
           "referenceName" : "load_reversal_to_archive",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "tblOpicsTradeReversalArchive_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_to_Archive_tblOpicsTradeReversalArchive_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
-            "tblOpicsTradeReversalArchive" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_to_Archive_tblOpicsTradeReversalArchive_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_to_Archive_tblOpicsTradeReversalArchive_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_to_Archive_tblOpicsTradeReversalArchive_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
             "tblOpicsTradeReversalStaging" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_to_Archive_tblOpicsTradeReversalStaging_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_to_Archive_tblOpicsTradeReversalStaging_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_to_Archive_tblOpicsTradeReversalStaging_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_to_Archive_tblOpicsTradeReversalStaging_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
+            },
+            "tblOpicsTradeReversalArchive" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_to_Archive_tblOpicsTradeReversalArchive_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_to_Archive_tblOpicsTradeReversalArchive_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_to_Archive_tblOpicsTradeReversalArchive_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Load_Reversal_to_Archive_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
-      "name" : "CPD_Load_Reversal_to_Archive0",
-      "type" : "Copy",
-      "policy" : null,
+      "name" : "SETVAR_sRowCountReversal",
+      "type" : "SetVariable",
+      "policy" : {
+        "timeout" : "00:30:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 0,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
       "dependsOn" : [ {
         "activity" : "DF_Load_Reversal_to_Archive",
         "dependencyConditions" : [ "Failed" ]
@@ -750,15 +812,29 @@
       "state" : null,
       "onInactiveMarkAs" : null,
       "typeProperties" : {
+        "variableName" : "sRowCountReversal",
+        "value" : "@int(coalesce(activity('DF_Load_Reversal_to_Archive').output.runStatus.metrics?.RowCountCACHESINK?.rowsWritten, 0))"
+      }
+    }, {
+      "name" : "CPD_Load_Reversal_to_Archive0",
+      "type" : "Copy",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "DF_Load_Reversal_to_Archive",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -766,13 +842,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_to_Archive_tblOpicsTradeReversalArchive_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_to_Archive_tblOpicsTradeReversalArchive_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_Reversal_to_Archive_tblOpicsTradeReversalArchive_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -790,26 +867,6 @@
         }
       } ]
     }, {
-      "name" : "SETVAR_sRowCountReversal",
-      "type" : "SetVariable",
-      "policy" : {
-        "timeout" : "00:30:00",
-        "retry" : 0,
-        "retryIntervalInSeconds" : 0,
-        "secureOutput" : false,
-        "secureInput" : false
-      },
-      "dependsOn" : [ {
-        "activity" : "CPD_Load_Reversal_to_Archive0",
-        "dependencyConditions" : [ "Failed" ]
-      } ],
-      "state" : null,
-      "onInactiveMarkAs" : null,
-      "typeProperties" : {
-        "variableName" : "sRowCountReversal",
-        "value" : "@int(coalesce(activity('DF_Load_Reversal_to_Archive').output.runStatus.metrics?.RowCountCACHESINK?.rowsWritten, 0))"
-      }
-    }, {
       "name" : "ST_End_-_Failure_insert_0",
       "type" : "Script",
       "policy" : null,
@@ -821,14 +878,14 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1_2",
+        "referenceName" : "ls_sqlserver_utility_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "EXEC  sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  =  @{variables('sProcessName')},\n @comment = @{variables('sComment')},\n@status = 'Success',\n@num_of_records = @{variables('sRowCountRepair')},\n@actual_records = @{variables('sRowCountReversal')},\n@FileName=@{variables('sFileName')}\n\n",
+            "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sComment NVARCHAR(MAX);\nDECLARE @sRowCountRepair INT;\nDECLARE @sRowCountReversal INT;\nDECLARE @sFileName NVARCHAR(MAX);\nEXEC  sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  =  @sProcessName,\n @comment = @sComment,\n@status = 'Success',\n@num_of_records = @sRowCountRepair,\n@actual_records = @sRowCountReversal,\n@FileName=@sFileName;",
             "type" : "Expression"
           }
         } ],
@@ -846,89 +903,99 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1_2",
+        "referenceName" : "ls_sqlserver_utility_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "EXEC  sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  =  @{variables('sProcessName')},\n @comment = @{variables('sComment')},\n@status = 'Success',\n@num_of_records = @{variables('sRowCountRepair')},\n@actual_records = @{variables('sRowCountReversal')},\n@FileName=@{variables('sFileName')}\n\n",
+            "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sComment NVARCHAR(MAX);\nDECLARE @sRowCountRepair INT;\nDECLARE @sRowCountReversal INT;\nDECLARE @sFileName NVARCHAR(MAX);\nEXEC  sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  =  @sProcessName,\n @comment = @sComment,\n@status = 'Success',\n@num_of_records = @sRowCountRepair,\n@actual_records = @sRowCountReversal,\n@FileName=@sFileName;",
             "type" : "Expression"
           }
         } ],
         "scriptBlockExecutionTimeout" : null
       }
     }, {
-      "name" : "EP_Failure_Mail",
-      "type" : "ExecutePipeline",
-      "policy" : null,
+      "name" : "Failure_Mail",
+      "type" : "WebActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
       "dependsOn" : [ {
         "activity" : "ST_End_-_Failure_insert_0",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
-      "userProperties" : null,
-      "state" : null,
       "description" : "Send Mail Task",
-      "onInactiveMarkAs" : null,
       "typeProperties" : {
-        "pipeline" : {
-          "referenceName" : "Generic_email",
-          "type" : "PipelineReference"
+        "method" : "POST",
+        "headers" : {
+          "Content-Type" : "application/json"
         },
-        "waitOnCompletion" : true,
-        "parameters" : {
-          "Pipeline_Name" : {
-            "value" : "@pipeline().Pipeline",
-            "type" : "Expression"
-          }
+        "url" : {
+          "value" : "@pipeline().parameters.SendMail_Url",
+          "type" : "Expression"
+        },
+        "body" : {
+          "from" : "@string(variables('sFROM'))",
+          "to" : "@variables('sTO')",
+          "subject" : "@concat('WFSR&S_ProcessAlert_',variables('sEnvironment'),'_',variables('sProcessName'),variables('sSubject'),'_FAILURE')",
+          "body" : "@variables('sMessage')",
+          "importance" : "Normal",
+          "smtpConnection" : "SMTP",
+          "smtpServer" : "mxtest.wellsfargo.com"
         }
       }
     }, {
-      "name" : "EP_Success_Mail",
-      "type" : "ExecutePipeline",
-      "policy" : null,
+      "name" : "Success_Mail",
+      "type" : "WebActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
       "dependsOn" : [ {
         "activity" : "ST_End_-_Success_insert_0",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
-      "userProperties" : null,
-      "state" : null,
       "description" : "Send Mail Task",
-      "onInactiveMarkAs" : null,
       "typeProperties" : {
-        "pipeline" : {
-          "referenceName" : "Generic_email",
-          "type" : "PipelineReference"
+        "method" : "POST",
+        "headers" : {
+          "Content-Type" : "application/json"
         },
-        "waitOnCompletion" : true,
-        "parameters" : {
-          "Pipeline_Name" : {
-            "value" : "@pipeline().Pipeline",
-            "type" : "Expression"
-          }
+        "url" : {
+          "value" : "@pipeline().parameters.SendMail_Url",
+          "type" : "Expression"
+        },
+        "body" : {
+          "from" : "@string((variables('sFROM')))",
+          "to" : "@variables('sTO')",
+          "subject" : "@concat(string((variables('sWFS'))),string((variables('sEnvironment'))),'_',string((variables('sProcessName'))),'_SUCCESS')",
+          "body" : "@variables('sRecordsLoaded')",
+          "importance" : "Normal",
+          "smtpConnection" : "SMTP",
+          "smtpServer" : "mxtest.wellsfargo.com"
         }
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
     "parameters" : {
-      "Load_Reversal_to_Archive_StagingFolderPath" : {
+      "SendMail_Url" : {
         "type" : "String",
         "defaultValue" : ""
       },
-      "Load_Repair_to_Archive_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Load_Reversal_Data_to_Staging_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Load_Repair_Data_to_Staging_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
+      "p_ArchiveFolder" : {
+        "type" : "string",
+        "defaultValue" : "archive"
       }
     },
     "variables" : {

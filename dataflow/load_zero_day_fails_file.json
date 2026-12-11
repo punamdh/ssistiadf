@@ -1,0 +1,35 @@
+{
+  "name" : "load_zero_day_fails_file",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "description" : "Data Flow Task",
+    "folder" : {
+      "name" : "wellsfargo_10_Dec/1EQS"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "ZeroDayFails",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : {
+          "referenceName" : "Generic_File_TGT",
+          "type" : "DatasetReference"
+        },
+        "name" : "OLEDBDestination"
+      } ],
+      "transformations" : [ {
+        "name" : "DerivedColumn",
+        "description" : "Creates new column values by applying expressions to transformation input columns. Create new columns or overwrite existing ones. For example, concatenate the values from the 'first name' and 'last name' column to make a 'full name' column."
+      }, {
+        "name" : "DataConversion"
+      } ],
+      "script" : "\n\nsource(output(\n\t\tAge as string,\n\t\tClient as string,\n\t\tProd as string,\n\t\t{B S} as string,\n\t\t{Acct#} as string,\n\t\tType as string,\n\t\t{Acct Name} as string,\n\t\tCageKey as string,\n\t\tCUSIP as string,\n\t\tQuantity as string,\n\t\t{Net Amount} as string,\n\t\t{Trade Date} as string,\n\t\t{Settle Date} as string,\n\t\t{Orig Price} as string,\n\t\tDTC as string,\n\t\tCurrency as string,\n\t\t{Delivery Date} as string,\n\t\tINV as string,\n\t\tISIN as string,\n\t\tDescription as string,\n\t\tOrigin as string,\n\t\t{Legal Id} as string,\n\t\t{Legal Name} as string,\n\t\t{WFSE UID} as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> ZeroDayFails\nZeroDayFails derive(loadDate = currentTimestamp(),\n\t\teffectiveDate = {Settle Date},\n\t\tOrigPrice_Drv = toDecimal(iif({Orig Price} == '', 0, toInteger(toDecimal({Orig Price},38,6))),30,10),\n\t\tNetAmount_Drv = toDecimal(iif({Net Amount} == '', 0, toInteger(toDecimal({Net Amount},38,4))),30,10),\n\t\tQuantity_Drv = toDecimal(iif(Quantity == '', 0, toInteger(toDecimal(Quantity,38,5))),30,10)) ~> DerivedColumn\nDerivedColumn derive({Copy of Age} = toLong(Age),\n\t\t{Copy of effectiveDate} = toDate(toString(effectiveDate, 'MM/dd/yyyy'), \"MM/dd/yyyy\"),\n\t\t{Copy of Delivery Date} = toDate(toString({Delivery Date}, 'MM/dd/yyyy'), \"MM/dd/yyyy\"),\n\t\t{Copy of Trade Date} = toDate(toString({Trade Date}, 'MM/dd/yyyy'), \"MM/dd/yyyy\"),\n\t\t{Copy of Settle Date} = toDate(toString({Settle Date}, 'MM/dd/yyyy'), \"MM/dd/yyyy\")) ~> DataConversion\nDataConversion sink(input(\n\t\tcusip as string,\n\t\torigin as string,\n\t\torigPrice as decimal(16,6),\n\t\tdescription as string,\n\t\tsettleDate as date 'dd-MM-yyyy',\n\t\ttype as string,\n\t\tloadDate as timestamp 'dd-MM-yyyy',\n\t\tlegalName as string,\n\t\tdtc as string,\n\t\tacctNumber as string,\n\t\tclient as string,\n\t\tcurrency as string,\n\t\tdeliveryDate as date 'dd-MM-yyyy',\n\t\tbuySell as string,\n\t\tprod as string,\n\t\tquantity as decimal(16,5),\n\t\tnetAmount as decimal(16,4),\n\t\tlegalId as string,\n\t\tcageKey as string,\n\t\ttradeDate as date 'dd-MM-yyyy',\n\t\tacctName as string,\n\t\tinv as string,\n\t\twfseUid as string,\n\t\tisin as string,\n\t\tage as integer,\n\t\teffectiveDate as date 'dd-MM-yyyy'\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tcusip = CUSIP,\n\t\torigin = Origin,\n\t\torigPrice = OrigPrice_Drv,\n\t\tdescription = Description,\n\t\tsettleDate = {Copy of Settle Date},\n\t\ttype = Type,\n\t\tloadDate,\n\t\tlegalName = {Legal Name},\n\t\tdtc = DTC,\n\t\tacctNumber = {Acct#},\n\t\tclient = Client,\n\t\tcurrency = Currency,\n\t\tdeliveryDate = {Copy of Delivery Date},\n\t\tbuySell = {B S},\n\t\tprod = Prod,\n\t\tquantity = Quantity_Drv,\n\t\tnetAmount = NetAmount_Drv,\n\t\tlegalId = {Legal Id},\n\t\tcageKey = CageKey,\n\t\ttradeDate = {Copy of Trade Date},\n\t\tacctName = {Acct Name},\n\t\tinv = INV,\n\t\twfseUid = {WFSE UID},\n\t\tisin = ISIN,\n\t\tage = {Copy of Age},\n\t\teffectiveDate = {Copy of effectiveDate})) ~> OLEDBDestination"
+    }
+  }
+}

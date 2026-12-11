@@ -42,25 +42,110 @@
         "firstRowOnly" : true
       }
     }, {
-      "name" : "ST_START_-_Call_Log_table_entry_0",
-      "type" : "Script",
+      "name" : "FRE_FE_Archive_Files",
+      "type" : "ForEach",
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "LKP_Fetch_Param",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "items" : {
+          "value" : "@createArray(activity('LKP_Fetch_Param').output.firstRow.LoadData_OLEDBSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.LoadData_OLEDBDestination_FilePath)",
+          "type" : "Expression"
+        },
+        "activities" : [ {
+          "name" : "CPD_CP_Archive",
+          "type" : "Copy",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "source" : {
+              "type" : "BinarySource",
+              "storeSettings" : {
+                "wildcardFileName" : "*.csv",
+                "type" : "AzureBlobStorageReadSettings",
+                "recursive" : true,
+                "wildcardFolderPath" : {
+                  "value" : "@item()",
+                  "type" : "Expression"
+                },
+                "modifiedDatetimeEnd" : {
+                  "value" : "@adddays(pipeline().TriggerTime, -1, 'yyyy-MM-dd')",
+                  "type" : "Expression"
+                },
+                "deleteFilesAfterCompletion" : true
+              },
+              "formatSettings" : {
+                "type" : "BinaryReadSettings"
+              }
+            },
+            "sink" : {
+              "type" : "BinarySink",
+              "storeSettings" : {
+                "type" : "AzureBlobStorageWriteSettings",
+                "copyBehavior" : "PreserveHierarchy",
+                "metadata" : [ {
+                  "name" : "original_last_modified",
+                  "value" : "$$LASTMODIFIED"
+                } ]
+              }
+            },
+            "enableStaging" : false
+          },
+          "inputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@item()",
+                "type" : "Expression"
+              }
+            }
+          } ],
+          "outputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@concat(pipeline().parameters.p_ArchiveFolder, '/', item())",
+                "type" : "Expression"
+              }
+            }
+          } ]
+        } ],
+        "isSequential" : true
+      }
+    }, {
+      "name" : "ST_START_-_Call_Log_table_entry_0",
+      "type" : "Script",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "FRE_FE_Archive_Files",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLOLEDB_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "EXEC  sp_ssis_log_insert_update\n @exec_pt  = 'START',\n @proc_pack_nm  =  @{variables('sProcessName')},\n @comment = @{variables('sComment')},\n@FileName='NA'",
+            "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sComment NVARCHAR(MAX);\nEXEC  sp_ssis_log_insert_update\n @exec_pt  = 'START',\n @proc_pack_nm  =  @sProcessName,\n @comment = @sComment,\n@FileName='NA';",
             "type" : "Expression"
           }
         } ],
@@ -114,50 +199,41 @@
         "dataflow" : {
           "referenceName" : "loaddata",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "OLEDBDestination_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.LoadData_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
-            "OLEDBSource" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.LoadData_OLEDBSource_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.LoadData_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.LoadData_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
             "OLEDBDestination" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.LoadData_OLEDBDestination_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.LoadData_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.LoadData_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.LoadData_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
+            },
+            "OLEDBSource" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.LoadData_OLEDBSource_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.LoadData_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.LoadData_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.LoadData_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_LoadData0",
@@ -171,14 +247,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -186,13 +262,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.LoadData_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.LoadData_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.LoadData_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -221,14 +298,14 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLOLEDB_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "\n\n/*1. InvoiceCreation% */\nupdate [ReconControl].[dbo].[tbl_CDBO_BO_TRANSFER_STP_Payment]\nset [InvoiceCreation%]=(\nselect ((count(TRADE_ID)-250)* 1.0  /count(TRADE_ID))*100 as 'InvoiceCreation%'\nfrom [ReconControl].[dbo].[tbl_CDBO_BO_TRANSFER_Fails_Settlements_Results]\nwhere STATUS='Settlements'\nand cast(VALUE_DATE as date) =cast(getdate()-1 as date)\n)where cast(LOAD_DATE as date) =cast(getdate() as date);\n\n/* 2.Affirmation% */\nupdate [ReconControl].[dbo].[tbl_CDBO_BO_TRANSFER_STP_Payment]\nset [Affirmation%]=(\nSELECT \n    CAST(\n        (\n            (SELECT COUNT(*) * 0.80\n             FROM [ReconControl].[dbo].[tbl_CDBO_BO_TRANSFER_Fails_Settlements_Results]\n             WHERE STATUS = 'Settlements'\n               AND LTRIM(RTRIM(BUSINESSTYPE)) = 'Commodity'\n               AND cast(VALUE_DATE as date) =cast(getdate()-1 as date))\n           \n          +\n            (SELECT COUNT(*) * 0.60\n             FROM [ReconControl].[dbo].[tbl_CDBO_BO_TRANSFER_Fails_Settlements_Results]\n             WHERE STATUS = 'Settlements'\n               AND LTRIM(RTRIM(BUSINESSTYPE)) = 'Rates'\n               AND cast(VALUE_DATE as date) = cast(getdate()-1 as date))\n        ) AS decimal(18,6)\n    )\n    / NULLIF(\n        (SELECT COUNT(*)\n         FROM [ReconControl].[dbo].[tbl_CDBO_BO_TRANSFER_Fails_Settlements_Results]\n         WHERE STATUS = 'Settlements'\n           AND cast(VALUE_DATE as date) >= cast(getdate()-1 as date))\n      , 0\n    )*100 AS 'Affirmation%')where cast(LOAD_DATE as date) =cast(getdate() as date);\n\n/*3. Pre-Approval % */\nupdate [ReconControl].[dbo].[tbl_CDBO_BO_TRANSFER_STP_Payment]\nset [PreApproval%]=\n(\nSelect\n        (cast(\n            (SELECT COUNT(*) \n             FROM [ReconControl].[dbo].[tbl_CDBO_BO_TRANSFER_STP_Payment]\n             WHERE  cast(MODIF_DATE as date) = cast(getdate()-1 as date)\n\t\t\t ) as decimal(18,6))\n\n/ \n        (SELECT COUNT(*)\n         FROM [ReconControl].[dbo].[tbl_CDBO_BO_TRANSFER_Fails_Settlements_Results]\n         WHERE STATUS = 'Settlements'\n           AND cast(VALUE_DATE as date) >=cast(getdate()-1 as date)\n\t\t   ))*100 as 'Pre-Approval%'\n)where cast(LOAD_DATE as date) =cast(getdate() as date);\n\n\n/*4. Approval % */\nupdate [ReconControl].[dbo].[tbl_CDBO_BO_TRANSFER_STP_Payment]\nset [Approval%]=\n(\nSelect\n        (cast(\n            (SELECT COUNT(*) \n             FROM [ReconControl].[dbo].[tbl_CDBO_BO_TRANSFER_Fails_Settlements_Results]\n             WHERE STATUS = 'Settlements'\n\t\t\t   and TRANSFER_STATUS like '%CLS%'\n               AND cast(VALUE_DATE as date) = cast(getdate()-1 as date)\n\t\t   ) \n\t\t   as decimal(18,6))\n\n/ \n        (SELECT COUNT(*)\n         FROM [ReconControl].[dbo].[tbl_CDBO_BO_TRANSFER_Fails_Settlements_Results]\n         WHERE STATUS = 'Settlements'\n           AND cast(VALUE_DATE as date) = cast(getdate()-1 as date)\n\t\t   ))*100 as 'Approval%')\n\t\t   where cast(LOAD_DATE as date) =cast(getdate() as date);\n\n/*5. Settlements % */\nupdate [ReconControl].[dbo].[tbl_CDBO_BO_TRANSFER_STP_Payment]\nset [Settlements%]=(\nselect ((count(TRADE_ID)-100)* 1.0  /count(TRADE_ID))*100 as 'Settlements%'\nfrom [ReconControl].[dbo].[tbl_CDBO_BO_TRANSFER_Fails_Settlements_Results]\nwhere STATUS='Settlements'\nand cast(VALUE_DATE as date) >=cast(getdate()-1 as date)\n)where cast(LOAD_DATE as date) =cast(getdate() as date)",
+            "value" : "/*1. InvoiceCreation% */\nupdate [ReconControl].[dbo].[tbl_CDBO_BO_TRANSFER_STP_Payment]\nset [InvoiceCreation%]=(\nselect ((count(TRADE_ID)-250)* 1.0  /count(TRADE_ID))*100 as 'InvoiceCreation%'\nfrom [ReconControl].[dbo].[tbl_CDBO_BO_TRANSFER_Fails_Settlements_Results]\nwhere STATUS='Settlements'\nand cast(VALUE_DATE as date) =cast(getdate()-1 as date)\n)where cast(LOAD_DATE as date) =cast(getdate() as date);\n\n/* 2.Affirmation% */\nupdate [ReconControl].[dbo].[tbl_CDBO_BO_TRANSFER_STP_Payment]\nset [Affirmation%]=(\nSELECT \n    CAST(\n        (\n            (SELECT COUNT(*) * 0.80\n             FROM [ReconControl].[dbo].[tbl_CDBO_BO_TRANSFER_Fails_Settlements_Results]\n             WHERE STATUS = 'Settlements'\n               AND LTRIM(RTRIM(BUSINESSTYPE)) = 'Commodity'\n               AND cast(VALUE_DATE as date) =cast(getdate()-1 as date))\n           \n          +\n            (SELECT COUNT(*) * 0.60\n             FROM [ReconControl].[dbo].[tbl_CDBO_BO_TRANSFER_Fails_Settlements_Results]\n             WHERE STATUS = 'Settlements'\n               AND LTRIM(RTRIM(BUSINESSTYPE)) = 'Rates'\n               AND cast(VALUE_DATE as date) = cast(getdate()-1 as date))\n        ) AS decimal(18,6)\n    )\n    / NULLIF(\n        (SELECT COUNT(*)\n         FROM [ReconControl].[dbo].[tbl_CDBO_BO_TRANSFER_Fails_Settlements_Results]\n         WHERE STATUS = 'Settlements'\n           AND cast(VALUE_DATE as date) >= cast(getdate()-1 as date))\n      , 0\n    )*100 AS 'Affirmation%')where cast(LOAD_DATE as date) =cast(getdate() as date);\n\n/*3. Pre-Approval % */\nupdate [ReconControl].[dbo].[tbl_CDBO_BO_TRANSFER_STP_Payment]\nset [PreApproval%]=\n(\nSelect\n        (cast(\n            (SELECT COUNT(*) \n             FROM [ReconControl].[dbo].[tbl_CDBO_BO_TRANSFER_STP_Payment]\n             WHERE  cast(MODIF_DATE as date) = cast(getdate()-1 as date)\n\t\t\t ) as decimal(18,6))\n\n/ \n        (SELECT COUNT(*)\n         FROM [ReconControl].[dbo].[tbl_CDBO_BO_TRANSFER_Fails_Settlements_Results]\n         WHERE STATUS = 'Settlements'\n           AND cast(VALUE_DATE as date) >=cast(getdate()-1 as date)\n\t\t   ))*100 as 'Pre-Approval%'\n)where cast(LOAD_DATE as date) =cast(getdate() as date);\n\n\n/*4. Approval % */\nupdate [ReconControl].[dbo].[tbl_CDBO_BO_TRANSFER_STP_Payment]\nset [Approval%]=\n(\nSelect\n        (cast(\n            (SELECT COUNT(*) \n             FROM [ReconControl].[dbo].[tbl_CDBO_BO_TRANSFER_Fails_Settlements_Results]\n             WHERE STATUS = 'Settlements'\n\t\t\t   and TRANSFER_STATUS like '%CLS%'\n               AND cast(VALUE_DATE as date) = cast(getdate()-1 as date)\n\t\t   ) \n\t\t   as decimal(18,6))\n\n/ \n        (SELECT COUNT(*)\n         FROM [ReconControl].[dbo].[tbl_CDBO_BO_TRANSFER_Fails_Settlements_Results]\n         WHERE STATUS = 'Settlements'\n           AND cast(VALUE_DATE as date) = cast(getdate()-1 as date)\n\t\t   ))*100 as 'Approval%')\n\t\t   where cast(LOAD_DATE as date) =cast(getdate() as date);\n\n/*5. Settlements % */\nupdate [ReconControl].[dbo].[tbl_CDBO_BO_TRANSFER_STP_Payment]\nset [Settlements%]=(\nselect ((count(TRADE_ID)-100)* 1.0  /count(TRADE_ID))*100 as 'Settlements%'\nfrom [ReconControl].[dbo].[tbl_CDBO_BO_TRANSFER_Fails_Settlements_Results]\nwhere STATUS='Settlements'\nand cast(VALUE_DATE as date) >=cast(getdate()-1 as date)\n)where cast(LOAD_DATE as date) =cast(getdate() as date)",
             "type" : "Expression"
           }
         } ],
@@ -246,7 +323,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLOLEDB_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -314,14 +391,14 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLOLEDB_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "EXEC  sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  =  @{variables('sProcessName')},\n @comment = @{variables('sComment')},\n@status = 'Failure',\n@num_of_records = @{variables('sRowCount')},\n@actual_records = @{variables('sActualRowsLoaded')},\n@FileName=@{variables('sFileName')}\n\n\n",
+            "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sComment NVARCHAR(MAX);\nDECLARE @sRowCount INT;\nDECLARE @sActualRowsLoaded INT;\nDECLARE @sFileName NVARCHAR(MAX);\nEXEC  sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  =  @sProcessName,\n @comment = @sComment,\n@status = 'Failure',\n@num_of_records = @sRowCount,\n@actual_records = @sActualRowsLoaded,\n@FileName=@sFileName;",
             "type" : "Expression"
           }
         } ],
@@ -342,14 +419,14 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLOLEDB_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : " EXEC  sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  =  @{variables('sProcessName')},\n @comment = @{variables('sComment')},\n@status = 'Success',\n@num_of_records = @{variables('sRowCount')},\n@actual_records = @{variables('sActualRowsLoaded')},\n@FileName=@{variables('sFileName')}",
+            "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sComment NVARCHAR(MAX);\nDECLARE @sRowCount INT;\nDECLARE @sActualRowsLoaded INT;\nDECLARE @sFileName NVARCHAR(MAX);\nEXEC  sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  =  @sProcessName,\n @comment = @sComment,\n@status = 'Success',\n@num_of_records = @sRowCount,\n@actual_records = @sActualRowsLoaded,\n@FileName=@sFileName;",
             "type" : "Expression"
           }
         } ],
@@ -373,37 +450,50 @@
         },
         "ifFalseActivities" : [ ],
         "ifTrueActivities" : [ {
-          "name" : "EP_Failure_Mail",
-          "type" : "ExecutePipeline",
-          "policy" : null,
+          "name" : "Failure_Mail",
+          "type" : "WebActivity",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
           "dependsOn" : [ ],
-          "userProperties" : null,
-          "state" : null,
           "description" : "Package Failure Mail",
-          "onInactiveMarkAs" : null,
           "typeProperties" : {
-            "pipeline" : {
-              "referenceName" : "Generic_email",
-              "type" : "PipelineReference"
+            "method" : "POST",
+            "headers" : {
+              "Content-Type" : "application/json"
             },
-            "waitOnCompletion" : true,
-            "parameters" : {
-              "Pipeline_Name" : {
-                "value" : "@pipeline().Pipeline",
-                "type" : "Expression"
-              }
+            "url" : {
+              "value" : "@pipeline().parameters.SendMail_Url",
+              "type" : "Expression"
+            },
+            "body" : {
+              "from" : "@string(variables('sFROM'))",
+              "to" : "@variables('sTO')",
+              "subject" : "@concat('WFSR&S_ProcessAlert_',variables('sEnvironment'),'_',variables('sProcessName'),variables('sSubject'),'_FAILURE')",
+              "body" : "@variables('sMessage')",
+              "importance" : "Normal",
+              "smtpConnection" : "SMTP",
+              "smtpServer" : "mxtest.wellsfargo.com"
             }
           }
         } ]
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
     "parameters" : {
-      "LoadData_StagingFolderPath" : {
+      "SendMail_Url" : {
         "type" : "String",
         "defaultValue" : ""
+      },
+      "p_ArchiveFolder" : {
+        "type" : "string",
+        "defaultValue" : "archive"
       }
     },
     "variables" : {

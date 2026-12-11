@@ -42,18 +42,103 @@
         "firstRowOnly" : true
       }
     }, {
-      "name" : "ST_truncate_Catalyst_Etf_Trade_Alert1_0",
-      "type" : "Script",
+      "name" : "FRE_FE_Archive_Files",
+      "type" : "ForEach",
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "LKP_Fetch_Param",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "items" : {
+          "value" : "@createArray(activity('LKP_Fetch_Param').output.firstRow.archive_captured_trades_fromtblCatalystEtfTradeAlert1_FilePath, activity('LKP_Fetch_Param').output.firstRow.archive_captured_trades_totblCatalystEtfTradeAlertArch_FilePath, activity('LKP_Fetch_Param').output.firstRow.Export_Data_to_NAS_FromtblCatalystEtfTradeAlert1_FilePath, activity('LKP_Fetch_Param').output.firstRow.Export_Data_to_NAS_ExportAlertData_FilePath, activity('LKP_Fetch_Param').output.firstRow.Get_Catalyst_Etf_Trade_Alert_Data_fromtblCatalystTrade_FilePath, activity('LKP_Fetch_Param').output.firstRow.Get_Catalyst_Etf_Trade_Alert_Data_toCatalystEtfTradeAlert1_FilePath, activity('LKP_Fetch_Param').output.firstRow.Archive_ETF_File_0_source_FilePath, activity('LKP_Fetch_Param').output.firstRow.Archive_ETF_File_0_sink_FilePath, activity('LKP_Fetch_Param').output.firstRow.Archive_ETF_File_0_1_FilePath, activity('LKP_Fetch_Param').output.firstRow.GMD_Foreach_Loop_Container_1_FilePath)",
+          "type" : "Expression"
+        },
+        "activities" : [ {
+          "name" : "CPD_CP_Archive",
+          "type" : "Copy",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "source" : {
+              "type" : "BinarySource",
+              "storeSettings" : {
+                "wildcardFileName" : "*.csv",
+                "type" : "AzureBlobStorageReadSettings",
+                "recursive" : true,
+                "wildcardFolderPath" : {
+                  "value" : "@item()",
+                  "type" : "Expression"
+                },
+                "modifiedDatetimeEnd" : {
+                  "value" : "@adddays(pipeline().TriggerTime, -1, 'yyyy-MM-dd')",
+                  "type" : "Expression"
+                },
+                "deleteFilesAfterCompletion" : true
+              },
+              "formatSettings" : {
+                "type" : "BinaryReadSettings"
+              }
+            },
+            "sink" : {
+              "type" : "BinarySink",
+              "storeSettings" : {
+                "type" : "AzureBlobStorageWriteSettings",
+                "copyBehavior" : "PreserveHierarchy",
+                "metadata" : [ {
+                  "name" : "original_last_modified",
+                  "value" : "$$LASTMODIFIED"
+                } ]
+              }
+            },
+            "enableStaging" : false
+          },
+          "inputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@item()",
+                "type" : "Expression"
+              }
+            }
+          } ],
+          "outputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@concat(pipeline().parameters.p_ArchiveFolder, '/', item())",
+                "type" : "Expression"
+              }
+            }
+          } ]
+        } ],
+        "isSequential" : true
+      }
+    }, {
+      "name" : "ST_truncate_Catalyst_Etf_Trade_Alert1_0",
+      "type" : "Script",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "FRE_FE_Archive_Files",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -114,50 +199,41 @@
         "dataflow" : {
           "referenceName" : "get_catalyst_etf_trade_alert_data",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "toCatalystEtfTradeAlert1_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Get_Catalyst_Etf_Trade_Alert_Data_toCatalystEtfTradeAlert1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
-            "fromtblCatalystTrade" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Get_Catalyst_Etf_Trade_Alert_Data_fromtblCatalystTrade_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Catalyst_Etf_Trade_Alert_Data_fromtblCatalystTrade_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Catalyst_Etf_Trade_Alert_Data_fromtblCatalystTrade_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
             "toCatalystEtfTradeAlert1" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.Get_Catalyst_Etf_Trade_Alert_Data_toCatalystEtfTradeAlert1_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Catalyst_Etf_Trade_Alert_Data_toCatalystEtfTradeAlert1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Catalyst_Etf_Trade_Alert_Data_toCatalystEtfTradeAlert1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Catalyst_Etf_Trade_Alert_Data_toCatalystEtfTradeAlert1_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
+            },
+            "fromtblCatalystTrade" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Get_Catalyst_Etf_Trade_Alert_Data_fromtblCatalystTrade_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Catalyst_Etf_Trade_Alert_Data_fromtblCatalystTrade_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Catalyst_Etf_Trade_Alert_Data_fromtblCatalystTrade_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Get_Catalyst_Etf_Trade_Alert_Data_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Get_Catalyst_Etf_Trade_Alert_Data0",
@@ -165,20 +241,20 @@
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "DF_Get_Catalyst_Etf_Trade_Alert_Data",
-        "dependencyConditions" : [ "Failed" ]
+        "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -186,13 +262,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Catalyst_Etf_Trade_Alert_Data_toCatalystEtfTradeAlert1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Catalyst_Etf_Trade_Alert_Data_toCatalystEtfTradeAlert1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Catalyst_Etf_Trade_Alert_Data_toCatalystEtfTradeAlert1_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -257,12 +334,7 @@
         "dataflow" : {
           "referenceName" : "archive_captured_trades",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "totblCatalystEtfTradeAlertArch_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.archive_captured_trades_totblCatalystEtfTradeAlertArch_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
             "totblCatalystEtfTradeAlertArch" : {
               "Container" : {
@@ -270,13 +342,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_captured_trades_totblCatalystEtfTradeAlertArch_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_captured_trades_totblCatalystEtfTradeAlertArch_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_captured_trades_totblCatalystEtfTradeAlertArch_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
             "fromtblCatalystEtfTradeAlert1" : {
               "Container" : {
@@ -284,23 +357,18 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_captured_trades_fromtblCatalystEtfTradeAlert1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_captured_trades_fromtblCatalystEtfTradeAlert1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_captured_trades_fromtblCatalystEtfTradeAlert1_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.archive_captured_trades_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_archive_captured_trades0",
@@ -308,20 +376,20 @@
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "DF_archive_captured_trades",
-        "dependencyConditions" : [ "Failed" ]
+        "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -329,13 +397,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_captured_trades_totblCatalystEtfTradeAlertArch_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_captured_trades_totblCatalystEtfTradeAlertArch_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_captured_trades_totblCatalystEtfTradeAlertArch_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -372,7 +441,7 @@
         "source" : {
           "type" : "AzureSqlSource",
           "sqlReaderStoredProcedureName" : null,
-          "sqlReaderQuery" : "ASTFieldExpression{expression=null, name='sSQLSelectAlertData'}",
+          "sqlReaderQuery" : "@variables('sSQLSelectAlertData')",
           "storedProcedureParameters" : null,
           "queryTimeout" : "02:00:00",
           "partitionOption" : "None"
@@ -463,7 +532,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_MSOLEDBSQL_1_2",
+            "referenceName" : "ls_sqlserver_utility_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -477,28 +546,36 @@
             "scriptBlockExecutionTimeout" : null
           }
         }, {
-          "name" : "EP_Send_Failure_EMail_Task",
-          "type" : "ExecutePipeline",
-          "policy" : null,
+          "name" : "Send_Failure_EMail_Task",
+          "type" : "WebActivity",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
           "dependsOn" : [ {
             "activity" : "ST_RegisterAlert_0",
             "dependencyConditions" : [ "Failed" ]
           } ],
-          "userProperties" : null,
-          "state" : null,
           "description" : "Send Mail Task",
-          "onInactiveMarkAs" : null,
           "typeProperties" : {
-            "pipeline" : {
-              "referenceName" : "Generic_email",
-              "type" : "PipelineReference"
+            "method" : "POST",
+            "headers" : {
+              "Content-Type" : "application/json"
             },
-            "waitOnCompletion" : true,
-            "parameters" : {
-              "Pipeline_Name" : {
-                "value" : "@pipeline().Pipeline",
-                "type" : "Expression"
-              }
+            "url" : {
+              "value" : "@pipeline().parameters.SendMail_Url",
+              "type" : "Expression"
+            },
+            "body" : {
+              "from" : "WFSRS@wellsfargo.com",
+              "to" : "WFSRS@wellsfargo.com",
+              "subject" : "@concat('WFSR&S_ProcessAlert_',variables('sEnvironment'),'_',variables('sProcessName'),'_FAILURE')",
+              "importance" : "Normal",
+              "smtpConnection" : "SMTP",
+              "smtpServer" : "mxtest.wellsfargo.com"
             }
           }
         } ],
@@ -554,13 +631,28 @@
           "type" : "DataFlowReference",
           "parameters" : { },
           "datasetParameters" : {
+            "FromtblCatalystEtfTradeAlert1" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Export_Data_to_NAS_FromtblCatalystEtfTradeAlert1_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_Data_to_NAS_FromtblCatalystEtfTradeAlert1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_Data_to_NAS_FromtblCatalystEtfTradeAlert1_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
+            },
             "ExportAlertData" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.Export_Data_to_NAS_ExportAlertData_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_Data_to_NAS_ExportAlertData_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_Data_to_NAS_ExportAlertData_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
@@ -568,30 +660,10 @@
                 "type" : "Expression"
               },
               "ColumnDelimiter" : "|"
-            },
-            "FromtblCatalystEtfTradeAlert1" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Export_Data_to_NAS_FromtblCatalystEtfTradeAlert1_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_Data_to_NAS_FromtblCatalystEtfTradeAlert1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_Data_to_NAS_FromtblCatalystEtfTradeAlert1_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Export_Data_to_NAS_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Export_Data_to_NAS0",
@@ -599,7 +671,7 @@
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "DF_Export_Data_to_NAS",
-        "dependencyConditions" : [ "Failed" ]
+        "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
       "onInactiveMarkAs" : null,
@@ -620,7 +692,7 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_Data_to_NAS_ExportAlertData_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_Data_to_NAS_ExportAlertData_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
@@ -645,53 +717,71 @@
         }
       } ]
     }, {
-      "name" : "EP_Email_File_to_uat_addy",
-      "type" : "ExecutePipeline",
-      "policy" : null,
+      "name" : "Email_File_to_uat_addy",
+      "type" : "WebActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
       "dependsOn" : [ {
         "activity" : "CPD_Export_Data_to_NAS0",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
-      "userProperties" : null,
-      "state" : null,
       "description" : "Send Mail Task",
-      "onInactiveMarkAs" : null,
       "typeProperties" : {
-        "pipeline" : {
-          "referenceName" : "Generic_email",
-          "type" : "PipelineReference"
+        "method" : "POST",
+        "headers" : {
+          "Content-Type" : "application/json"
         },
-        "waitOnCompletion" : true,
-        "parameters" : {
-          "Pipeline_Name" : {
-            "value" : "@pipeline().Pipeline",
-            "type" : "Expression"
-          }
+        "url" : {
+          "value" : "@pipeline().parameters.SendMail_Url",
+          "type" : "Expression"
+        },
+        "body" : {
+          "from" : "WFSRS@wellsfargo.com",
+          "to" : "WFSRS@wellsfargo.com; xceptor-mail-test@wellsfargo.com",
+          "subject" : "@concat('WFSR&S_ProcessAlert_',variables('sEnvironment'),'_',variables('sProcessName'),'_SUCCESS')",
+          "importance" : "Normal",
+          "attachments" : "@variables('sFileFullExportPath')",
+          "smtpConnection" : "SMTP",
+          "smtpServer" : "mxtest.wellsfargo.com"
         }
       }
     }, {
-      "name" : "EP_Email_File_to_prod_addy",
-      "type" : "ExecutePipeline",
-      "policy" : null,
+      "name" : "Email_File_to_prod_addy",
+      "type" : "WebActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
       "dependsOn" : [ {
-        "activity" : "EP_Email_File_to_uat_addy",
+        "activity" : "Email_File_to_uat_addy",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
-      "userProperties" : null,
-      "state" : null,
       "description" : "Send Mail Task",
-      "onInactiveMarkAs" : null,
       "typeProperties" : {
-        "pipeline" : {
-          "referenceName" : "Generic_email",
-          "type" : "PipelineReference"
+        "method" : "POST",
+        "headers" : {
+          "Content-Type" : "application/json"
         },
-        "waitOnCompletion" : true,
-        "parameters" : {
-          "Pipeline_Name" : {
-            "value" : "@pipeline().Pipeline",
-            "type" : "Expression"
-          }
+        "url" : {
+          "value" : "@pipeline().parameters.SendMail_Url",
+          "type" : "Expression"
+        },
+        "body" : {
+          "from" : "WFSRS@wellsfargo.com",
+          "to" : "WFSRS@wellsfargo.com; xceptor-mail@wellsfargo.com; LondonMO@wellsfargo.com",
+          "subject" : "@concat('WFSR&S_ProcessAlert_',variables('sProcessName'),'_SUCCESS')",
+          "importance" : "Normal",
+          "attachments" : "@variables('sFileFullExportPath')",
+          "smtpConnection" : "SMTP",
+          "smtpServer" : "mxtest.wellsfargo.com"
         }
       }
     }, {
@@ -705,7 +795,7 @@
         "secureInput" : false
       },
       "dependsOn" : [ {
-        "activity" : "EP_Email_File_to_prod_addy",
+        "activity" : "Email_File_to_prod_addy",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
@@ -827,7 +917,7 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Archive_ETF_File_0_source_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Archive_ETF_File_0_source_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
@@ -846,7 +936,7 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Archive_ETF_File_0_sink_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Archive_ETF_File_0_sink_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
@@ -894,14 +984,29 @@
         "isSequential" : true
       }
     }, {
-      "name" : "EP_Send_Failure_EMail_Task0",
-      "type" : "ExecutePipeline",
-      "policy" : null,
+      "name" : "Send_Failure_EMail_Task0",
+      "type" : "WebActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
       "dependsOn" : [ {
-        "activity" : "EP_Email_File_to_prod_addy",
+        "activity" : "DF_Export_Data_to_NAS",
         "dependencyConditions" : [ "Failed" ]
       }, {
-        "activity" : "EP_Email_File_to_uat_addy",
+        "activity" : "Email_File_to_prod_addy",
+        "dependencyConditions" : [ "Failed" ]
+      }, {
+        "activity" : "Email_File_to_uat_addy",
+        "dependencyConditions" : [ "Failed" ]
+      }, {
+        "activity" : "DF_Get_Catalyst_Etf_Trade_Alert_Data",
+        "dependencyConditions" : [ "Failed" ]
+      }, {
+        "activity" : "DF_archive_captured_trades",
         "dependencyConditions" : [ "Failed" ]
       }, {
         "activity" : "LKP_Get_alert_data_0",
@@ -915,49 +1020,38 @@
       }, {
         "activity" : "FRE_Foreach_Loop_Container_1_0",
         "dependencyConditions" : [ "Failed" ]
-      }, {
-        "activity" : "CPD_archive_captured_trades0",
-        "dependencyConditions" : [ "Failed" ]
-      }, {
-        "activity" : "CPD_Export_Data_to_NAS0",
-        "dependencyConditions" : [ "Failed" ]
-      }, {
-        "activity" : "CPD_Get_Catalyst_Etf_Trade_Alert_Data0",
-        "dependencyConditions" : [ "Failed" ]
       } ],
-      "userProperties" : null,
-      "state" : null,
       "description" : "Send Mail Task",
-      "onInactiveMarkAs" : null,
       "typeProperties" : {
-        "pipeline" : {
-          "referenceName" : "Generic_email",
-          "type" : "PipelineReference"
+        "method" : "POST",
+        "headers" : {
+          "Content-Type" : "application/json"
         },
-        "waitOnCompletion" : true,
-        "parameters" : {
-          "Pipeline_Name" : {
-            "value" : "@pipeline().Pipeline",
-            "type" : "Expression"
-          }
+        "url" : {
+          "value" : "@pipeline().parameters.SendMail_Url",
+          "type" : "Expression"
+        },
+        "body" : {
+          "from" : "WFSRS@wellsfargo.com",
+          "to" : "WFSRS@wellsfargo.com",
+          "subject" : "@concat('WFSR&S_ProcessAlert_',variables('sEnvironment'),'_',variables('sProcessName'),'_FAILURE')",
+          "importance" : "Normal",
+          "smtpConnection" : "SMTP",
+          "smtpServer" : "mxtest.wellsfargo.com"
         }
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
     "parameters" : {
-      "archive_captured_trades_StagingFolderPath" : {
+      "SendMail_Url" : {
         "type" : "String",
         "defaultValue" : ""
       },
-      "Get_Catalyst_Etf_Trade_Alert_Data_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Export_Data_to_NAS_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
+      "p_ArchiveFolder" : {
+        "type" : "string",
+        "defaultValue" : "archive"
       }
     },
     "variables" : {

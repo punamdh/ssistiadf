@@ -42,25 +42,110 @@
         "firstRowOnly" : true
       }
     }, {
-      "name" : "ST_Start_LOG_0",
-      "type" : "Script",
+      "name" : "FRE_FE_Archive_Files",
+      "type" : "ForEach",
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "LKP_Fetch_Param",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "items" : {
+          "value" : "@createArray(activity('LKP_Fetch_Param').output.firstRow.Extract_from_Calypso_and_Load_ReconControl_FromCalypso_FilePath, activity('LKP_Fetch_Param').output.firstRow.Extract_from_Calypso_and_Load_ReconControl_toReconControl_FilePath)",
+          "type" : "Expression"
+        },
+        "activities" : [ {
+          "name" : "CPD_CP_Archive",
+          "type" : "Copy",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "source" : {
+              "type" : "BinarySource",
+              "storeSettings" : {
+                "wildcardFileName" : "*.csv",
+                "type" : "AzureBlobStorageReadSettings",
+                "recursive" : true,
+                "wildcardFolderPath" : {
+                  "value" : "@item()",
+                  "type" : "Expression"
+                },
+                "modifiedDatetimeEnd" : {
+                  "value" : "@adddays(pipeline().TriggerTime, -1, 'yyyy-MM-dd')",
+                  "type" : "Expression"
+                },
+                "deleteFilesAfterCompletion" : true
+              },
+              "formatSettings" : {
+                "type" : "BinaryReadSettings"
+              }
+            },
+            "sink" : {
+              "type" : "BinarySink",
+              "storeSettings" : {
+                "type" : "AzureBlobStorageWriteSettings",
+                "copyBehavior" : "PreserveHierarchy",
+                "metadata" : [ {
+                  "name" : "original_last_modified",
+                  "value" : "$$LASTMODIFIED"
+                } ]
+              }
+            },
+            "enableStaging" : false
+          },
+          "inputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@item()",
+                "type" : "Expression"
+              }
+            }
+          } ],
+          "outputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@concat(pipeline().parameters.p_ArchiveFolder, '/', item())",
+                "type" : "Expression"
+              }
+            }
+          } ]
+        } ],
+        "isSequential" : true
+      }
+    }, {
+      "name" : "ST_Start_LOG_0",
+      "type" : "Script",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "FRE_FE_Archive_Files",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "Execute sp_ssis_log_insert_update \n@exec_pt  = 'START',\n @proc_pack_nm  = @{variables('sProcessName')},\n @comment = @{variables('sComment')},\n@status = 'Pending',\n@num_of_records = '0',\n@actual_records = '0',\n@filename = 'NA'\n",
+            "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sComment NVARCHAR(MAX);\nExecute sp_ssis_log_insert_update \n@exec_pt  = 'START',\n @proc_pack_nm  = @sProcessName,\n @comment = @sComment,\n@status = 'Pending',\n@num_of_records = '0',\n@actual_records = '0',\n@filename = 'NA';",
             "type" : "Expression"
           }
         } ],
@@ -107,7 +192,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_OraOLEDB_Oracle",
+        "referenceName" : "ls_oracle_calypsocirc_circ",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -138,7 +223,7 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "variableName" : "dStartMonth",
-        "value" : "@string(activity('ST_Extract_Start_Mnth_CLY_0').output.resultSets[0].rows[0].0)"
+        "value" : "@string(activity('ST_Extract_Start_Mnth_CLY_0').output.resultSets[0].rows[0].)"
       }
     }, {
       "name" : "ST_Check_if_Mnth_Exists_0",
@@ -152,14 +237,14 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "Query",
           "text" : {
-            "value" : "  select COUNT(*)\n  FROM [ReconControl].[dbo].[tbl_RTS_CRD_ELEC_SUPPRSN_MNTH]\n where [CREATION_DATE_START_MNTH] =@{variables('dStartMonth')}",
+            "value" : "select COUNT(*)\n  FROM [ReconControl].[dbo].[tbl_RTS_CRD_ELEC_SUPPRSN_MNTH]\n where [CREATION_DATE_START_MNTH] =@{variables('dStartMonth')}",
             "type" : "Expression"
           }
         } ],
@@ -183,7 +268,7 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "variableName" : "iMonthExists",
-        "value" : "@int(activity('ST_Check_if_Mnth_Exists_0').output.resultSets[0].rows[0].0)"
+        "value" : "@int(activity('ST_Check_if_Mnth_Exists_0').output.resultSets[0].rows[0].)"
       }
     }, {
       "name" : "Assign_value_to_record_count_so_pck_fails_0",
@@ -240,14 +325,14 @@
           "description" : "Log END time for SSIS package",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
             "scripts" : [ {
               "type" : "NonQuery",
               "text" : {
-                "value" : "EXEC  sp_ssis_log_insert_update\n  @exec_pt  = 'END',\n  @proc_pack_nm  = @{variables('sProcessName')},\n  @comment = @{variables('sComment')},\n  @status = 'Failure',\n  @num_of_records = @{variables('iRowFromCly')},\n  @actual_records = @{variables('iRowSavedSql')},\n  @filename = 'NA'",
+                "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sComment NVARCHAR(MAX);\nDECLARE @iRowFromCly INT;\nDECLARE @iRowSavedSql INT;\nEXEC  sp_ssis_log_insert_update\n  @exec_pt  = 'END',\n  @proc_pack_nm  = @sProcessName,\n  @comment = @sComment,\n  @status = 'Failure',\n  @num_of_records = @iRowFromCly,\n  @actual_records = @iRowSavedSql,\n  @filename = 'NA';",
                 "type" : "Expression"
               }
             } ],
@@ -337,12 +422,7 @@
             "dataflow" : {
               "referenceName" : "extract_from_calypso_and_load_reconcontrol",
               "type" : "DataFlowReference",
-              "parameters" : {
-                "toReconControl_outputfilename" : {
-                  "type" : "Expression",
-                  "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Extract_from_Calypso_and_Load_ReconControl_toReconControl_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-                }
-              },
+              "parameters" : { },
               "datasetParameters" : {
                 "toReconControl" : {
                   "Container" : {
@@ -350,13 +430,14 @@
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Extract_from_Calypso_and_Load_ReconControl_toReconControl_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Extract_from_Calypso_and_Load_ReconControl_toReconControl_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
                     "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Extract_from_Calypso_and_Load_ReconControl_toReconControl_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                     "type" : "Expression"
-                  }
+                  },
+                  "ColumnDelimiter" : ","
                 },
                 "FromCalypso" : {
                   "Container" : {
@@ -364,23 +445,38 @@
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Extract_from_Calypso_and_Load_ReconControl_FromCalypso_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Extract_from_Calypso_and_Load_ReconControl_FromCalypso_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
                     "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Extract_from_Calypso_and_Load_ReconControl_FromCalypso_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                     "type" : "Expression"
-                  }
+                  },
+                  "ColumnDelimiter" : ","
                 }
               }
             },
-            "compute" : null,
-            "staging" : {
-              "folderPath" : {
-                "value" : "@pipeline().parameters.Extract_from_Calypso_and_Load_ReconControl_StagingFolderPath",
-                "type" : "Expression"
-              }
-            }
+            "compute" : null
+          }
+        }, {
+          "name" : "SETVAR_iRowFromCly",
+          "type" : "SetVariable",
+          "policy" : {
+            "timeout" : "00:30:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 0,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ {
+            "activity" : "DF_Extract_from_Calypso_and_Load_ReconControl",
+            "dependencyConditions" : [ "Failed" ]
+          } ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "variableName" : "iRowFromCly",
+            "value" : "@int(coalesce(activity('DF_Extract_from_Calypso_and_Load_ReconControl').output.runStatus.metrics?.RowCountCACHESINK?.rowsWritten, 0))"
           }
         }, {
           "name" : "CPD_Extract_from_Calypso_and_Load_ReconControl0",
@@ -394,14 +490,14 @@
           "onInactiveMarkAs" : null,
           "typeProperties" : {
             "source" : {
-              "type" : "ParquetSource"
+              "type" : "DelimitedTextSource"
             },
             "sink" : {
               "type" : "SqlServerSink"
             }
           },
           "inputs" : [ {
-            "referenceName" : "genric_parquet",
+            "referenceName" : "Generic_File_SRC",
             "type" : "DatasetReference",
             "parameters" : {
               "Container" : {
@@ -409,13 +505,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Extract_from_Calypso_and_Load_ReconControl_toReconControl_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Extract_from_Calypso_and_Load_ReconControl_toReconControl_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Extract_from_Calypso_and_Load_ReconControl_toReconControl_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           } ],
           "outputs" : [ {
@@ -433,24 +530,38 @@
             }
           } ]
         }, {
-          "name" : "SETVAR_iRowFromCly",
-          "type" : "SetVariable",
+          "name" : "Send_Mail_OnError_2",
+          "type" : "WebActivity",
           "policy" : {
-            "timeout" : "00:30:00",
+            "timeout" : "0.12:00:00",
             "retry" : 0,
-            "retryIntervalInSeconds" : 0,
+            "retryIntervalInSeconds" : 30,
             "secureOutput" : false,
             "secureInput" : false
           },
           "dependsOn" : [ {
-            "activity" : "CPD_Extract_from_Calypso_and_Load_ReconControl0",
-            "dependencyConditions" : [ "Succeeded" ]
+            "activity" : "SETVAR_iRowFromCly",
+            "dependencyConditions" : [ "Failed" ]
           } ],
-          "state" : null,
-          "onInactiveMarkAs" : null,
+          "description" : "Send Mail Task",
           "typeProperties" : {
-            "variableName" : "iRowFromCly",
-            "value" : "@int(coalesce(activity('DF_Extract_from_Calypso_and_Load_ReconControl').output.runStatus.metrics?.RowCountCACHESINK?.rowsWritten, 0))"
+            "method" : "POST",
+            "headers" : {
+              "Content-Type" : "application/json"
+            },
+            "url" : {
+              "value" : "@pipeline().parameters.SendMail_Url",
+              "type" : "Expression"
+            },
+            "body" : {
+              "from" : "@string(variables('sFROM'))",
+              "to" : "@string(variables('sTO'))",
+              "subject" : "@concat(variables('sSubject'),'_FAILURE')",
+              "body" : "@concat(variables('sMessageFailure'),' ','Source Name: ',variables('SourceName'))",
+              "importance" : "High",
+              "smtpConnection" : "SMTP",
+              "smtpServer" : "mxtest.wellsfargo.com"
+            }
           }
         }, {
           "name" : "ST_Get_Rows_Loaded_0",
@@ -464,7 +575,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -495,7 +606,7 @@
           "onInactiveMarkAs" : null,
           "typeProperties" : {
             "variableName" : "iRowSavedSql",
-            "value" : "@int(activity('ST_Get_Rows_Loaded_0').output.resultSets[0].rows[0].0)"
+            "value" : "@int(activity('ST_Get_Rows_Loaded_0').output.resultSets[0].rows[0].)"
           }
         }, {
           "name" : "Compare_Row_Loaded",
@@ -538,14 +649,14 @@
           "description" : "Log END time for SSIS package",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
             "scripts" : [ {
               "type" : "NonQuery",
               "text" : {
-                "value" : "EXEC  sp_ssis_log_insert_update\n  @exec_pt  = 'END',\n  @proc_pack_nm  = @{variables('sProcessName')},\n  @comment = @{variables('sComment')},\n  @status = 'Failure',\n  @num_of_records = @{variables('iRowFromCly')},\n  @actual_records = @{variables('iRowSavedSql')},\n  @filename = 'NA'",
+                "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sComment NVARCHAR(MAX);\nDECLARE @iRowFromCly INT;\nDECLARE @iRowSavedSql INT;\nEXEC  sp_ssis_log_insert_update\n  @exec_pt  = 'END',\n  @proc_pack_nm  = @sProcessName,\n  @comment = @sComment,\n  @status = 'Failure',\n  @num_of_records = @iRowFromCly,\n  @actual_records = @iRowSavedSql,\n  @filename = 'NA';",
                 "type" : "Expression"
               }
             } ],
@@ -563,14 +674,14 @@
           "description" : "Log END time for SSIS package",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
             "scripts" : [ {
               "type" : "NonQuery",
               "text" : {
-                "value" : "EXEC  sp_ssis_log_insert_update\n  @exec_pt  = 'END',\n  @proc_pack_nm  = @{variables('sProcessName')},\n  @comment = @{variables('sComment')},\n  @status = 'SUCCESS',\n  @num_of_records = @{variables('iRowFromCly')},\n  @actual_records = @{variables('iRowSavedSql')},\n  @filename = 'NA'",
+                "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sComment NVARCHAR(MAX);\nDECLARE @iRowFromCly INT;\nDECLARE @iRowSavedSql INT;\nEXEC  sp_ssis_log_insert_update\n  @exec_pt  = 'END',\n  @proc_pack_nm  = @sProcessName,\n  @comment = @sComment,\n  @status = 'SUCCESS',\n  @num_of_records = @iRowFromCly,\n  @actual_records = @iRowSavedSql,\n  @filename = 'NA';",
                 "type" : "Expression"
               }
             } ],
@@ -620,12 +731,16 @@
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
     "parameters" : {
-      "Extract_from_Calypso_and_Load_ReconControl_StagingFolderPath" : {
+      "SendMail_Url" : {
         "type" : "String",
         "defaultValue" : ""
+      },
+      "p_ArchiveFolder" : {
+        "type" : "string",
+        "defaultValue" : "archive"
       }
     },
     "variables" : {

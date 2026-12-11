@@ -42,25 +42,110 @@
         "firstRowOnly" : true
       }
     }, {
-      "name" : "ST_Log_Start_Step_0_0",
-      "type" : "Script",
+      "name" : "FRE_FE_Archive_Files",
+      "type" : "ForEach",
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "LKP_Fetch_Param",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "items" : {
+          "value" : "@createArray(activity('LKP_Fetch_Param').output.firstRow.GMD_Foreach_Loop_Container_FilePath)",
+          "type" : "Expression"
+        },
+        "activities" : [ {
+          "name" : "CPD_CP_Archive",
+          "type" : "Copy",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "source" : {
+              "type" : "BinarySource",
+              "storeSettings" : {
+                "wildcardFileName" : "*.csv",
+                "type" : "AzureBlobStorageReadSettings",
+                "recursive" : true,
+                "wildcardFolderPath" : {
+                  "value" : "@item()",
+                  "type" : "Expression"
+                },
+                "modifiedDatetimeEnd" : {
+                  "value" : "@adddays(pipeline().TriggerTime, -1, 'yyyy-MM-dd')",
+                  "type" : "Expression"
+                },
+                "deleteFilesAfterCompletion" : true
+              },
+              "formatSettings" : {
+                "type" : "BinaryReadSettings"
+              }
+            },
+            "sink" : {
+              "type" : "BinarySink",
+              "storeSettings" : {
+                "type" : "AzureBlobStorageWriteSettings",
+                "copyBehavior" : "PreserveHierarchy",
+                "metadata" : [ {
+                  "name" : "original_last_modified",
+                  "value" : "$$LASTMODIFIED"
+                } ]
+              }
+            },
+            "enableStaging" : false
+          },
+          "inputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@item()",
+                "type" : "Expression"
+              }
+            }
+          } ],
+          "outputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@concat(pipeline().parameters.p_ArchiveFolder, '/', item())",
+                "type" : "Expression"
+              }
+            }
+          } ]
+        } ],
+        "isSequential" : true
+      }
+    }, {
+      "name" : "ST_Log_Start_Step_0_0",
+      "type" : "Script",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "FRE_FE_Archive_Files",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "Execute sp_ssis_log_insert_update \n@exec_pt  = 'START',\n @proc_pack_nm  = @{variables('sProcessName')},\n @comment = @{variables('sCommentA')},\n@status = 'Pending',\n@num_of_records = '0',\n@actual_records = '0',\n@filename = 'NA'",
+            "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sCommentA NVARCHAR(MAX);\nExecute sp_ssis_log_insert_update \n@exec_pt  = 'START',\n @proc_pack_nm  = @sProcessName,\n @comment = @sCommentA,\n@status = 'Pending',\n@num_of_records = '0',\n@actual_records = '0',\n@filename = 'NA';",
             "type" : "Expression"
           }
         } ],
@@ -122,23 +207,18 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.DFT_-_Get_count_BO_AUDIT_2_GetBOAuditfromCalypso_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.DFT_-_Get_count_BO_AUDIT_2_GetBOAuditfromCalypso_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.DFT_-_Get_count_BO_AUDIT_2_GetBOAuditfromCalypso_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.DFT___Get_count_BO_AUDIT_2_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "Find_FileName_0_0",
@@ -166,7 +246,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_OraOLEDB_Oracle_1",
+            "referenceName" : "ls_oracle_calypsocirc_circ",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -197,7 +277,7 @@
           "onInactiveMarkAs" : null,
           "typeProperties" : {
             "variableName" : "oClyFileNames",
-            "value" : "@string(activity('ST_Find_FileName_0').output.resultSets[0].rows[0].0)"
+            "value" : "@string(activity('ST_Find_FileName_0').output.resultSets[0].rows[0].FileNme)"
           }
         }, {
           "name" : "ST_Delete_Temp_table_0",
@@ -211,7 +291,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_otctradereporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -252,14 +332,14 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_otctradereporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
             "scripts" : [ {
               "type" : "NonQuery",
               "text" : {
-                "value" : "Execute  sp_ssis_log_insert_update\n  @exec_pt  = 'END',\n  @proc_pack_nm  = @{variables('sProcessName')},\n  @comment = @{variables('sCommentA')},\n  @status = 'Success',\n  @num_of_records = 0,\n  @actual_records = 0,\n  @filename = 'NA'",
+                "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sCommentA NVARCHAR(MAX);\nExecute  sp_ssis_log_insert_update\n  @exec_pt  = 'END',\n  @proc_pack_nm  = @sProcessName,\n  @comment = @sCommentA,\n  @status = 'Success',\n  @num_of_records = 0,\n  @actual_records = 0,\n  @filename = 'NA';",
                 "type" : "Expression"
               }
             } ],
@@ -282,14 +362,14 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "Execute  sp_ssis_log_insert_update\n  @exec_pt  = 'END',\n  @proc_pack_nm  = @{variables('sProcessName')},\n  @comment = @{variables('sCommentA')},\n  @status = 'Failure',\n  @num_of_records = 0,\n  @actual_records = -1,\n  @filename = 'NA'",
+            "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sCommentA NVARCHAR(MAX);\nExecute  sp_ssis_log_insert_update\n  @exec_pt  = 'END',\n  @proc_pack_nm  = @sProcessName,\n  @comment = @sCommentA,\n  @status = 'Failure',\n  @num_of_records = 0,\n  @actual_records = -1,\n  @filename = 'NA';",
             "type" : "Expression"
           }
         } ],
@@ -372,14 +452,14 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_MSOLEDBSQL_1",
+            "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
             "scripts" : [ {
               "type" : "NonQuery",
               "text" : {
-                "value" : "Execute  sp_ssis_log_insert_update\n  @exec_pt  = 'END',\n  @proc_pack_nm  = @{variables('sProcessName')},\n  @comment = @{variables('sCommentA')},\n  @status = 'Success',\n  @num_of_records = 0,\n  @actual_records = 0,\n  @filename = 'NA'",
+                "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sCommentA NVARCHAR(MAX);\nExecute  sp_ssis_log_insert_update\n  @exec_pt  = 'END',\n  @proc_pack_nm  = @sProcessName,\n  @comment = @sCommentA,\n  @status = 'Success',\n  @num_of_records = 0,\n  @actual_records = 0,\n  @filename = 'NA';",
                 "type" : "Expression"
               }
             } ],
@@ -388,28 +468,37 @@
         } ]
       }
     }, {
-      "name" : "EP_Failure_Step_1",
-      "type" : "ExecutePipeline",
-      "policy" : null,
+      "name" : "Failure_Step_1",
+      "type" : "WebActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
       "dependsOn" : [ {
         "activity" : "ST_Log_Failure_Step_1_0",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
-      "userProperties" : null,
-      "state" : null,
       "description" : "Send Mail Task",
-      "onInactiveMarkAs" : null,
       "typeProperties" : {
-        "pipeline" : {
-          "referenceName" : "Generic_email",
-          "type" : "PipelineReference"
+        "method" : "POST",
+        "headers" : {
+          "Content-Type" : "application/json"
         },
-        "waitOnCompletion" : true,
-        "parameters" : {
-          "Pipeline_Name" : {
-            "value" : "@pipeline().Pipeline",
-            "type" : "Expression"
-          }
+        "url" : {
+          "value" : "@pipeline().parameters.SendMail_Url",
+          "type" : "Expression"
+        },
+        "body" : {
+          "from" : "WFSOpsReportingAndSolutions@wellsfargo.com",
+          "to" : "@variables('sTo')",
+          "subject" : "@concat(variables('sSubject'),'_FAILURE')",
+          "body" : "@variables('sMsgFailureStep1')",
+          "importance" : "Normal",
+          "smtpConnection" : "SMTP",
+          "smtpServer" : "mxtest.wellsfargo.com"
         }
       }
     }, {
@@ -428,7 +517,7 @@
           "type" : "Expression"
         },
         "condition" : {
-          "value" : "@and(equals(item().type, 'File'), and(startswith(item().name, 'PnlByTradeDetails_'), endswith(item().name, '.*')))",
+          "value" : "@and(equals(item().type, 'File'), and(startswith(item().name, 'PnlByTradeDetails_'), contains(item().name, '.')))",
           "type" : "Expression"
         }
       }
@@ -479,7 +568,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_MSOLEDBSQL_1",
+            "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -510,7 +599,7 @@
           "onInactiveMarkAs" : null,
           "typeProperties" : {
             "variableName" : "sFileSearchDate",
-            "value" : "@string(activity('ST_Execute_SQL_Task_0').output.resultSets[0].rows[0].0)"
+            "value" : "@string(activity('ST_Execute_SQL_Task_0').output.resultSets[0].rows[0].)"
           }
         }, {
           "name" : "ST_Execute_SQL_Task_1_0",
@@ -524,7 +613,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_MSOLEDBSQL_1",
+            "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -555,7 +644,7 @@
           "onInactiveMarkAs" : null,
           "typeProperties" : {
             "variableName" : "sFileSearchDte",
-            "value" : "@string(activity('ST_Execute_SQL_Task_1_0').output.resultSets[0].rows[0].0)"
+            "value" : "@string(activity('ST_Execute_SQL_Task_1_0').output.resultSets[0].rows[0].filedate)"
           }
         }, {
           "name" : "EP_old_file_0_0",
@@ -612,14 +701,14 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "Execute  sp_ssis_log_insert_update\n  @exec_pt  = 'END',\n  @proc_pack_nm  = @{variables('sProcessName')},\n  @comment = @{variables('sCommentB')},\n  @status = 'Failure',\n  @num_of_records = 0,\n  @actual_records = -1,\n  @filename = 'NA'",
+            "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sCommentB NVARCHAR(MAX);\nExecute  sp_ssis_log_insert_update\n  @exec_pt  = 'END',\n  @proc_pack_nm  = @sProcessName,\n  @comment = @sCommentB,\n  @status = 'Failure',\n  @num_of_records = 0,\n  @actual_records = -1,\n  @filename = 'NA';",
             "type" : "Expression"
           }
         } ],
@@ -637,7 +726,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_otctradereporting_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -662,7 +751,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_otctradereporting_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -676,28 +765,37 @@
         "scriptBlockExecutionTimeout" : null
       }
     }, {
-      "name" : "EP_Failure_Step_2",
-      "type" : "ExecutePipeline",
-      "policy" : null,
+      "name" : "Failure_Step_2",
+      "type" : "WebActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
       "dependsOn" : [ {
         "activity" : "ST_Log_failure_Step_2_0",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
-      "userProperties" : null,
-      "state" : null,
       "description" : "Send Mail Task",
-      "onInactiveMarkAs" : null,
       "typeProperties" : {
-        "pipeline" : {
-          "referenceName" : "Generic_email",
-          "type" : "PipelineReference"
+        "method" : "POST",
+        "headers" : {
+          "Content-Type" : "application/json"
         },
-        "waitOnCompletion" : true,
-        "parameters" : {
-          "Pipeline_Name" : {
-            "value" : "@pipeline().Pipeline",
-            "type" : "Expression"
-          }
+        "url" : {
+          "value" : "@pipeline().parameters.SendMail_Url",
+          "type" : "Expression"
+        },
+        "body" : {
+          "from" : "WFSOpsReportingAndSolutions@wellsfargo.com",
+          "to" : "@variables('sTo')",
+          "subject" : "@concat(variables('sSubject'),'_FAILURE')",
+          "body" : "@variables('sMsgFailureStep2')",
+          "importance" : "Normal",
+          "smtpConnection" : "SMTP",
+          "smtpServer" : "mxtest.wellsfargo.com"
         }
       }
     }, {
@@ -781,12 +879,7 @@
         "dataflow" : {
           "referenceName" : "dft-load_mo_access_2",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "toOTCTRADEAUDITING_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.DFT-Load_MO_Access_2_toOTCTRADEAUDITING_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
             "toOTCTRADEAUDITING" : {
               "Container" : {
@@ -794,13 +887,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.DFT-Load_MO_Access_2_toOTCTRADEAUDITING_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.DFT-Load_MO_Access_2_toOTCTRADEAUDITING_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.DFT-Load_MO_Access_2_toOTCTRADEAUDITING_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
             "OLEDBCalypso" : {
               "Container" : {
@@ -808,23 +902,18 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.DFT-Load_MO_Access_2_OLEDBCalypso_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.DFT-Load_MO_Access_2_OLEDBCalypso_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.DFT-Load_MO_Access_2_OLEDBCalypso_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.DFT_Load_MO_Access_2_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "DF_DFT_-_Load_Trade_Fee",
@@ -841,50 +930,41 @@
         "dataflow" : {
           "referenceName" : "dft_-_load_trade_fee",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "OLEDBDestination_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.DFT_-_Load_Trade_Fee_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
-            "OLEDBSource" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.DFT_-_Load_Trade_Fee_OLEDBSource_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.DFT_-_Load_Trade_Fee_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.DFT_-_Load_Trade_Fee_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
             "OLEDBDestination" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.DFT_-_Load_Trade_Fee_OLEDBDestination_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.DFT_-_Load_Trade_Fee_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.DFT_-_Load_Trade_Fee_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.DFT_-_Load_Trade_Fee_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
+            },
+            "OLEDBSource" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.DFT_-_Load_Trade_Fee_OLEDBSource_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.DFT_-_Load_Trade_Fee_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.DFT_-_Load_Trade_Fee_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.DFT___Load_Trade_Fee_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_DFT-Load_MO_Access_20",
@@ -892,20 +972,20 @@
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "DF_DFT-Load_MO_Access_2",
-        "dependencyConditions" : [ "Failed" ]
+        "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -913,13 +993,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.DFT-Load_MO_Access_2_toOTCTRADEAUDITING_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.DFT-Load_MO_Access_2_toOTCTRADEAUDITING_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.DFT-Load_MO_Access_2_toOTCTRADEAUDITING_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -937,25 +1018,53 @@
         }
       } ]
     }, {
+      "name" : "ST_Log_failure_Step_3_0",
+      "type" : "Script",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "DF_DFT_-_Load_Trade_Fee",
+        "dependencyConditions" : [ "Failed" ]
+      }, {
+        "activity" : "DF_DFT-Load_MO_Access_2",
+        "dependencyConditions" : [ "Failed" ]
+      } ],
+      "state" : null,
+      "description" : "Execute SQL Task",
+      "onInactiveMarkAs" : null,
+      "linkedServiceName" : {
+        "referenceName" : "ls_sqlserver_otctradereporting_1eqs",
+        "type" : "LinkedServiceReference"
+      },
+      "typeProperties" : {
+        "scripts" : [ {
+          "type" : "NonQuery",
+          "text" : {
+            "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sCommentB NVARCHAR(MAX);\nExecute  sp_ssis_log_insert_update\n  @exec_pt  = 'END',\n  @proc_pack_nm  = @sProcessName,\n  @comment = @sCommentB,\n  @status = 'Failure',\n  @num_of_records = 0,\n  @actual_records = -1,\n  @filename = 'NA';",
+            "type" : "Expression"
+          }
+        } ],
+        "scriptBlockExecutionTimeout" : null
+      }
+    }, {
       "name" : "CPD_DFT_-_Load_Trade_Fee0",
       "type" : "Copy",
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "DF_DFT_-_Load_Trade_Fee",
-        "dependencyConditions" : [ "Failed" ]
+        "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -963,13 +1072,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.DFT_-_Load_Trade_Fee_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.DFT_-_Load_Trade_Fee_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.DFT_-_Load_Trade_Fee_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -987,32 +1097,38 @@
         }
       } ]
     }, {
-      "name" : "ST_Log_failure_Step_3_0",
-      "type" : "Script",
-      "policy" : null,
-      "dependsOn" : [ {
-        "activity" : "CPD_DFT_-_Load_Trade_Fee0",
-        "dependencyConditions" : [ "Failed" ]
-      }, {
-        "activity" : "CPD_DFT-Load_MO_Access_20",
-        "dependencyConditions" : [ "Failed" ]
-      } ],
-      "state" : null,
-      "description" : "Execute SQL Task",
-      "onInactiveMarkAs" : null,
-      "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
-        "type" : "LinkedServiceReference"
+      "name" : "Failure_Step_3",
+      "type" : "WebActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
       },
+      "dependsOn" : [ {
+        "activity" : "ST_Log_failure_Step_3_0",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "description" : "Send Mail Task",
       "typeProperties" : {
-        "scripts" : [ {
-          "type" : "NonQuery",
-          "text" : {
-            "value" : "Execute  sp_ssis_log_insert_update\n  @exec_pt  = 'END',\n  @proc_pack_nm  = @{variables('sProcessName')},\n  @comment = @{variables('sCommentB')},\n  @status = 'Failure',\n  @num_of_records = 0,\n  @actual_records = -1,\n  @filename = 'NA'",
-            "type" : "Expression"
-          }
-        } ],
-        "scriptBlockExecutionTimeout" : null
+        "method" : "POST",
+        "headers" : {
+          "Content-Type" : "application/json"
+        },
+        "url" : {
+          "value" : "@pipeline().parameters.SendMail_Url",
+          "type" : "Expression"
+        },
+        "body" : {
+          "from" : "WFSOpsReportingAndSolutions@wellsfargo.com",
+          "to" : "@variables('sTo')",
+          "subject" : "@concat(variables('sSubject'),'_FAILURE')",
+          "body" : "@variables('sMsgFailureStep3')",
+          "importance" : "Normal",
+          "smtpConnection" : "SMTP",
+          "smtpServer" : "mxtest.wellsfargo.com"
+        }
       }
     }, {
       "name" : "ST_SP_Insert_New_records_0",
@@ -1029,7 +1145,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_otctradereporting_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -1043,31 +1159,6 @@
         "scriptBlockExecutionTimeout" : null
       }
     }, {
-      "name" : "EP_Failure_Step_3",
-      "type" : "ExecutePipeline",
-      "policy" : null,
-      "dependsOn" : [ {
-        "activity" : "ST_Log_failure_Step_3_0",
-        "dependencyConditions" : [ "Succeeded" ]
-      } ],
-      "userProperties" : null,
-      "state" : null,
-      "description" : "Send Mail Task",
-      "onInactiveMarkAs" : null,
-      "typeProperties" : {
-        "pipeline" : {
-          "referenceName" : "Generic_email",
-          "type" : "PipelineReference"
-        },
-        "waitOnCompletion" : true,
-        "parameters" : {
-          "Pipeline_Name" : {
-            "value" : "@pipeline().Pipeline",
-            "type" : "Expression"
-          }
-        }
-      }
-    }, {
       "name" : "ST_update_tbl_Trade_CreditAudit_0",
       "type" : "Script",
       "policy" : null,
@@ -1079,7 +1170,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_otctradereporting_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -1104,7 +1195,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_otctradereporting_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -1135,7 +1226,7 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "variableName" : "iRowFromAuditA",
-        "value" : "@int(activity('ST_row_count_tbl_trade_credit_audit_0').output.resultSets[0].rows[0].0)"
+        "value" : "@int(activity('ST_row_count_tbl_trade_credit_audit_0').output.resultSets[0].rows[0].TTL)"
       }
     }, {
       "name" : "ST_Log_END_0",
@@ -1149,60 +1240,65 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_otctradereporting_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "Execute  sp_ssis_log_insert_update\n  @exec_pt  = 'END',\n  @proc_pack_nm  = @{variables('sProcessName')},\n  @comment = @{variables('sCommentA')},\n  @status = 'Success',\n  @num_of_records = 0,\n  @actual_records = 0,\n  @filename = 'NA'",
+            "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sCommentA NVARCHAR(MAX);\nExecute  sp_ssis_log_insert_update\n  @exec_pt  = 'END',\n  @proc_pack_nm  = @sProcessName,\n  @comment = @sCommentA,\n  @status = 'Success',\n  @num_of_records = 0,\n  @actual_records = 0,\n  @filename = 'NA';",
             "type" : "Expression"
           }
         } ],
         "scriptBlockExecutionTimeout" : null
       }
     }, {
-      "name" : "EP_Success_Final",
-      "type" : "ExecutePipeline",
-      "policy" : null,
+      "name" : "Success_Final",
+      "type" : "WebActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
       "dependsOn" : [ {
         "activity" : "ST_Log_END_0",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
-      "userProperties" : null,
-      "state" : null,
       "description" : "Send Mail Task",
-      "onInactiveMarkAs" : null,
       "typeProperties" : {
-        "pipeline" : {
-          "referenceName" : "Generic_email",
-          "type" : "PipelineReference"
+        "method" : "POST",
+        "headers" : {
+          "Content-Type" : "application/json"
         },
-        "waitOnCompletion" : true,
-        "parameters" : {
-          "Pipeline_Name" : {
-            "value" : "@pipeline().Pipeline",
-            "type" : "Expression"
-          }
+        "url" : {
+          "value" : "@pipeline().parameters.SendMail_Url",
+          "type" : "Expression"
+        },
+        "body" : {
+          "from" : "WFSOpsReportingAndSolutions@wellsfargo.com",
+          "to" : "@variables('sTo')",
+          "subject" : "@concat(variables('sSubject'),'_SUCCESS')",
+          "body" : "@variables('sMessage')",
+          "importance" : "Normal",
+          "smtpConnection" : "SMTP",
+          "smtpServer" : "mxtest.wellsfargo.com"
         }
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
     "parameters" : {
-      "DFT___Get_count_BO_AUDIT_2_StagingFolderPath" : {
+      "SendMail_Url" : {
         "type" : "String",
         "defaultValue" : ""
       },
-      "DFT_Load_MO_Access_2_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "DFT___Load_Trade_Fee_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
+      "p_ArchiveFolder" : {
+        "type" : "string",
+        "defaultValue" : "archive"
       },
       "iRowAuditCheck" : {
         "type" : "String",

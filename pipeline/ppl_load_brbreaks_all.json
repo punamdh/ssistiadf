@@ -42,25 +42,110 @@
         "firstRowOnly" : true
       }
     }, {
-      "name" : "ST_START_Data_Flow_0",
-      "type" : "Script",
+      "name" : "FRE_FE_Archive_Files",
+      "type" : "ForEach",
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "LKP_Fetch_Param",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "items" : {
+          "value" : "@createArray(activity('LKP_Fetch_Param').output.firstRow.Export_data_to_CSV_file_1_OLEDBSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Export_data_to_CSV_file_1_FlatFileDestination_FilePath)",
+          "type" : "Expression"
+        },
+        "activities" : [ {
+          "name" : "CPD_CP_Archive",
+          "type" : "Copy",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "source" : {
+              "type" : "BinarySource",
+              "storeSettings" : {
+                "wildcardFileName" : "*.csv",
+                "type" : "AzureBlobStorageReadSettings",
+                "recursive" : true,
+                "wildcardFolderPath" : {
+                  "value" : "@item()",
+                  "type" : "Expression"
+                },
+                "modifiedDatetimeEnd" : {
+                  "value" : "@adddays(pipeline().TriggerTime, -1, 'yyyy-MM-dd')",
+                  "type" : "Expression"
+                },
+                "deleteFilesAfterCompletion" : true
+              },
+              "formatSettings" : {
+                "type" : "BinaryReadSettings"
+              }
+            },
+            "sink" : {
+              "type" : "BinarySink",
+              "storeSettings" : {
+                "type" : "AzureBlobStorageWriteSettings",
+                "copyBehavior" : "PreserveHierarchy",
+                "metadata" : [ {
+                  "name" : "original_last_modified",
+                  "value" : "$$LASTMODIFIED"
+                } ]
+              }
+            },
+            "enableStaging" : false
+          },
+          "inputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@item()",
+                "type" : "Expression"
+              }
+            }
+          } ],
+          "outputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@concat(pipeline().parameters.p_ArchiveFolder, '/', item())",
+                "type" : "Expression"
+              }
+            }
+          } ]
+        } ],
+        "isSequential" : true
+      }
+    }, {
+      "name" : "ST_START_Data_Flow_0",
+      "type" : "Script",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "FRE_FE_Archive_Files",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : " EXEC  sp_ssis_log_insert_update\n\t@exec_pt  = 'Start',\n\t@proc_pack_nm  = @{variables('sProcessName')},\n\t@comment = 'Starting Data Load'\n",
+            "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nEXEC  sp_ssis_log_insert_update\n\t@exec_pt  = 'Start',\n\t@proc_pack_nm  = @sProcessName,\n\t@comment = 'Starting Data Load';",
             "type" : "Expression"
           }
         } ],
@@ -78,7 +163,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1_2",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -159,50 +244,41 @@
         "dataflow" : {
           "referenceName" : "data_flow_task_-_fngetallbreaktypes",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "OLEDBDestination_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_-_fnGetAllBreakTypes_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
-            "OLEDBSource" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_-_fnGetAllBreakTypes_OLEDBSource_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_-_fnGetAllBreakTypes_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_-_fnGetAllBreakTypes_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
             "OLEDBDestination" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_-_fnGetAllBreakTypes_OLEDBDestination_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_-_fnGetAllBreakTypes_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_-_fnGetAllBreakTypes_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_-_fnGetAllBreakTypes_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
+            },
+            "OLEDBSource" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_-_fnGetAllBreakTypes_OLEDBSource_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_-_fnGetAllBreakTypes_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_-_fnGetAllBreakTypes_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Data_Flow_Task___fnGetAllBreakTypes_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Data_Flow_Task_-_fnGetAllBreakTypes0",
@@ -216,14 +292,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -231,13 +307,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_-_fnGetAllBreakTypes_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_-_fnGetAllBreakTypes_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_-_fnGetAllBreakTypes_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -286,7 +363,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -317,7 +394,7 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "variableName" : "sProcessDate",
-        "value" : "@string(activity('ST_Execute_SQL_Task_-_Get_File_Date_0').output.resultSets[0].rows[0].0)"
+        "value" : "@string(activity('ST_Execute_SQL_Task_-_Get_File_Date_0').output.resultSets[0].rows[0].processDate)"
       }
     }, {
       "name" : "EP_REPL_Export_data_to_CSV_file_1",
@@ -369,13 +446,28 @@
           "type" : "DataFlowReference",
           "parameters" : { },
           "datasetParameters" : {
+            "OLEDBSource" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Export_data_to_CSV_file_1_OLEDBSource_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_data_to_CSV_file_1_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_data_to_CSV_file_1_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
+            },
             "FlatFileDestination" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.Export_data_to_CSV_file_1_FlatFileDestination_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_data_to_CSV_file_1_FlatFileDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_data_to_CSV_file_1_FlatFileDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
@@ -383,30 +475,10 @@
                 "type" : "Expression"
               },
               "ColumnDelimiter" : "|"
-            },
-            "OLEDBSource" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Export_data_to_CSV_file_1_OLEDBSource_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_data_to_CSV_file_1_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_data_to_CSV_file_1_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Export_data_to_CSV_file_1_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Export_data_to_CSV_file_10",
@@ -435,7 +507,7 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_data_to_CSV_file_1_FlatFileDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_data_to_CSV_file_1_FlatFileDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
@@ -471,14 +543,14 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "USE [kpikriReporting]\nGO\n\n\nDECLARE @EffectiveDate as date\nSET @EffectiveDate = ( SELECT DATEADD(YEAR, -3, GETDATE()) );\n\nTRUNCATE TABLE [QVSPINOFF].[tbl_Broadridge_DepositoryBreaks_View]\n\nINSERT INTO [QVSPINOFF].[tbl_Broadridge_DepositoryBreaks_View](\n [Metric_Date],\n [Process_Date],\n [Department],\n [Manager],\n [BreakName],\n [MetricName],\n [BreakMIS],\n [Status],\n [AssignGroup],\n [NewGroup],\n [Comment],\n [Age],\n [Client],\n [CUSIP],\n [BRBranch],\n [BRAccount],\n [Diff1],\n [Diff2],\n [Id],\n [DateModified],\n [ModifiedBy],\n [Product],\n loadDate,\n TotalCount\n) \nSELECT    \n   a.Process_Date as Metric_Date\n   ,a.Process_Date\n   ,a.Department\n   ,a.Manager\n   ,a.BreakName\n   ,MetricName = CASE WHEN a.BreakName = '048 Illogical Street Side PSN' or a.BreakName = 'Illogicals' THEN 'Broadridge - 048 Illogical Street Side Position Breaks'\n          WHEN a. BreakName = '031 Past Delivery Exceptions (MN)' THEN 'Broadridge - 031 Past Delivery Exceptions (MN) Breaks'\n          WHEN a. BreakName = 'Suspense Shares - Money' THEN 'Broadridge - Suspense Shares - Money Breaks'\n          WHEN a. BreakName = 'Deficits' THEN 'Broadridge - Deficit Breaks'\n          WHEN a. BreakName = 'BONYRec' THEN 'Broadridge - BONYRec Breaks'\n          WHEN a.BreakName = '046 Firm Balancing' THEN 'Broadridge - 046 Firm Balancing Breaks'\n          WHEN a.BreakName = 'DTC' THEN 'Broadridge - DTC Breaks'\n          WHEN a.BreakName = 'GPSRCBSecurity' THEN 'Broadridge - GPS Cash Breaks'\n          WHEN a.BreakName = 'GPSRCP' THEN 'Broadridge - GPS Position Breaks'\n          WHEN a.BreakName = 'GPSRCF' THEN 'Broadridge - GPS Fail Breaks'\n          WHEN a.BreakName = 'Ops – Subsystem' THEN 'Broadridge - Ops – Subsystem Breaks'\n          WHEN a.BreakName = 'Fixed Income Sub Allocate' THEN 'Broadridge - Fixed Income Sub Allocate Breaks'\n          WHEN a.BreakName = 'Purge' THEN 'Broadridge - Purge Breaks'\n          WHEN a.BreakName = 'Potential Purges' THEN 'Broadridge - Potential Purges Breaks'\n          WHEN a.BreakName = 'Operational' THEN 'Broadridge - Operational Breaks'\n          WHEN a.BreakName = 'GPSRCB' THEN 'Broadridge - GSP Cash Breaks'\n          WHEN a.AssignGroup  =  ' ' or a.Manager = ' ' or a.BreakName = a. BreakName THEN 'Not Mapped'\n          --WHEN  a.BreakName = a. BreakName THEN 'Not Mapped'\n          END\n   ,BreakMIS = CASE \n          WHEN a. BreakName = 'BONYRec' THEN 'BONYRec'          \n          WHEN a.BreakName = 'DTC' THEN 'DTC'\n          WHEN a.BreakName = 'GPSRCBSecurity' THEN 'GPSRCSecurity'\n          WHEN a.BreakName = 'GPSRCP' THEN 'GPSRCP'\n          WHEN a.BreakName = 'GPSRCF' THEN 'GPSRCF'\n          WHEN a.BreakName = 'LOANRECDetail' THEN 'LOANREC'        \n          END\n   ,a.[Status]\n   ,a.AssignGroup \n   ,b.[NewGroup]\n   ,a.Comment\n   ,a.Age\n   ,a.Client\n   ,a.CUSIP\n   ,a.BRBranch\n   ,a.BRAccount\n   ,a.Diff1\n   ,a.Diff2\n   ,a.[Id]\n   ,a.DateModified\n   ,a.ModifiedBy\n   ,'Break' \n   ,GETDATE()\n   ,count(a.ID) OVER (PARTITION BY a.Process_Date) AS TotalCount\n  FROM [kpikriReporting].dbo.[tbl_lvlThreeDetail_BRbreaks_ALL] a\n   Left Outer Join [kpikriReporting].[MAPPING].[tbl_Breaks_Remap] b\n        on a.AssignGroup = b.AssignGroup \n  WHERE cast(Process_Date as date) >= @EffectiveDate \n  AND a.AssignGroup IN ('FedGovtSettlements@wellsfargo.com', 'FedMBSSettlements1@wellsfargo.com', 'BrokerDealerCashMgt@wellsfargo.com')\n  AND a.Status  IN ('Action Needed', 'In Progress' )\n    \n \n  ",
+            "value" : "USE [kpikriReporting]\n\n\nDECLARE @EffectiveDate as date\nSET @EffectiveDate = ( SELECT DATEADD(YEAR, -3, GETDATE()) );\n\nTRUNCATE TABLE [QVSPINOFF].[tbl_Broadridge_DepositoryBreaks_View]\n\nINSERT INTO [QVSPINOFF].[tbl_Broadridge_DepositoryBreaks_View](\n [Metric_Date],\n [Process_Date],\n [Department],\n [Manager],\n [BreakName],\n [MetricName],\n [BreakMIS],\n [Status],\n [AssignGroup],\n [NewGroup],\n [Comment],\n [Age],\n [Client],\n [CUSIP],\n [BRBranch],\n [BRAccount],\n [Diff1],\n [Diff2],\n [Id],\n [DateModified],\n [ModifiedBy],\n [Product],\n loadDate,\n TotalCount\n) \nSELECT    \n   a.Process_Date as Metric_Date\n   ,a.Process_Date\n   ,a.Department\n   ,a.Manager\n   ,a.BreakName\n   ,MetricName = CASE WHEN a.BreakName = '048 Illogical Street Side PSN' or a.BreakName = 'Illogicals' THEN 'Broadridge - 048 Illogical Street Side Position Breaks'\n          WHEN a. BreakName = '031 Past Delivery Exceptions (MN)' THEN 'Broadridge - 031 Past Delivery Exceptions (MN) Breaks'\n          WHEN a. BreakName = 'Suspense Shares - Money' THEN 'Broadridge - Suspense Shares - Money Breaks'\n          WHEN a. BreakName = 'Deficits' THEN 'Broadridge - Deficit Breaks'\n          WHEN a. BreakName = 'BONYRec' THEN 'Broadridge - BONYRec Breaks'\n          WHEN a.BreakName = '046 Firm Balancing' THEN 'Broadridge - 046 Firm Balancing Breaks'\n          WHEN a.BreakName = 'DTC' THEN 'Broadridge - DTC Breaks'\n          WHEN a.BreakName = 'GPSRCBSecurity' THEN 'Broadridge - GPS Cash Breaks'\n          WHEN a.BreakName = 'GPSRCP' THEN 'Broadridge - GPS Position Breaks'\n          WHEN a.BreakName = 'GPSRCF' THEN 'Broadridge - GPS Fail Breaks'\n          WHEN a.BreakName = 'Ops – Subsystem' THEN 'Broadridge - Ops – Subsystem Breaks'\n          WHEN a.BreakName = 'Fixed Income Sub Allocate' THEN 'Broadridge - Fixed Income Sub Allocate Breaks'\n          WHEN a.BreakName = 'Purge' THEN 'Broadridge - Purge Breaks'\n          WHEN a.BreakName = 'Potential Purges' THEN 'Broadridge - Potential Purges Breaks'\n          WHEN a.BreakName = 'Operational' THEN 'Broadridge - Operational Breaks'\n          WHEN a.BreakName = 'GPSRCB' THEN 'Broadridge - GSP Cash Breaks'\n          WHEN a.AssignGroup  =  ' ' or a.Manager = ' ' or a.BreakName = a. BreakName THEN 'Not Mapped'\n          --WHEN  a.BreakName = a. BreakName THEN 'Not Mapped'\n          END\n   ,BreakMIS = CASE \n          WHEN a. BreakName = 'BONYRec' THEN 'BONYRec'          \n          WHEN a.BreakName = 'DTC' THEN 'DTC'\n          WHEN a.BreakName = 'GPSRCBSecurity' THEN 'GPSRCSecurity'\n          WHEN a.BreakName = 'GPSRCP' THEN 'GPSRCP'\n          WHEN a.BreakName = 'GPSRCF' THEN 'GPSRCF'\n          WHEN a.BreakName = 'LOANRECDetail' THEN 'LOANREC'        \n          END\n   ,a.[Status]\n   ,a.AssignGroup \n   ,b.[NewGroup]\n   ,a.Comment\n   ,a.Age\n   ,a.Client\n   ,a.CUSIP\n   ,a.BRBranch\n   ,a.BRAccount\n   ,a.Diff1\n   ,a.Diff2\n   ,a.[Id]\n   ,a.DateModified\n   ,a.ModifiedBy\n   ,'Break' \n   ,GETDATE()\n   ,count(a.ID) OVER (PARTITION BY a.Process_Date) AS TotalCount\n  FROM [kpikriReporting].dbo.[tbl_lvlThreeDetail_BRbreaks_ALL] a\n   Left Outer Join [kpikriReporting].[MAPPING].[tbl_Breaks_Remap] b\n        on a.AssignGroup = b.AssignGroup \n  WHERE cast(Process_Date as date) >= @EffectiveDate \n  AND a.AssignGroup IN ('FedGovtSettlements@wellsfargo.com', 'FedMBSSettlements1@wellsfargo.com', 'BrokerDealerCashMgt@wellsfargo.com')\n  AND a.Status  IN ('Action Needed', 'In Progress' )",
             "type" : "Expression"
           }
         } ],
@@ -496,56 +568,65 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "EXEC sp_ssis_log_insert_update\n  @exec_pt = 'END',\n  @proc_pack_nm = @{variables('sProcessName')},\n  @comment = 'Ending Data Load',\n@status = 'Success',\n@num_of_records = @{variables('sRowCount')}\n\n\n",
+            "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sRowCount INT;\nEXEC sp_ssis_log_insert_update\n  @exec_pt = 'END',\n  @proc_pack_nm = @sProcessName,\n  @comment = 'Ending Data Load',\n@status = 'Success',\n@num_of_records = @sRowCount;",
             "type" : "Expression"
           }
         } ],
         "scriptBlockExecutionTimeout" : null
       }
     }, {
-      "name" : "EP_Failure_Email",
-      "type" : "ExecutePipeline",
-      "policy" : null,
+      "name" : "Failure_Email",
+      "type" : "WebActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
       "dependsOn" : [ {
         "activity" : "ST_END_DATA_FLOW_0",
         "dependencyConditions" : [ "Failed" ]
       } ],
-      "userProperties" : null,
-      "state" : null,
       "description" : "Send Mail Task",
-      "onInactiveMarkAs" : null,
       "typeProperties" : {
-        "pipeline" : {
-          "referenceName" : "Generic_email",
-          "type" : "PipelineReference"
+        "method" : "POST",
+        "headers" : {
+          "Content-Type" : "application/json"
         },
-        "waitOnCompletion" : true,
-        "parameters" : {
-          "Pipeline_Name" : {
-            "value" : "@pipeline().Pipeline",
-            "type" : "Expression"
-          }
+        "url" : {
+          "value" : "@pipeline().parameters.SendMail_Url",
+          "type" : "Expression"
+        },
+        "body" : {
+          "from" : "@string(variables('sFROM'))",
+          "to" : "@string(variables('sTO'))",
+          "subject" : "@concat(string(variables('sSubject')),'_FAILURE')",
+          "body" : "@variables('sMessage')",
+          "importance" : "Normal",
+          "smtpConnection" : "SMTP",
+          "smtpServer" : "mxtest.wellsfargo.com"
         }
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
     "parameters" : {
-      "Data_Flow_Task___fnGetAllBreakTypes_StagingFolderPath" : {
+      "SendMail_Url" : {
         "type" : "String",
         "defaultValue" : ""
       },
-      "Export_data_to_CSV_file_1_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
+      "p_ArchiveFolder" : {
+        "type" : "string",
+        "defaultValue" : "archive"
       }
     },
     "variables" : {

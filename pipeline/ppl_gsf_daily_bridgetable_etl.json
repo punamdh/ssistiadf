@@ -42,18 +42,103 @@
         "firstRowOnly" : true
       }
     }, {
-      "name" : "ST_Clear_GSF_Daily_WFSIWFBNReport_Bridge_forView_0",
-      "type" : "Script",
+      "name" : "FRE_FE_Archive_Files",
+      "type" : "ForEach",
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "LKP_Fetch_Param",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "items" : {
+          "value" : "@createArray(activity('LKP_Fetch_Param').output.firstRow.Load_bridge_table_OLEDBSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_bridge_table_tblGSFDailyBridgetableReport_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_bridge_table_1_OLEDBSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Load_bridge_table_1_tblGSFDailyWFSIWFBNReportBridgeforView_FilePath, activity('LKP_Fetch_Param').output.firstRow.load_tbl_GSF_Daily_WFSIWFBNReport_Lifecycle_GSFDailyWFSIWFBNReportLifecycle_FilePath, activity('LKP_Fetch_Param').output.firstRow.load_tbl_GSF_Daily_WFSIWFBNReport_Lifecycle_tblGSFDailyWFSIWFBNReportLifecycleReport_FilePath, activity('LKP_Fetch_Param').output.firstRow.load_tbl_GSF_Daily_WFSIWFBNReport_NEW_GSFDailyWFSIWFBNReportNEW_FilePath, activity('LKP_Fetch_Param').output.firstRow.load_tbl_GSF_Daily_WFSIWFBNReport_NEW_tblGSFDailyWFSIWFBNReportNEWReport_FilePath)",
+          "type" : "Expression"
+        },
+        "activities" : [ {
+          "name" : "CPD_CP_Archive",
+          "type" : "Copy",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "source" : {
+              "type" : "BinarySource",
+              "storeSettings" : {
+                "wildcardFileName" : "*.csv",
+                "type" : "AzureBlobStorageReadSettings",
+                "recursive" : true,
+                "wildcardFolderPath" : {
+                  "value" : "@item()",
+                  "type" : "Expression"
+                },
+                "modifiedDatetimeEnd" : {
+                  "value" : "@adddays(pipeline().TriggerTime, -1, 'yyyy-MM-dd')",
+                  "type" : "Expression"
+                },
+                "deleteFilesAfterCompletion" : true
+              },
+              "formatSettings" : {
+                "type" : "BinaryReadSettings"
+              }
+            },
+            "sink" : {
+              "type" : "BinarySink",
+              "storeSettings" : {
+                "type" : "AzureBlobStorageWriteSettings",
+                "copyBehavior" : "PreserveHierarchy",
+                "metadata" : [ {
+                  "name" : "original_last_modified",
+                  "value" : "$$LASTMODIFIED"
+                } ]
+              }
+            },
+            "enableStaging" : false
+          },
+          "inputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@item()",
+                "type" : "Expression"
+              }
+            }
+          } ],
+          "outputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@concat(pipeline().parameters.p_ArchiveFolder, '/', item())",
+                "type" : "Expression"
+              }
+            }
+          } ]
+        } ],
+        "isSequential" : true
+      }
+    }, {
+      "name" : "ST_Clear_GSF_Daily_WFSIWFBNReport_Bridge_forView_0",
+      "type" : "Script",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "FRE_FE_Archive_Files",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -114,50 +199,41 @@
         "dataflow" : {
           "referenceName" : "load_bridge_table_1",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "tblGSFDailyWFSIWFBNReportBridgeforView_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Load_bridge_table_1_tblGSFDailyWFSIWFBNReportBridgeforView_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
-            "tblGSFDailyWFSIWFBNReportBridgeforView" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_bridge_table_1_tblGSFDailyWFSIWFBNReportBridgeforView_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_bridge_table_1_tblGSFDailyWFSIWFBNReportBridgeforView_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_bridge_table_1_tblGSFDailyWFSIWFBNReportBridgeforView_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
             "OLEDBSource" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_bridge_table_1_OLEDBSource_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_bridge_table_1_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_bridge_table_1_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_bridge_table_1_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
+            },
+            "tblGSFDailyWFSIWFBNReportBridgeforView" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_bridge_table_1_tblGSFDailyWFSIWFBNReportBridgeforView_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_bridge_table_1_tblGSFDailyWFSIWFBNReportBridgeforView_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_bridge_table_1_tblGSFDailyWFSIWFBNReportBridgeforView_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Load_bridge_table_1_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Load_bridge_table_10",
@@ -171,14 +247,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -186,13 +262,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_bridge_table_1_tblGSFDailyWFSIWFBNReportBridgeforView_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_bridge_table_1_tblGSFDailyWFSIWFBNReportBridgeforView_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_bridge_table_1_tblGSFDailyWFSIWFBNReportBridgeforView_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -241,7 +318,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1_2",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -266,7 +343,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1_2",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -327,12 +404,7 @@
         "dataflow" : {
           "referenceName" : "load_tbl_gsf_daily_wfsiwfbnreport_lifecycle",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "tblGSFDailyWFSIWFBNReportLifecycleReport_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.load_tbl_GSF_Daily_WFSIWFBNReport_Lifecycle_tblGSFDailyWFSIWFBNReportLifecycleReport_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
             "tblGSFDailyWFSIWFBNReportLifecycleReport" : {
               "Container" : {
@@ -340,13 +412,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_tbl_GSF_Daily_WFSIWFBNReport_Lifecycle_tblGSFDailyWFSIWFBNReportLifecycleReport_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_tbl_GSF_Daily_WFSIWFBNReport_Lifecycle_tblGSFDailyWFSIWFBNReportLifecycleReport_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_tbl_GSF_Daily_WFSIWFBNReport_Lifecycle_tblGSFDailyWFSIWFBNReportLifecycleReport_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
             "GSFDailyWFSIWFBNReportLifecycle" : {
               "Container" : {
@@ -354,23 +427,18 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_tbl_GSF_Daily_WFSIWFBNReport_Lifecycle_GSFDailyWFSIWFBNReportLifecycle_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_tbl_GSF_Daily_WFSIWFBNReport_Lifecycle_GSFDailyWFSIWFBNReportLifecycle_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_tbl_GSF_Daily_WFSIWFBNReport_Lifecycle_GSFDailyWFSIWFBNReportLifecycle_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.load_tbl_GSF_Daily_WFSIWFBNReport_Lifecycle_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_load_tbl_GSF_Daily_WFSIWFBNReport_Lifecycle0",
@@ -384,14 +452,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -399,13 +467,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_tbl_GSF_Daily_WFSIWFBNReport_Lifecycle_tblGSFDailyWFSIWFBNReportLifecycleReport_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_tbl_GSF_Daily_WFSIWFBNReport_Lifecycle_tblGSFDailyWFSIWFBNReportLifecycleReport_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_tbl_GSF_Daily_WFSIWFBNReport_Lifecycle_tblGSFDailyWFSIWFBNReportLifecycleReport_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -470,49 +539,74 @@
         "dataflow" : {
           "referenceName" : "load_tbl_gsf_daily_wfsiwfbnreport_new",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "tblGSFDailyWFSIWFBNReportNEWReport_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.load_tbl_GSF_Daily_WFSIWFBNReport_NEW_tblGSFDailyWFSIWFBNReportNEWReport_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
-            "GSFDailyWFSIWFBNReportNEW" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.load_tbl_GSF_Daily_WFSIWFBNReport_NEW_GSFDailyWFSIWFBNReportNEW_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_tbl_GSF_Daily_WFSIWFBNReport_NEW_GSFDailyWFSIWFBNReportNEW_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_tbl_GSF_Daily_WFSIWFBNReport_NEW_GSFDailyWFSIWFBNReportNEW_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
             "tblGSFDailyWFSIWFBNReportNEWReport" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.load_tbl_GSF_Daily_WFSIWFBNReport_NEW_tblGSFDailyWFSIWFBNReportNEWReport_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_tbl_GSF_Daily_WFSIWFBNReport_NEW_tblGSFDailyWFSIWFBNReportNEWReport_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_tbl_GSF_Daily_WFSIWFBNReport_NEW_tblGSFDailyWFSIWFBNReportNEWReport_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_tbl_GSF_Daily_WFSIWFBNReport_NEW_tblGSFDailyWFSIWFBNReportNEWReport_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
+            },
+            "GSFDailyWFSIWFBNReportNEW" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.load_tbl_GSF_Daily_WFSIWFBNReport_NEW_GSFDailyWFSIWFBNReportNEW_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_tbl_GSF_Daily_WFSIWFBNReport_NEW_GSFDailyWFSIWFBNReportNEW_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_tbl_GSF_Daily_WFSIWFBNReport_NEW_GSFDailyWFSIWFBNReportNEW_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.load_tbl_GSF_Daily_WFSIWFBNReport_NEW_StagingFolderPath",
-            "type" : "Expression"
-          }
+        "compute" : null
+      }
+    }, {
+      "name" : "Failure_Email_GSF_tbl_for_view",
+      "type" : "WebActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "DF_load_tbl_GSF_Daily_WFSIWFBNReport_NEW",
+        "dependencyConditions" : [ "Failed" ]
+      } ],
+      "description" : "Send Mail Task",
+      "typeProperties" : {
+        "method" : "POST",
+        "headers" : {
+          "Content-Type" : "application/json"
+        },
+        "url" : {
+          "value" : "@pipeline().parameters.SendMail_Url",
+          "type" : "Expression"
+        },
+        "body" : {
+          "from" : "@string((variables('sFROM')))",
+          "to" : "@variables('sTO')",
+          "subject" : "@concat(string((variables('sWFS'))),string((variables('sEnvironment'))),'_',string((variables('sProcess2Name'))),'_FAILURE')",
+          "body" : "@variables('sRecordLoadedBridge')",
+          "importance" : "Normal",
+          "smtpConnection" : "SMTP",
+          "smtpServer" : "mxtest.wellsfargo.com"
         }
       }
     }, {
@@ -521,20 +615,20 @@
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "DF_load_tbl_GSF_Daily_WFSIWFBNReport_NEW",
-        "dependencyConditions" : [ "Failed" ]
+        "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -542,13 +636,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_tbl_GSF_Daily_WFSIWFBNReport_NEW_tblGSFDailyWFSIWFBNReportNEWReport_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_tbl_GSF_Daily_WFSIWFBNReport_NEW_tblGSFDailyWFSIWFBNReportNEWReport_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_tbl_GSF_Daily_WFSIWFBNReport_NEW_tblGSFDailyWFSIWFBNReportNEWReport_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -566,53 +661,37 @@
         }
       } ]
     }, {
-      "name" : "EP_Failure_Email_GSF_tbl_for_view",
-      "type" : "ExecutePipeline",
-      "policy" : null,
-      "dependsOn" : [ {
-        "activity" : "CPD_load_tbl_GSF_Daily_WFSIWFBNReport_NEW0",
-        "dependencyConditions" : [ "Failed" ]
-      } ],
-      "userProperties" : null,
-      "state" : null,
-      "description" : "Send Mail Task",
-      "onInactiveMarkAs" : null,
-      "typeProperties" : {
-        "pipeline" : {
-          "referenceName" : "Generic_email",
-          "type" : "PipelineReference"
-        },
-        "waitOnCompletion" : true,
-        "parameters" : {
-          "Pipeline_Name" : {
-            "value" : "@pipeline().Pipeline",
-            "type" : "Expression"
-          }
-        }
-      }
-    }, {
-      "name" : "EP_Success_Email_GSF_tbl_for_view",
-      "type" : "ExecutePipeline",
-      "policy" : null,
+      "name" : "Success_Email_GSF_tbl_for_view",
+      "type" : "WebActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
       "dependsOn" : [ {
         "activity" : "CPD_load_tbl_GSF_Daily_WFSIWFBNReport_NEW0",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
-      "userProperties" : null,
-      "state" : null,
       "description" : "Send Mail Task",
-      "onInactiveMarkAs" : null,
       "typeProperties" : {
-        "pipeline" : {
-          "referenceName" : "Generic_email",
-          "type" : "PipelineReference"
+        "method" : "POST",
+        "headers" : {
+          "Content-Type" : "application/json"
         },
-        "waitOnCompletion" : true,
-        "parameters" : {
-          "Pipeline_Name" : {
-            "value" : "@pipeline().Pipeline",
-            "type" : "Expression"
-          }
+        "url" : {
+          "value" : "@pipeline().parameters.SendMail_Url",
+          "type" : "Expression"
+        },
+        "body" : {
+          "from" : "@string((variables('sFROM')))",
+          "to" : "@variables('sTO')",
+          "subject" : "@concat(string((variables('sWFS'))),string((variables('sEnvironment'))),'_',string((variables('sProcess2Name'))),'_SUCCESS')",
+          "body" : "@variables('sRecordLoadedBridge')",
+          "importance" : "Normal",
+          "smtpConnection" : "SMTP",
+          "smtpServer" : "mxtest.wellsfargo.com"
         }
       }
     }, {
@@ -620,17 +699,17 @@
       "type" : "Script",
       "policy" : null,
       "dependsOn" : [ {
-        "activity" : "EP_Failure_Email_GSF_tbl_for_view",
+        "activity" : "Failure_Email_GSF_tbl_for_view",
         "dependencyConditions" : [ "Succeeded" ]
       }, {
-        "activity" : "EP_Success_Email_GSF_tbl_for_view",
+        "activity" : "Success_Email_GSF_tbl_for_view",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1_2",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -691,55 +770,52 @@
         "dataflow" : {
           "referenceName" : "load_bridge_table",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "tblGSFDailyBridgetableReport_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Load_bridge_table_tblGSFDailyBridgetableReport_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
-            "OLEDBSource" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_bridge_table_OLEDBSource_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_bridge_table_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_bridge_table_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
             "tblGSFDailyBridgetableReport" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_bridge_table_tblGSFDailyBridgetableReport_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_bridge_table_tblGSFDailyBridgetableReport_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_bridge_table_tblGSFDailyBridgetableReport_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_bridge_table_tblGSFDailyBridgetableReport_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
+            },
+            "OLEDBSource" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Load_bridge_table_OLEDBSource_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_bridge_table_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_bridge_table_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Load_bridge_table_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
-      "name" : "CPD_Load_bridge_table0",
-      "type" : "Copy",
-      "policy" : null,
+      "name" : "SETVAR_sRecordCountBridge",
+      "type" : "SetVariable",
+      "policy" : {
+        "timeout" : "00:30:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 0,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
       "dependsOn" : [ {
         "activity" : "DF_Load_bridge_table",
         "dependencyConditions" : [ "Failed" ]
@@ -747,15 +823,29 @@
       "state" : null,
       "onInactiveMarkAs" : null,
       "typeProperties" : {
+        "variableName" : "sRecordCountBridge",
+        "value" : "@int(coalesce(activity('DF_Load_bridge_table').output.runStatus.metrics?.RowCountCACHESINK?.rowsWritten, 0))"
+      }
+    }, {
+      "name" : "CPD_Load_bridge_table0",
+      "type" : "Copy",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "DF_Load_bridge_table",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -763,13 +853,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_bridge_table_tblGSFDailyBridgetableReport_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_bridge_table_tblGSFDailyBridgetableReport_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Load_bridge_table_tblGSFDailyBridgetableReport_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -787,26 +878,6 @@
         }
       } ]
     }, {
-      "name" : "SETVAR_sRecordCountBridge",
-      "type" : "SetVariable",
-      "policy" : {
-        "timeout" : "00:30:00",
-        "retry" : 0,
-        "retryIntervalInSeconds" : 0,
-        "secureOutput" : false,
-        "secureInput" : false
-      },
-      "dependsOn" : [ {
-        "activity" : "CPD_Load_bridge_table0",
-        "dependencyConditions" : [ "Failed" ]
-      } ],
-      "state" : null,
-      "onInactiveMarkAs" : null,
-      "typeProperties" : {
-        "variableName" : "sRecordCountBridge",
-        "value" : "@int(coalesce(activity('DF_Load_bridge_table').output.runStatus.metrics?.RowCountCACHESINK?.rowsWritten, 0))"
-      }
-    }, {
       "name" : "ST_End_Failure_Insert_GSF_bridge_table_0",
       "type" : "Script",
       "policy" : null,
@@ -818,14 +889,14 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : " EXEC  sp_ssis_log_insert_update\n @exec_pt  = 'End',\n @proc_pack_nm  =  @{variables('sProcessName')},\n @comment = 'Start Success Email',\n@status = 'Success'",
+            "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nEXEC  sp_ssis_log_insert_update\n @exec_pt  = 'End',\n @proc_pack_nm  =  @sProcessName,\n @comment = 'Start Success Email',\n@status = 'Success';",
             "type" : "Expression"
           }
         } ],
@@ -843,89 +914,99 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : " EXEC  sp_ssis_log_insert_update\n @exec_pt  = 'End',\n @proc_pack_nm  =  @{variables('sProcessName')},\n @comment = 'Start Success Email',\n@status = 'Success'",
+            "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nEXEC  sp_ssis_log_insert_update\n @exec_pt  = 'End',\n @proc_pack_nm  =  @sProcessName,\n @comment = 'Start Success Email',\n@status = 'Success';",
             "type" : "Expression"
           }
         } ],
         "scriptBlockExecutionTimeout" : null
       }
     }, {
-      "name" : "EP_Failure_Email_GSF_Bridge_Table_Load",
-      "type" : "ExecutePipeline",
-      "policy" : null,
+      "name" : "Failure_Email_GSF_Bridge_Table_Load",
+      "type" : "WebActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
       "dependsOn" : [ {
         "activity" : "ST_End_Failure_Insert_GSF_bridge_table_0",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
-      "userProperties" : null,
-      "state" : null,
       "description" : "Send Mail Task",
-      "onInactiveMarkAs" : null,
       "typeProperties" : {
-        "pipeline" : {
-          "referenceName" : "Generic_email",
-          "type" : "PipelineReference"
+        "method" : "POST",
+        "headers" : {
+          "Content-Type" : "application/json"
         },
-        "waitOnCompletion" : true,
-        "parameters" : {
-          "Pipeline_Name" : {
-            "value" : "@pipeline().Pipeline",
-            "type" : "Expression"
-          }
+        "url" : {
+          "value" : "@pipeline().parameters.SendMail_Url",
+          "type" : "Expression"
+        },
+        "body" : {
+          "from" : "@string((variables('sFROM')))",
+          "to" : "@variables('sTO')",
+          "subject" : "@concat(string((variables('sWFS'))),string((variables('sEnvironment'))),'_',string((variables('sProcessName'))),'_FAILURE')",
+          "body" : "@variables('sRecordLoadedBridge')",
+          "importance" : "Normal",
+          "smtpConnection" : "SMTP",
+          "smtpServer" : "mxtest.wellsfargo.com"
         }
       }
     }, {
-      "name" : "EP_Success_Email",
-      "type" : "ExecutePipeline",
-      "policy" : null,
+      "name" : "Success_Email",
+      "type" : "WebActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
       "dependsOn" : [ {
         "activity" : "ST_END_Success_Insert_GSF_bridge_table_0",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
-      "userProperties" : null,
-      "state" : null,
       "description" : "Send Mail Task",
-      "onInactiveMarkAs" : null,
       "typeProperties" : {
-        "pipeline" : {
-          "referenceName" : "Generic_email",
-          "type" : "PipelineReference"
+        "method" : "POST",
+        "headers" : {
+          "Content-Type" : "application/json"
         },
-        "waitOnCompletion" : true,
-        "parameters" : {
-          "Pipeline_Name" : {
-            "value" : "@pipeline().Pipeline",
-            "type" : "Expression"
-          }
+        "url" : {
+          "value" : "@pipeline().parameters.SendMail_Url",
+          "type" : "Expression"
+        },
+        "body" : {
+          "from" : "@string((variables('sFROM')))",
+          "to" : "@variables('sTO')",
+          "subject" : "@concat(string((variables('sWFS'))),string((variables('sEnvironment'))),'_',string((variables('sProcessName'))),'_SUCCESS')",
+          "body" : "@variables('sRecordLoadedBridge')",
+          "importance" : "Normal",
+          "smtpConnection" : "SMTP",
+          "smtpServer" : "mxtest.wellsfargo.com"
         }
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
     "parameters" : {
-      "Load_bridge_table_1_StagingFolderPath" : {
+      "SendMail_Url" : {
         "type" : "String",
         "defaultValue" : ""
       },
-      "load_tbl_GSF_Daily_WFSIWFBNReport_Lifecycle_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Load_bridge_table_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "load_tbl_GSF_Daily_WFSIWFBNReport_NEW_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
+      "p_ArchiveFolder" : {
+        "type" : "string",
+        "defaultValue" : "archive"
       }
     },
     "variables" : {

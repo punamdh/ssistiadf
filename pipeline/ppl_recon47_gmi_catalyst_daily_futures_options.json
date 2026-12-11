@@ -42,6 +42,91 @@
         "firstRowOnly" : true
       }
     }, {
+      "name" : "FRE_FE_Archive_Files",
+      "type" : "ForEach",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "LKP_Fetch_Param",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "items" : {
+          "value" : "@createArray(activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_FormatMonth_FilePath, activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_GMIPEXCHPFCtoEndurProduct_FilePath, activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_LookUpGroup26_FilePath, activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_LookUpGroup29_FilePath, activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_LOOKUPGROUP14_FilePath, activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_LOOKUPGROUP27_FilePath, activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_lOOKUPGROUP9_FilePath, activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_MonthCode_FilePath, activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_TPLUSMOBO_FilePath, activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_Group9EXFCtoStrikeLKPTABLE_FilePath, activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_MONTHCODELKPTABLE_FilePath, activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_MoAccountsareFISTSLKPTABLE_FilePath, activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_PEXCHMappingLKPTABLE_FilePath, activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_ProductLKPTABLE_FilePath, activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_GMICompare_FilePath, activity('LKP_Fetch_Param').output.firstRow.Move_Catalyst_Positions0_0_source_FilePath, activity('LKP_Fetch_Param').output.firstRow.Move_Catalyst_Positions0_0_sink_FilePath, activity('LKP_Fetch_Param').output.firstRow.Move_Catalyst_Positions_0_source_FilePath, activity('LKP_Fetch_Param').output.firstRow.Move_Catalyst_Positions_0_sink_FilePath, activity('LKP_Fetch_Param').output.firstRow.GMI_0_source_FilePath, activity('LKP_Fetch_Param').output.firstRow.GMI_0_sink_FilePath, activity('LKP_Fetch_Param').output.firstRow.Move_GMI_File_0_source_FilePath, activity('LKP_Fetch_Param').output.firstRow.Move_GMI_File_0_sink_FilePath, activity('LKP_Fetch_Param').output.firstRow.GMD_Foreach_Loop_Container_FilePath)",
+          "type" : "Expression"
+        },
+        "activities" : [ {
+          "name" : "CPD_CP_Archive",
+          "type" : "Copy",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "source" : {
+              "type" : "BinarySource",
+              "storeSettings" : {
+                "wildcardFileName" : "*.csv",
+                "type" : "AzureBlobStorageReadSettings",
+                "recursive" : true,
+                "wildcardFolderPath" : {
+                  "value" : "@item()",
+                  "type" : "Expression"
+                },
+                "modifiedDatetimeEnd" : {
+                  "value" : "@adddays(pipeline().TriggerTime, -1, 'yyyy-MM-dd')",
+                  "type" : "Expression"
+                },
+                "deleteFilesAfterCompletion" : true
+              },
+              "formatSettings" : {
+                "type" : "BinaryReadSettings"
+              }
+            },
+            "sink" : {
+              "type" : "BinarySink",
+              "storeSettings" : {
+                "type" : "AzureBlobStorageWriteSettings",
+                "copyBehavior" : "PreserveHierarchy",
+                "metadata" : [ {
+                  "name" : "original_last_modified",
+                  "value" : "$$LASTMODIFIED"
+                } ]
+              }
+            },
+            "enableStaging" : false
+          },
+          "inputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@item()",
+                "type" : "Expression"
+              }
+            }
+          } ],
+          "outputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@concat(pipeline().parameters.p_ArchiveFolder, '/', item())",
+                "type" : "Expression"
+              }
+            }
+          } ]
+        } ],
+        "isSequential" : true
+      }
+    }, {
       "name" : "GMD_Foreach_Loop_Container",
       "type" : "GetMetadata",
       "policy" : {
@@ -52,7 +137,7 @@
         "secureInput" : false
       },
       "dependsOn" : [ {
-        "activity" : "LKP_Fetch_Param",
+        "activity" : "FRE_FE_Archive_Files",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
@@ -97,7 +182,7 @@
         "secureInput" : false
       },
       "dependsOn" : [ {
-        "activity" : "LKP_Fetch_Param",
+        "activity" : "FRE_FE_Archive_Files",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
@@ -168,7 +253,7 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Move_Catalyst_Positions0_0_source_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Move_Catalyst_Positions0_0_source_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
@@ -187,7 +272,7 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Move_Catalyst_Positions0_0_sink_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Move_Catalyst_Positions0_0_sink_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
@@ -265,7 +350,7 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Move_Catalyst_Positions_0_source_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Move_Catalyst_Positions_0_source_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
@@ -284,7 +369,7 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Move_Catalyst_Positions_0_sink_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Move_Catalyst_Positions_0_sink_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
@@ -333,7 +418,7 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Move_GMI_File_0_source_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Move_GMI_File_0_source_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
@@ -352,7 +437,7 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Move_GMI_File_0_sink_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Move_GMI_File_0_sink_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
@@ -412,33 +497,20 @@
           "type" : "DataFlowReference",
           "parameters" : { },
           "datasetParameters" : {
-            "FormatMonth" : {
+            "GMIPEXCHPFCtoEndurProduct" : {
               "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_FormatMonth_ContainerName",
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_GMIPEXCHPFCtoEndurProduct_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_FormatMonth_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_GMIPEXCHPFCtoEndurProduct_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_FormatMonth_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
-            "LookUpGroup26" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_LookUpGroup26_ContainerName",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_GMIPEXCHPFCtoEndurProduct_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
               },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_LookUpGroup26_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_LookUpGroup26_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
+              "ColumnDelimiter" : ","
             },
             "LOOKUPGROUP14" : {
               "Container" : {
@@ -446,27 +518,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_LOOKUPGROUP14_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_LOOKUPGROUP14_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_LOOKUPGROUP14_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
-            },
-            "LookUpGroup29" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_LookUpGroup29_ContainerName",
-                "type" : "Expression"
               },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_LookUpGroup29_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_LookUpGroup29_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
+              "ColumnDelimiter" : ","
             },
             "LOOKUPGROUP27" : {
               "Container" : {
@@ -474,41 +533,29 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_LOOKUPGROUP27_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_LOOKUPGROUP27_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_LOOKUPGROUP27_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
-            "GMIPEXCHPFCtoEndurProduct" : {
+            "LookUpGroup26" : {
               "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_GMIPEXCHPFCtoEndurProduct_ContainerName",
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_LookUpGroup26_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_GMIPEXCHPFCtoEndurProduct_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_LookUpGroup26_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_GMIPEXCHPFCtoEndurProduct_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
-            "MonthCode" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_MonthCode_ContainerName",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_LookUpGroup26_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
               },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_MonthCode_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_MonthCode_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
+              "ColumnDelimiter" : ","
             },
             "lOOKUPGROUP9" : {
               "Container" : {
@@ -516,23 +563,63 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_lOOKUPGROUP9_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_lOOKUPGROUP9_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_lOOKUPGROUP9_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
+            },
+            "MonthCode" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_MonthCode_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_MonthCode_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_MonthCode_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
+            },
+            "FormatMonth" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_FormatMonth_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_FormatMonth_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_FormatMonth_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
+            },
+            "LookUpGroup29" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_LookUpGroup29_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_LookUpGroup29_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.STRIKE_MULTI_MO_ACCTS_2_LookUpGroup29_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.STRIKE_MULTI_MO_ACCTS_2_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "EP_REPL_CREATE_GMI_COMPARE_2",
@@ -584,17 +671,77 @@
           "type" : "DataFlowReference",
           "parameters" : { },
           "datasetParameters" : {
+            "ProductLKPTABLE" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_ProductLKPTABLE_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_ProductLKPTABLE_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_ProductLKPTABLE_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
+            },
+            "GMICompare" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_GMICompare_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_GMICompare_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_GMICompare_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : "|"
+            },
             "TPLUSMOBO" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_TPLUSMOBO_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_TPLUSMOBO_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_TPLUSMOBO_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_TPLUSMOBO_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
+            },
+            "PEXCHMappingLKPTABLE" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_PEXCHMappingLKPTABLE_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_PEXCHMappingLKPTABLE_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_PEXCHMappingLKPTABLE_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
+            },
+            "MoAccountsareFISTSLKPTABLE" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_MoAccountsareFISTSLKPTABLE_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_MoAccountsareFISTSLKPTABLE_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_MoAccountsareFISTSLKPTABLE_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
               },
               "ColumnDelimiter" : ","
@@ -605,42 +752,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_MONTHCODELKPTABLE_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_MONTHCODELKPTABLE_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_MONTHCODELKPTABLE_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
-            },
-            "GMICompare" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_GMICompare_ContainerName",
-                "type" : "Expression"
               },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_GMICompare_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_GMICompare_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              },
-              "ColumnDelimiter" : "|"
-            },
-            "MoAccountsareFISTSLKPTABLE" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_MoAccountsareFISTSLKPTABLE_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_MoAccountsareFISTSLKPTABLE_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_MoAccountsareFISTSLKPTABLE_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
+              "ColumnDelimiter" : ","
             },
             "Group9EXFCtoStrikeLKPTABLE" : {
               "Container" : {
@@ -648,51 +767,18 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_Group9EXFCtoStrikeLKPTABLE_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_Group9EXFCtoStrikeLKPTABLE_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_Group9EXFCtoStrikeLKPTABLE_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
-            },
-            "PEXCHMappingLKPTABLE" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_PEXCHMappingLKPTABLE_ContainerName",
-                "type" : "Expression"
               },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_PEXCHMappingLKPTABLE_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_PEXCHMappingLKPTABLE_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
-            "ProductLKPTABLE" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_ProductLKPTABLE_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_ProductLKPTABLE_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_ProductLKPTABLE_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.CREATE_GMI_COMPARE_2_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_CREATE_GMI_COMPARE_20",
@@ -721,7 +807,7 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_GMICompare_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.CREATE_GMI_COMPARE_2_GMICompare_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
@@ -807,7 +893,7 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.GMI_0_source_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.GMI_0_source_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
@@ -826,7 +912,7 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.GMI_0_sink_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.GMI_0_sink_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
@@ -883,25 +969,34 @@
         },
         "ifFalseActivities" : [ ],
         "ifTrueActivities" : [ {
-          "name" : "EP_Failure_Mail",
-          "type" : "ExecutePipeline",
-          "policy" : null,
+          "name" : "Failure_Mail",
+          "type" : "WebActivity",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
           "dependsOn" : [ ],
-          "userProperties" : null,
-          "state" : null,
           "description" : "Failure Mail",
-          "onInactiveMarkAs" : null,
           "typeProperties" : {
-            "pipeline" : {
-              "referenceName" : "Generic_email",
-              "type" : "PipelineReference"
+            "method" : "POST",
+            "headers" : {
+              "Content-Type" : "application/json"
             },
-            "waitOnCompletion" : true,
-            "parameters" : {
-              "Pipeline_Name" : {
-                "value" : "@pipeline().Pipeline",
-                "type" : "Expression"
-              }
+            "url" : {
+              "value" : "@pipeline().parameters.SendMail_Url",
+              "type" : "Expression"
+            },
+            "body" : {
+              "from" : "@string(variables('sFrom'))",
+              "to" : "@variables('sTO')",
+              "subject" : "@concat(string(variables('sSubject')),'_FAILURE')",
+              "body" : "@variables('sMessage')",
+              "importance" : "Normal",
+              "smtpConnection" : "SMTP",
+              "smtpServer" : "mxtest.wellsfargo.com"
             }
           }
         } ]
@@ -924,41 +1019,50 @@
         },
         "ifFalseActivities" : [ ],
         "ifTrueActivities" : [ {
-          "name" : "EP_Success_Mail",
-          "type" : "ExecutePipeline",
-          "policy" : null,
+          "name" : "Success_Mail",
+          "type" : "WebActivity",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
           "dependsOn" : [ ],
-          "userProperties" : null,
-          "state" : null,
           "description" : "Success Mail",
-          "onInactiveMarkAs" : null,
           "typeProperties" : {
-            "pipeline" : {
-              "referenceName" : "Generic_email",
-              "type" : "PipelineReference"
+            "method" : "POST",
+            "headers" : {
+              "Content-Type" : "application/json"
             },
-            "waitOnCompletion" : true,
-            "parameters" : {
-              "Pipeline_Name" : {
-                "value" : "@pipeline().Pipeline",
-                "type" : "Expression"
-              }
+            "url" : {
+              "value" : "@pipeline().parameters.SendMail_Url",
+              "type" : "Expression"
+            },
+            "body" : {
+              "from" : "@string(variables('sFrom'))",
+              "to" : "@variables('sTO')",
+              "subject" : "@concat(string(variables('sSubject')),'_SUCCESS')",
+              "body" : "@variables('sMessage')",
+              "importance" : "Normal",
+              "smtpConnection" : "SMTP",
+              "smtpServer" : "mxtest.wellsfargo.com"
             }
           }
         } ]
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
     "parameters" : {
-      "CREATE_GMI_COMPARE_2_StagingFolderPath" : {
+      "SendMail_Url" : {
         "type" : "String",
         "defaultValue" : ""
       },
-      "STRIKE_MULTI_MO_ACCTS_2_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
+      "p_ArchiveFolder" : {
+        "type" : "string",
+        "defaultValue" : "archive"
       }
     },
     "variables" : {

@@ -42,18 +42,103 @@
         "firstRowOnly" : true
       }
     }, {
-      "name" : "ST_truncate_tbl_Catalyst_Cass_Control_OutrightCanc",
-      "type" : "Script",
+      "name" : "FRE_FE_Archive_Files",
+      "type" : "ForEach",
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "LKP_Fetch_Param",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "items" : {
+          "value" : "@createArray(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_DateChange_fromtblCatalystCassControlDateChange_FilePath, activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_DateChange_PreventDuplicateLookupLKPTABLE_FilePath, activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_DateChange_totblCatalystCassControlDateChangeArch_FilePath, activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_OutrightCancels_fromtblCatalystCassControlOutrightCancels_FilePath, activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_OutrightCancels_PreventDuplicateLookupLKPTABLE_FilePath, activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_OutrightCancels_totblCatalystCassControlOutrightCancelsArch_FilePath, activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_WrongAccountNumb_fromtblCatalystCassControlWrongAccountNumber_FilePath, activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_WrongAccountNumb_PreventDuplicateLookupLKPTABLE_FilePath, activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_WrongAccountNumb_totblCatalystCassControlWrongAccountNumberArch_FilePath, activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_DateChange_fromtblCatalystTrade_FilePath, activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_DateChange_totblCatalystCassControlDateChange_FilePath, activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_OutrightCancels_fromtblCatalyst_FilePath, activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_OutrightCancels_totblCatalystCassControlOutrightCancels_FilePath, activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_WrongAccountNumber_fromtblCatalystTrade_FilePath, activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_WrongAccountNumber_totblCatalystCassControlWrongAccountNumber_FilePath)",
+          "type" : "Expression"
+        },
+        "activities" : [ {
+          "name" : "CPD_CP_Archive",
+          "type" : "Copy",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "source" : {
+              "type" : "BinarySource",
+              "storeSettings" : {
+                "wildcardFileName" : "*.csv",
+                "type" : "AzureBlobStorageReadSettings",
+                "recursive" : true,
+                "wildcardFolderPath" : {
+                  "value" : "@item()",
+                  "type" : "Expression"
+                },
+                "modifiedDatetimeEnd" : {
+                  "value" : "@adddays(pipeline().TriggerTime, -1, 'yyyy-MM-dd')",
+                  "type" : "Expression"
+                },
+                "deleteFilesAfterCompletion" : true
+              },
+              "formatSettings" : {
+                "type" : "BinaryReadSettings"
+              }
+            },
+            "sink" : {
+              "type" : "BinarySink",
+              "storeSettings" : {
+                "type" : "AzureBlobStorageWriteSettings",
+                "copyBehavior" : "PreserveHierarchy",
+                "metadata" : [ {
+                  "name" : "original_last_modified",
+                  "value" : "$$LASTMODIFIED"
+                } ]
+              }
+            },
+            "enableStaging" : false
+          },
+          "inputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@item()",
+                "type" : "Expression"
+              }
+            }
+          } ],
+          "outputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@concat(pipeline().parameters.p_ArchiveFolder, '/', item())",
+                "type" : "Expression"
+              }
+            }
+          } ]
+        } ],
+        "isSequential" : true
+      }
+    }, {
+      "name" : "ST_truncate_tbl_Catalyst_Cass_Control_OutrightCanc",
+      "type" : "Script",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "FRE_FE_Archive_Files",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -114,12 +199,7 @@
         "dataflow" : {
           "referenceName" : "get_tbl_catalyst_cass_control_outrightcancels",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "totblCatalystCassControlOutrightCancels_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_OutrightCancels_totblCatalystCassControlOutrightCancels_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
             "fromtblCatalyst" : {
               "Container" : {
@@ -127,13 +207,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_OutrightCancels_fromtblCatalyst_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_OutrightCancels_fromtblCatalyst_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_OutrightCancels_fromtblCatalyst_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
             "totblCatalystCassControlOutrightCancels" : {
               "Container" : {
@@ -141,23 +222,18 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_OutrightCancels_totblCatalystCassControlOutrightCancels_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_OutrightCancels_totblCatalystCassControlOutrightCancels_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_OutrightCancels_totblCatalystCassControlOutrightCancels_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Get_tbl_Catalyst_Cass_Control_OutrightCancels_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Get_tbl_Catalyst_Cass_Control_OutrightCancels0",
@@ -165,20 +241,20 @@
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "DF_Get_tbl_Catalyst_Cass_Control_OutrightCancels",
-        "dependencyConditions" : [ "Failed" ]
+        "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -186,13 +262,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_OutrightCancels_totblCatalystCassControlOutrightCancels_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_OutrightCancels_totblCatalystCassControlOutrightCancels_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_OutrightCancels_totblCatalystCassControlOutrightCancels_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -257,40 +334,22 @@
         "dataflow" : {
           "referenceName" : "archive_tbl_catalyst_cass_control_outrightcancels",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "totblCatalystCassControlOutrightCancelsArch_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_OutrightCancels_totblCatalystCassControlOutrightCancelsArch_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
-            "PreventDuplicateLookupLKPTABLE" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_OutrightCancels_PreventDuplicateLookupLKPTABLE_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_OutrightCancels_PreventDuplicateLookupLKPTABLE_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_OutrightCancels_PreventDuplicateLookupLKPTABLE_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
             "totblCatalystCassControlOutrightCancelsArch" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_OutrightCancels_totblCatalystCassControlOutrightCancelsArch_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_OutrightCancels_totblCatalystCassControlOutrightCancelsArch_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_OutrightCancels_totblCatalystCassControlOutrightCancelsArch_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_OutrightCancels_totblCatalystCassControlOutrightCancelsArch_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
             "fromtblCatalystCassControlOutrightCancels" : {
               "Container" : {
@@ -298,23 +357,33 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_OutrightCancels_fromtblCatalystCassControlOutrightCancels_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_OutrightCancels_fromtblCatalystCassControlOutrightCancels_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_OutrightCancels_fromtblCatalystCassControlOutrightCancels_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
+            },
+            "PreventDuplicateLookupLKPTABLE" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_OutrightCancels_PreventDuplicateLookupLKPTABLE_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_OutrightCancels_PreventDuplicateLookupLKPTABLE_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_OutrightCancels_PreventDuplicateLookupLKPTABLE_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.archive_tbl_Catalyst_Cass_Control_OutrightCancels_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_archive_tbl_Catalyst_Cass_Control_OutrightCanc",
@@ -328,14 +397,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -343,13 +412,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_OutrightCancels_totblCatalystCassControlOutrightCancelsArch_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_OutrightCancels_totblCatalystCassControlOutrightCancelsArch_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_OutrightCancels_totblCatalystCassControlOutrightCancelsArch_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -378,7 +448,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -439,50 +509,41 @@
         "dataflow" : {
           "referenceName" : "get_tbl_catalyst_cass_control_datechange",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "totblCatalystCassControlDateChange_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_DateChange_totblCatalystCassControlDateChange_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
-            "fromtblCatalystTrade" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_DateChange_fromtblCatalystTrade_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_DateChange_fromtblCatalystTrade_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_DateChange_fromtblCatalystTrade_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
             "totblCatalystCassControlDateChange" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_DateChange_totblCatalystCassControlDateChange_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_DateChange_totblCatalystCassControlDateChange_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_DateChange_totblCatalystCassControlDateChange_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_DateChange_totblCatalystCassControlDateChange_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
+            },
+            "fromtblCatalystTrade" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_DateChange_fromtblCatalystTrade_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_DateChange_fromtblCatalystTrade_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_DateChange_fromtblCatalystTrade_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Get_tbl_Catalyst_Cass_Control_DateChange_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Get_tbl_Catalyst_Cass_Control_DateChange0",
@@ -490,20 +551,20 @@
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "DF_Get_tbl_Catalyst_Cass_Control_DateChange",
-        "dependencyConditions" : [ "Failed" ]
+        "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -511,13 +572,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_DateChange_totblCatalystCassControlDateChange_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_DateChange_totblCatalystCassControlDateChange_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_DateChange_totblCatalystCassControlDateChange_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -582,26 +644,22 @@
         "dataflow" : {
           "referenceName" : "archive_tbl_catalyst_cass_control_datechange",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "totblCatalystCassControlDateChangeArch_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_DateChange_totblCatalystCassControlDateChangeArch_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
-            "PreventDuplicateLookupLKPTABLE" : {
+            "fromtblCatalystCassControlDateChange" : {
               "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_DateChange_PreventDuplicateLookupLKPTABLE_ContainerName",
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_DateChange_fromtblCatalystCassControlDateChange_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_DateChange_PreventDuplicateLookupLKPTABLE_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_DateChange_fromtblCatalystCassControlDateChange_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_DateChange_PreventDuplicateLookupLKPTABLE_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_DateChange_fromtblCatalystCassControlDateChange_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
             "totblCatalystCassControlDateChangeArch" : {
               "Container" : {
@@ -609,37 +667,33 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_DateChange_totblCatalystCassControlDateChangeArch_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_DateChange_totblCatalystCassControlDateChangeArch_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_DateChange_totblCatalystCassControlDateChangeArch_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
-            "fromtblCatalystCassControlDateChange" : {
+            "PreventDuplicateLookupLKPTABLE" : {
               "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_DateChange_fromtblCatalystCassControlDateChange_ContainerName",
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_DateChange_PreventDuplicateLookupLKPTABLE_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_DateChange_fromtblCatalystCassControlDateChange_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_DateChange_PreventDuplicateLookupLKPTABLE_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_DateChange_fromtblCatalystCassControlDateChange_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_DateChange_PreventDuplicateLookupLKPTABLE_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.archive_tbl_Catalyst_Cass_Control_DateChange_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_archive_tbl_Catalyst_Cass_Control_DateChange0",
@@ -653,14 +707,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -668,13 +722,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_DateChange_totblCatalystCassControlDateChangeArch_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_DateChange_totblCatalystCassControlDateChangeArch_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_DateChange_totblCatalystCassControlDateChangeArch_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -703,7 +758,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -764,12 +819,7 @@
         "dataflow" : {
           "referenceName" : "get_tbl_catalyst_cass_control_wrongaccountnumber",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "totblCatalystCassControlWrongAccountNumber_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_WrongAccountNumber_totblCatalystCassControlWrongAccountNumber_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
             "fromtblCatalystTrade" : {
               "Container" : {
@@ -777,13 +827,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_WrongAccountNumber_fromtblCatalystTrade_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_WrongAccountNumber_fromtblCatalystTrade_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_WrongAccountNumber_fromtblCatalystTrade_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
             "totblCatalystCassControlWrongAccountNumber" : {
               "Container" : {
@@ -791,23 +842,18 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_WrongAccountNumber_totblCatalystCassControlWrongAccountNumber_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_WrongAccountNumber_totblCatalystCassControlWrongAccountNumber_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_WrongAccountNumber_totblCatalystCassControlWrongAccountNumber_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Get_tbl_Catalyst_Cass_Control_WrongAccountNumber_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Get_tbl_Catalyst_Cass_Control_WrongAccountNumb",
@@ -815,20 +861,20 @@
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "DF_Get_tbl_Catalyst_Cass_Control_WrongAccountNumbe",
-        "dependencyConditions" : [ "Failed" ]
+        "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -836,13 +882,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_WrongAccountNumber_totblCatalystCassControlWrongAccountNumber_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_WrongAccountNumber_totblCatalystCassControlWrongAccountNumber_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_tbl_Catalyst_Cass_Control_WrongAccountNumber_totblCatalystCassControlWrongAccountNumber_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -907,12 +954,7 @@
         "dataflow" : {
           "referenceName" : "archive_tbl_catalyst_cass_control_wrongaccountnumb",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "totblCatalystCassControlWrongAccountNumberArch_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_WrongAccountNumb_totblCatalystCassControlWrongAccountNumberArch_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
             "PreventDuplicateLookupLKPTABLE" : {
               "Container" : {
@@ -920,13 +962,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_WrongAccountNumb_PreventDuplicateLookupLKPTABLE_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_WrongAccountNumb_PreventDuplicateLookupLKPTABLE_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_WrongAccountNumb_PreventDuplicateLookupLKPTABLE_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
             "fromtblCatalystCassControlWrongAccountNumber" : {
               "Container" : {
@@ -934,13 +977,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_WrongAccountNumb_fromtblCatalystCassControlWrongAccountNumber_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_WrongAccountNumb_fromtblCatalystCassControlWrongAccountNumber_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_WrongAccountNumb_fromtblCatalystCassControlWrongAccountNumber_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
             "totblCatalystCassControlWrongAccountNumberArch" : {
               "Container" : {
@@ -948,23 +992,18 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_WrongAccountNumb_totblCatalystCassControlWrongAccountNumberArch_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_WrongAccountNumb_totblCatalystCassControlWrongAccountNumberArch_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_WrongAccountNumb_totblCatalystCassControlWrongAccountNumberArch_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.archive_tbl_Catalyst_Cass_Control_WrongAccountNumb_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_archive_tbl_Catalyst_Cass_Control_WrongAccount",
@@ -972,20 +1011,20 @@
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "DF_archive_tbl_Catalyst_Cass_Control_WrongAccountN",
-        "dependencyConditions" : [ "Failed" ]
+        "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -993,13 +1032,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_WrongAccountNumb_totblCatalystCassControlWrongAccountNumberArch_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_WrongAccountNumb_totblCatalystCassControlWrongAccountNumberArch_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_tbl_Catalyst_Cass_Control_WrongAccountNumb_totblCatalystCassControlWrongAccountNumberArch_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -1051,7 +1091,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1_2",
+        "referenceName" : "ls_sqlserver_utility_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -1075,6 +1115,24 @@
         "secureInput" : false
       },
       "dependsOn" : [ {
+        "activity" : "DF_archive_tbl_Catalyst_Cass_Control_DateChange",
+        "dependencyConditions" : [ "Failed" ]
+      }, {
+        "activity" : "DF_Get_tbl_Catalyst_Cass_Control_DateChange",
+        "dependencyConditions" : [ "Failed" ]
+      }, {
+        "activity" : "DF_archive_tbl_Catalyst_Cass_Control_OutrightCance",
+        "dependencyConditions" : [ "Failed" ]
+      }, {
+        "activity" : "DF_Get_tbl_Catalyst_Cass_Control_OutrightCancels",
+        "dependencyConditions" : [ "Failed" ]
+      }, {
+        "activity" : "DF_archive_tbl_Catalyst_Cass_Control_WrongAccountN",
+        "dependencyConditions" : [ "Failed" ]
+      }, {
+        "activity" : "DF_Get_tbl_Catalyst_Cass_Control_WrongAccountNumbe",
+        "dependencyConditions" : [ "Failed" ]
+      }, {
         "activity" : "ST_Send_Success_Email_0",
         "dependencyConditions" : [ "Failed" ]
       }, {
@@ -1085,24 +1143,6 @@
         "dependencyConditions" : [ "Failed" ]
       }, {
         "activity" : "ST_truncate_tbl_Catalyst_Cass_Control_WrongAccount",
-        "dependencyConditions" : [ "Failed" ]
-      }, {
-        "activity" : "CPD_archive_tbl_Catalyst_Cass_Control_DateChange0",
-        "dependencyConditions" : [ "Failed" ]
-      }, {
-        "activity" : "CPD_archive_tbl_Catalyst_Cass_Control_OutrightCanc",
-        "dependencyConditions" : [ "Failed" ]
-      }, {
-        "activity" : "CPD_archive_tbl_Catalyst_Cass_Control_WrongAccount",
-        "dependencyConditions" : [ "Failed" ]
-      }, {
-        "activity" : "CPD_Get_tbl_Catalyst_Cass_Control_DateChange0",
-        "dependencyConditions" : [ "Failed" ]
-      }, {
-        "activity" : "CPD_Get_tbl_Catalyst_Cass_Control_OutrightCancels0",
-        "dependencyConditions" : [ "Failed" ]
-      }, {
-        "activity" : "CPD_Get_tbl_Catalyst_Cass_Control_WrongAccountNumb",
         "dependencyConditions" : [ "Failed" ]
       } ],
       "state" : null,
@@ -1126,7 +1166,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1_2",
+        "referenceName" : "ls_sqlserver_utility_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -1141,32 +1181,12 @@
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
     "parameters" : {
-      "archive_tbl_Catalyst_Cass_Control_WrongAccountNumb_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "archive_tbl_Catalyst_Cass_Control_OutrightCancels_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "archive_tbl_Catalyst_Cass_Control_DateChange_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Get_tbl_Catalyst_Cass_Control_WrongAccountNumber_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Get_tbl_Catalyst_Cass_Control_OutrightCancels_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Get_tbl_Catalyst_Cass_Control_DateChange_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
+      "p_ArchiveFolder" : {
+        "type" : "string",
+        "defaultValue" : "archive"
       }
     },
     "variables" : {

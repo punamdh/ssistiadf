@@ -27,14 +27,14 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
             "scripts" : [ {
               "type" : "NonQuery",
               "text" : {
-                "value" : "EXEC  sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  =  @{variables('sProcessName')},\n @comment = @{variables('sCommentINT')},\n@status = 'Success',\n@num_of_records = @{variables('iRowCountINT')},\n@actual_records = @{variables('iActualRowLoadedINT')},\n@FileName= 'NA'\n\n",
+                "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sCommentINT NVARCHAR(MAX);\nDECLARE @iRowCountINT INT;\nDECLARE @iActualRowLoadedINT INT;\nEXEC  sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  =  @sProcessName,\n @comment = @sCommentINT,\n@status = 'Success',\n@num_of_records = @iRowCountINT,\n@actual_records = @iActualRowLoadedINT,\n@FileName= 'NA';",
                 "type" : "Expression"
               }
             } ],
@@ -52,14 +52,14 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
             "scripts" : [ {
               "type" : "NonQuery",
               "text" : {
-                "value" : "EXEC  sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  =  @{variables('sProcessName')},\n @comment = @{variables('sCommentST4')},\n@status = 'Success',\n@num_of_records = 0,\n@actual_records = -1,\n@FileName= 'NA'\n\n",
+                "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sCommentST4 NVARCHAR(MAX);\nEXEC  sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  =  @sProcessName,\n @comment = @sCommentST4,\n@status = 'Success',\n@num_of_records = 0,\n@actual_records = -1,\n@FileName= 'NA';",
                 "type" : "Expression"
               }
             } ],
@@ -77,14 +77,14 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
             "scripts" : [ {
               "type" : "NonQuery",
               "text" : {
-                "value" : "execute sp_upd_GMI_Fee_Recon_NFA_EOM \n@EOM = @{variables('dStartPreviousMonth')}",
+                "value" : "DECLARE @dStartPreviousMonth DATETIME2;\nexecute sp_upd_GMI_Fee_Recon_NFA_EOM \n@EOM = @dStartPreviousMonth;",
                 "type" : "Expression"
               }
             } ],
@@ -111,28 +111,37 @@
             "parameters" : { }
           }
         }, {
-          "name" : "EP_Failure_Mail_INT_NFA",
-          "type" : "ExecutePipeline",
-          "policy" : null,
+          "name" : "Failure_Mail_INT_NFA",
+          "type" : "WebActivity",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
           "dependsOn" : [ {
             "activity" : "ST_End_-_LOG_Failure_Container_3_0",
             "dependencyConditions" : [ "Succeeded" ]
           } ],
-          "userProperties" : null,
-          "state" : null,
           "description" : "Failure",
-          "onInactiveMarkAs" : null,
           "typeProperties" : {
-            "pipeline" : {
-              "referenceName" : "Generic_email",
-              "type" : "PipelineReference"
+            "method" : "POST",
+            "headers" : {
+              "Content-Type" : "application/json"
             },
-            "waitOnCompletion" : true,
-            "parameters" : {
-              "Pipeline_Name" : {
-                "value" : "@pipeline().Pipeline",
-                "type" : "Expression"
-              }
+            "url" : {
+              "value" : "@pipeline().parameters.SendMail_Url",
+              "type" : "Expression"
+            },
+            "body" : {
+              "from" : "@variables('sFROM')",
+              "to" : "@variables('sTO')",
+              "subject" : "@concat(variables('sSubject'),'_FAILURE')",
+              "body" : "@variables('sMsgFailINT')",
+              "importance" : "Normal",
+              "smtpConnection" : "SMTP",
+              "smtpServer" : "mxtest.wellsfargo.com"
             }
           }
         }, {
@@ -147,14 +156,14 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
             "scripts" : [ {
               "type" : "NonQuery",
               "text" : {
-                "value" : "EXEC  sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  =  @{variables('sProcessName')},\n @comment = @{variables('sCommentUpdate')},\n@status = 'Success',\n@num_of_records = @{variables('iUpdateFailure')},\n@actual_records = @{variables('iUpdateSuccess')},\n@FileName= 'NA'\n\n",
+                "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sCommentUpdate NVARCHAR(MAX);\nDECLARE @iUpdateFailure INT;\nDECLARE @iUpdateSuccess INT;\nEXEC  sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  =  @sProcessName,\n @comment = @sCommentUpdate,\n@status = 'Success',\n@num_of_records = @iUpdateFailure,\n@actual_records = @iUpdateSuccess,\n@FileName= 'NA';",
                 "type" : "Expression"
               }
             } ],
@@ -172,51 +181,64 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
             "scripts" : [ {
               "type" : "NonQuery",
               "text" : {
-                "value" : "EXEC  sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  =  @{variables('sProcessName')},\n @comment = @{variables('sCommentUpdate')},\n@status = 'Success',\n@num_of_records = @{variables('iUpdateSuccess')},\n@actual_records = @{variables('iUpdateSuccess')},\n@FileName= 'NA'\n\n",
+                "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sCommentUpdate NVARCHAR(MAX);\nDECLARE @iUpdateSuccess INT;\nEXEC  sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  =  @sProcessName,\n @comment = @sCommentUpdate,\n@status = 'Success',\n@num_of_records = @iUpdateSuccess,\n@actual_records = @iUpdateSuccess,\n@FileName= 'NA';",
                 "type" : "Expression"
               }
             } ],
             "scriptBlockExecutionTimeout" : null
           }
         }, {
-          "name" : "EP_Failure_Mail_INT",
-          "type" : "ExecutePipeline",
-          "policy" : null,
+          "name" : "Failure_Mail_INT",
+          "type" : "WebActivity",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
           "dependsOn" : [ {
             "activity" : "ST_End_-_LOG_Failure_Update_0",
             "dependencyConditions" : [ "Succeeded" ]
           } ],
-          "userProperties" : null,
-          "state" : null,
           "description" : "Failure",
-          "onInactiveMarkAs" : null,
           "typeProperties" : {
-            "pipeline" : {
-              "referenceName" : "Generic_email",
-              "type" : "PipelineReference"
+            "method" : "POST",
+            "headers" : {
+              "Content-Type" : "application/json"
             },
-            "waitOnCompletion" : true,
-            "parameters" : {
-              "Pipeline_Name" : {
-                "value" : "@pipeline().Pipeline",
-                "type" : "Expression"
-              }
+            "url" : {
+              "value" : "@pipeline().parameters.SendMail_Url",
+              "type" : "Expression"
+            },
+            "body" : {
+              "from" : "@variables('sFROM')",
+              "to" : "@variables('sTO')",
+              "subject" : "@concat(variables('sSubject'),'_FAILURE')",
+              "body" : "@variables('sMsgFailINT')",
+              "importance" : "Normal",
+              "smtpConnection" : "SMTP",
+              "smtpServer" : "mxtest.wellsfargo.com"
             }
           }
         } ]
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
     "parameters" : {
+      "SendMail_Url" : {
+        "type" : "String",
+        "defaultValue" : ""
+      },
       "iRowCountINT" : {
         "type" : "String",
         "defaultValue" : ""

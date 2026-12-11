@@ -42,18 +42,103 @@
         "firstRowOnly" : true
       }
     }, {
-      "name" : "ST_truncate_tbl_Catalyst_Monthly_Trades_Paris_0",
-      "type" : "Script",
+      "name" : "FRE_FE_Archive_Files",
+      "type" : "ForEach",
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "LKP_Fetch_Param",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "items" : {
+          "value" : "@createArray(activity('LKP_Fetch_Param').output.firstRow.archive_captured_trades_1_fromtblCatalystEtfTradeAlert1_FilePath, activity('LKP_Fetch_Param').output.firstRow.archive_captured_trades_1_totblCatalystEtfTradeAlertArch_FilePath, activity('LKP_Fetch_Param').output.firstRow.Export_Data_to_NAS_1_FromtblCatalystEtfTradeAlert1_FilePath, activity('LKP_Fetch_Param').output.firstRow.Export_Data_to_NAS_1_FlatFileDestination_FilePath, activity('LKP_Fetch_Param').output.firstRow.Get_Catalyst_Monthly_Trades_Paris_Data_fromtblCatalystTrade_FilePath, activity('LKP_Fetch_Param').output.firstRow.Get_Catalyst_Monthly_Trades_Paris_Data_totblCatalystMonthlyTradesParis_FilePath)",
+          "type" : "Expression"
+        },
+        "activities" : [ {
+          "name" : "CPD_CP_Archive",
+          "type" : "Copy",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "source" : {
+              "type" : "BinarySource",
+              "storeSettings" : {
+                "wildcardFileName" : "*.csv",
+                "type" : "AzureBlobStorageReadSettings",
+                "recursive" : true,
+                "wildcardFolderPath" : {
+                  "value" : "@item()",
+                  "type" : "Expression"
+                },
+                "modifiedDatetimeEnd" : {
+                  "value" : "@adddays(pipeline().TriggerTime, -1, 'yyyy-MM-dd')",
+                  "type" : "Expression"
+                },
+                "deleteFilesAfterCompletion" : true
+              },
+              "formatSettings" : {
+                "type" : "BinaryReadSettings"
+              }
+            },
+            "sink" : {
+              "type" : "BinarySink",
+              "storeSettings" : {
+                "type" : "AzureBlobStorageWriteSettings",
+                "copyBehavior" : "PreserveHierarchy",
+                "metadata" : [ {
+                  "name" : "original_last_modified",
+                  "value" : "$$LASTMODIFIED"
+                } ]
+              }
+            },
+            "enableStaging" : false
+          },
+          "inputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@item()",
+                "type" : "Expression"
+              }
+            }
+          } ],
+          "outputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@concat(pipeline().parameters.p_ArchiveFolder, '/', item())",
+                "type" : "Expression"
+              }
+            }
+          } ]
+        } ],
+        "isSequential" : true
+      }
+    }, {
+      "name" : "ST_truncate_tbl_Catalyst_Monthly_Trades_Paris_0",
+      "type" : "Script",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "FRE_FE_Archive_Files",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -114,50 +199,41 @@
         "dataflow" : {
           "referenceName" : "get_catalyst_monthly_trades_paris_data",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "totblCatalystMonthlyTradesParis_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Get_Catalyst_Monthly_Trades_Paris_Data_totblCatalystMonthlyTradesParis_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
-            "fromtblCatalystTrade" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Get_Catalyst_Monthly_Trades_Paris_Data_fromtblCatalystTrade_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Catalyst_Monthly_Trades_Paris_Data_fromtblCatalystTrade_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Catalyst_Monthly_Trades_Paris_Data_fromtblCatalystTrade_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
             "totblCatalystMonthlyTradesParis" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.Get_Catalyst_Monthly_Trades_Paris_Data_totblCatalystMonthlyTradesParis_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Catalyst_Monthly_Trades_Paris_Data_totblCatalystMonthlyTradesParis_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Catalyst_Monthly_Trades_Paris_Data_totblCatalystMonthlyTradesParis_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Catalyst_Monthly_Trades_Paris_Data_totblCatalystMonthlyTradesParis_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
+            },
+            "fromtblCatalystTrade" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Get_Catalyst_Monthly_Trades_Paris_Data_fromtblCatalystTrade_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Catalyst_Monthly_Trades_Paris_Data_fromtblCatalystTrade_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Catalyst_Monthly_Trades_Paris_Data_fromtblCatalystTrade_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Get_Catalyst_Monthly_Trades_Paris_Data_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Get_Catalyst_Monthly_Trades_Paris_Data0",
@@ -165,20 +241,20 @@
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "DF_Get_Catalyst_Monthly_Trades_Paris_Data",
-        "dependencyConditions" : [ "Failed" ]
+        "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -186,13 +262,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Catalyst_Monthly_Trades_Paris_Data_totblCatalystMonthlyTradesParis_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Catalyst_Monthly_Trades_Paris_Data_totblCatalystMonthlyTradesParis_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Catalyst_Monthly_Trades_Paris_Data_totblCatalystMonthlyTradesParis_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -257,12 +334,7 @@
         "dataflow" : {
           "referenceName" : "archive_captured_trades_1",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "totblCatalystEtfTradeAlertArch_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.archive_captured_trades_1_totblCatalystEtfTradeAlertArch_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
             "totblCatalystEtfTradeAlertArch" : {
               "Container" : {
@@ -270,13 +342,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_captured_trades_1_totblCatalystEtfTradeAlertArch_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_captured_trades_1_totblCatalystEtfTradeAlertArch_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_captured_trades_1_totblCatalystEtfTradeAlertArch_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
             "fromtblCatalystEtfTradeAlert1" : {
               "Container" : {
@@ -284,23 +357,18 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_captured_trades_1_fromtblCatalystEtfTradeAlert1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_captured_trades_1_fromtblCatalystEtfTradeAlert1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_captured_trades_1_fromtblCatalystEtfTradeAlert1_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.archive_captured_trades_1_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_archive_captured_trades_10",
@@ -308,20 +376,20 @@
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "DF_archive_captured_trades_1",
-        "dependencyConditions" : [ "Failed" ]
+        "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : "Inactive",
       "onInactiveMarkAs" : "Succeeded",
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -329,13 +397,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_captured_trades_1_totblCatalystEtfTradeAlertArch_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_captured_trades_1_totblCatalystEtfTradeAlertArch_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.archive_captured_trades_1_totblCatalystEtfTradeAlertArch_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -372,7 +441,7 @@
         "source" : {
           "type" : "AzureSqlSource",
           "sqlReaderStoredProcedureName" : null,
-          "sqlReaderQuery" : "ASTFieldExpression{expression=null, name='sSQLSelectAlertData'}",
+          "sqlReaderQuery" : "@variables('sSQLSelectAlertData')",
           "storedProcedureParameters" : null,
           "queryTimeout" : "02:00:00",
           "partitionOption" : "None"
@@ -463,7 +532,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1_2",
+            "referenceName" : "ls_sqlserver_utility_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -529,13 +598,28 @@
           "type" : "DataFlowReference",
           "parameters" : { },
           "datasetParameters" : {
+            "FromtblCatalystEtfTradeAlert1" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Export_Data_to_NAS_1_FromtblCatalystEtfTradeAlert1_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_Data_to_NAS_1_FromtblCatalystEtfTradeAlert1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_Data_to_NAS_1_FromtblCatalystEtfTradeAlert1_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
+            },
             "FlatFileDestination" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.Export_Data_to_NAS_1_FlatFileDestination_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_Data_to_NAS_1_FlatFileDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_Data_to_NAS_1_FlatFileDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
@@ -543,29 +627,59 @@
                 "type" : "Expression"
               },
               "ColumnDelimiter" : "|"
-            },
-            "FromtblCatalystEtfTradeAlert1" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Export_Data_to_NAS_1_FromtblCatalystEtfTradeAlert1_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_Data_to_NAS_1_FromtblCatalystEtfTradeAlert1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_Data_to_NAS_1_FromtblCatalystEtfTradeAlert1_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Export_Data_to_NAS_1_StagingFolderPath",
-            "type" : "Expression"
-          }
+        "compute" : null
+      }
+    }, {
+      "name" : "Send_Failure_EMail_Task",
+      "type" : "WebActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
+      "dependsOn" : [ {
+        "activity" : "DF_Export_Data_to_NAS_1",
+        "dependencyConditions" : [ "Failed" ]
+      }, {
+        "activity" : "DF_Get_Catalyst_Monthly_Trades_Paris_Data",
+        "dependencyConditions" : [ "Failed" ]
+      }, {
+        "activity" : "DF_archive_captured_trades_1",
+        "dependencyConditions" : [ "Failed" ]
+      }, {
+        "activity" : "LKP_Get_alert_data_0",
+        "dependencyConditions" : [ "Failed" ]
+      }, {
+        "activity" : "ST_truncate_tbl_Catalyst_Monthly_Trades_Paris_0",
+        "dependencyConditions" : [ "Failed" ]
+      }, {
+        "activity" : "FRE_Foreach_Loop_Container_0",
+        "dependencyConditions" : [ "Failed" ]
+      } ],
+      "state" : "Inactive",
+      "description" : "Send Mail Task",
+      "onInactiveMarkAs" : "Succeeded",
+      "typeProperties" : {
+        "method" : "POST",
+        "headers" : {
+          "Content-Type" : "application/json"
+        },
+        "url" : {
+          "value" : "@pipeline().parameters.SendMail_Url",
+          "type" : "Expression"
+        },
+        "body" : {
+          "from" : "WFSRS@wellsfargo.com",
+          "to" : "WFSRS@wellsfargo.com",
+          "subject" : "@concat('WFSR&S_ProcessAlert_',variables('sEnvironment'),'_',variables('sProcessName'),'_FAILURE')",
+          "importance" : "Normal",
+          "smtpConnection" : "SMTP",
+          "smtpServer" : "mxtest.wellsfargo.com"
         }
       }
     }, {
@@ -574,7 +688,7 @@
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "DF_Export_Data_to_NAS_1",
-        "dependencyConditions" : [ "Failed" ]
+        "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : "Inactive",
       "onInactiveMarkAs" : "Succeeded",
@@ -595,7 +709,7 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_Data_to_NAS_1_FlatFileDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Export_Data_to_NAS_1_FlatFileDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
@@ -619,62 +733,18 @@
           }
         }
       } ]
-    }, {
-      "name" : "EP_Send_Failure_EMail_Task",
-      "type" : "ExecutePipeline",
-      "policy" : null,
-      "dependsOn" : [ {
-        "activity" : "LKP_Get_alert_data_0",
-        "dependencyConditions" : [ "Failed" ]
-      }, {
-        "activity" : "ST_truncate_tbl_Catalyst_Monthly_Trades_Paris_0",
-        "dependencyConditions" : [ "Failed" ]
-      }, {
-        "activity" : "FRE_Foreach_Loop_Container_0",
-        "dependencyConditions" : [ "Failed" ]
-      }, {
-        "activity" : "CPD_archive_captured_trades_10",
-        "dependencyConditions" : [ "Failed" ]
-      }, {
-        "activity" : "CPD_Export_Data_to_NAS_10",
-        "dependencyConditions" : [ "Failed" ]
-      }, {
-        "activity" : "CPD_Get_Catalyst_Monthly_Trades_Paris_Data0",
-        "dependencyConditions" : [ "Failed" ]
-      } ],
-      "userProperties" : null,
-      "state" : "Inactive",
-      "description" : "Send Mail Task",
-      "onInactiveMarkAs" : "Succeeded",
-      "typeProperties" : {
-        "pipeline" : {
-          "referenceName" : "Generic_email",
-          "type" : "PipelineReference"
-        },
-        "waitOnCompletion" : true,
-        "parameters" : {
-          "Pipeline_Name" : {
-            "value" : "@pipeline().Pipeline",
-            "type" : "Expression"
-          }
-        }
-      }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
     "parameters" : {
-      "archive_captured_trades_1_StagingFolderPath" : {
+      "SendMail_Url" : {
         "type" : "String",
         "defaultValue" : ""
       },
-      "Get_Catalyst_Monthly_Trades_Paris_Data_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Export_Data_to_NAS_1_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
+      "p_ArchiveFolder" : {
+        "type" : "string",
+        "defaultValue" : "archive"
       }
     },
     "variables" : {

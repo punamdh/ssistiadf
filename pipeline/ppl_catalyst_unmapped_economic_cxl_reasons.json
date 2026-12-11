@@ -42,18 +42,103 @@
         "firstRowOnly" : true
       }
     }, {
-      "name" : "ST_add_new_unmapped_reason_to_tbl_Catalyst_Economi",
-      "type" : "Script",
+      "name" : "FRE_FE_Archive_Files",
+      "type" : "ForEach",
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "LKP_Fetch_Param",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "items" : {
+          "value" : "@createArray(activity('LKP_Fetch_Param').output.firstRow.add_missing_cancels_from_distinct_tbl_to_auto_tbl_fromtblCatalystEconomicStatusCancelReasonsDistinct_FilePath, activity('LKP_Fetch_Param').output.firstRow.add_missing_cancels_from_distinct_tbl_to_auto_tbl_totblCatalystEconomicStatusCancelReasonsAutoFlag_FilePath, activity('LKP_Fetch_Param').output.firstRow.populate_tbl_Catalyst_EconomicStatusCancelReasonsD_fromtblCatalystEconomicStatusCancelReasons_FilePath, activity('LKP_Fetch_Param').output.firstRow.populate_tbl_Catalyst_EconomicStatusCancelReasonsD_totblCatalystEconomicStatusCancelReasonsDistinct_FilePath)",
+          "type" : "Expression"
+        },
+        "activities" : [ {
+          "name" : "CPD_CP_Archive",
+          "type" : "Copy",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "source" : {
+              "type" : "BinarySource",
+              "storeSettings" : {
+                "wildcardFileName" : "*.csv",
+                "type" : "AzureBlobStorageReadSettings",
+                "recursive" : true,
+                "wildcardFolderPath" : {
+                  "value" : "@item()",
+                  "type" : "Expression"
+                },
+                "modifiedDatetimeEnd" : {
+                  "value" : "@adddays(pipeline().TriggerTime, -1, 'yyyy-MM-dd')",
+                  "type" : "Expression"
+                },
+                "deleteFilesAfterCompletion" : true
+              },
+              "formatSettings" : {
+                "type" : "BinaryReadSettings"
+              }
+            },
+            "sink" : {
+              "type" : "BinarySink",
+              "storeSettings" : {
+                "type" : "AzureBlobStorageWriteSettings",
+                "copyBehavior" : "PreserveHierarchy",
+                "metadata" : [ {
+                  "name" : "original_last_modified",
+                  "value" : "$$LASTMODIFIED"
+                } ]
+              }
+            },
+            "enableStaging" : false
+          },
+          "inputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@item()",
+                "type" : "Expression"
+              }
+            }
+          } ],
+          "outputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@concat(pipeline().parameters.p_ArchiveFolder, '/', item())",
+                "type" : "Expression"
+              }
+            }
+          } ]
+        } ],
+        "isSequential" : true
+      }
+    }, {
+      "name" : "ST_add_new_unmapped_reason_to_tbl_Catalyst_Economi",
+      "type" : "Script",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "FRE_FE_Archive_Files",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -78,7 +163,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -139,50 +224,41 @@
         "dataflow" : {
           "referenceName" : "populate_tbl_catalyst_economicstatuscancelreasonsd",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "totblCatalystEconomicStatusCancelReasonsDistinct_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.populate_tbl_Catalyst_EconomicStatusCancelReasonsD_totblCatalystEconomicStatusCancelReasonsDistinct_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
-            "totblCatalystEconomicStatusCancelReasonsDistinct" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.populate_tbl_Catalyst_EconomicStatusCancelReasonsD_totblCatalystEconomicStatusCancelReasonsDistinct_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.populate_tbl_Catalyst_EconomicStatusCancelReasonsD_totblCatalystEconomicStatusCancelReasonsDistinct_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.populate_tbl_Catalyst_EconomicStatusCancelReasonsD_totblCatalystEconomicStatusCancelReasonsDistinct_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
             "fromtblCatalystEconomicStatusCancelReasons" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.populate_tbl_Catalyst_EconomicStatusCancelReasonsD_fromtblCatalystEconomicStatusCancelReasons_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.populate_tbl_Catalyst_EconomicStatusCancelReasonsD_fromtblCatalystEconomicStatusCancelReasons_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.populate_tbl_Catalyst_EconomicStatusCancelReasonsD_fromtblCatalystEconomicStatusCancelReasons_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.populate_tbl_Catalyst_EconomicStatusCancelReasonsD_fromtblCatalystEconomicStatusCancelReasons_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
+            },
+            "totblCatalystEconomicStatusCancelReasonsDistinct" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.populate_tbl_Catalyst_EconomicStatusCancelReasonsD_totblCatalystEconomicStatusCancelReasonsDistinct_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.populate_tbl_Catalyst_EconomicStatusCancelReasonsD_totblCatalystEconomicStatusCancelReasonsDistinct_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.populate_tbl_Catalyst_EconomicStatusCancelReasonsD_totblCatalystEconomicStatusCancelReasonsDistinct_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.populate_tbl_Catalyst_EconomicStatusCancelReasonsD_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_populate_tbl_Catalyst_EconomicStatusCancelReas",
@@ -196,14 +272,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -211,13 +287,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.populate_tbl_Catalyst_EconomicStatusCancelReasonsD_totblCatalystEconomicStatusCancelReasonsDistinct_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.populate_tbl_Catalyst_EconomicStatusCancelReasonsD_totblCatalystEconomicStatusCancelReasonsDistinct_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.populate_tbl_Catalyst_EconomicStatusCancelReasonsD_totblCatalystEconomicStatusCancelReasonsDistinct_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -282,50 +359,41 @@
         "dataflow" : {
           "referenceName" : "add_missing_cancels_from_distinct_tbl_to_auto_tbl",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "totblCatalystEconomicStatusCancelReasonsAutoFlag_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.add_missing_cancels_from_distinct_tbl_to_auto_tbl_totblCatalystEconomicStatusCancelReasonsAutoFlag_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
-            "totblCatalystEconomicStatusCancelReasonsAutoFlag" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.add_missing_cancels_from_distinct_tbl_to_auto_tbl_totblCatalystEconomicStatusCancelReasonsAutoFlag_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.add_missing_cancels_from_distinct_tbl_to_auto_tbl_totblCatalystEconomicStatusCancelReasonsAutoFlag_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.add_missing_cancels_from_distinct_tbl_to_auto_tbl_totblCatalystEconomicStatusCancelReasonsAutoFlag_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
             "fromtblCatalystEconomicStatusCancelReasonsDistinct" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.add_missing_cancels_from_distinct_tbl_to_auto_tbl_fromtblCatalystEconomicStatusCancelReasonsDistinct_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.add_missing_cancels_from_distinct_tbl_to_auto_tbl_fromtblCatalystEconomicStatusCancelReasonsDistinct_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.add_missing_cancels_from_distinct_tbl_to_auto_tbl_fromtblCatalystEconomicStatusCancelReasonsDistinct_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.add_missing_cancels_from_distinct_tbl_to_auto_tbl_fromtblCatalystEconomicStatusCancelReasonsDistinct_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
+            },
+            "totblCatalystEconomicStatusCancelReasonsAutoFlag" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.add_missing_cancels_from_distinct_tbl_to_auto_tbl_totblCatalystEconomicStatusCancelReasonsAutoFlag_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.add_missing_cancels_from_distinct_tbl_to_auto_tbl_totblCatalystEconomicStatusCancelReasonsAutoFlag_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.add_missing_cancels_from_distinct_tbl_to_auto_tbl_totblCatalystEconomicStatusCancelReasonsAutoFlag_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.add_missing_cancels_from_distinct_tbl_to_auto_tbl_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_add_missing_cancels_from_distinct_tbl_to_auto_",
@@ -339,14 +407,14 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -354,13 +422,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.add_missing_cancels_from_distinct_tbl_to_auto_tbl_totblCatalystEconomicStatusCancelReasonsAutoFlag_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.add_missing_cancels_from_distinct_tbl_to_auto_tbl_totblCatalystEconomicStatusCancelReasonsAutoFlag_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.add_missing_cancels_from_distinct_tbl_to_auto_tbl_totblCatalystEconomicStatusCancelReasonsAutoFlag_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -389,7 +458,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -414,14 +483,14 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "\n-- clear process flag for next run\nUpdate [ReconControl].[dbo].tbl_Catalyst_EconomicStatusCancelReasons_AutoFlag \nSet Processed = null",
+            "value" : "-- clear process flag for next run\nUpdate [ReconControl].[dbo].tbl_Catalyst_EconomicStatusCancelReasons_AutoFlag \nSet Processed = null",
             "type" : "Expression"
           }
         } ],
@@ -447,7 +516,7 @@
         "source" : {
           "type" : "AzureSqlSource",
           "sqlReaderStoredProcedureName" : null,
-          "sqlReaderQuery" : "ASTFieldExpression{expression=null, name='sSQLSelectAlertData'}",
+          "sqlReaderQuery" : "@variables('sSQLSelectAlertData')",
           "storedProcedureParameters" : null,
           "queryTimeout" : "02:00:00",
           "partitionOption" : "None"
@@ -538,7 +607,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_MSOLEDBSQL_1_2",
+            "referenceName" : "ls_sqlserver_utility_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -586,7 +655,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_MSOLEDBSQL_1_2",
+            "referenceName" : "ls_sqlserver_utility_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -649,7 +718,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1_2",
+        "referenceName" : "ls_sqlserver_utility_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -664,16 +733,12 @@
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
     "parameters" : {
-      "add_missing_cancels_from_distinct_tbl_to_auto_tbl_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "populate_tbl_Catalyst_EconomicStatusCancelReasonsD_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
+      "p_ArchiveFolder" : {
+        "type" : "string",
+        "defaultValue" : "archive"
       }
     },
     "variables" : {

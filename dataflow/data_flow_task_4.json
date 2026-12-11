@@ -6,28 +6,28 @@
     "type" : "MappingDataFlow",
     "description" : "Data Flow Task",
     "folder" : {
-      "name" : "wellsfargo_10_Dec/ETPP"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
     "typeProperties" : {
       "sources" : [ {
         "name" : "FlatFileSource",
         "dataset" : {
-          "referenceName" : "FP_Sync",
+          "referenceName" : "Generic_File_SRC",
           "type" : "DatasetReference"
         }
       } ],
       "sinks" : [ {
         "dataset" : {
-          "referenceName" : "ETPP",
+          "referenceName" : "Generic_File_TGT",
           "type" : "DatasetReference"
         },
-        "name" : "fpinfradeliveryimporttbl"
+        "name" : "OLEDBDestination"
       } ],
       "transformations" : [ {
         "name" : "DerivedColumn",
         "description" : "Creates new column values by applying expressions to transformation input columns. Create new columns or overwrite existing ones. For example, concatenate the values from the 'first name' and 'last name' column to make a 'full name' column."
       } ],
-      "script" : "\n\nsource(output(\n\t\tStatus as string,\n\t\t{Provisioned Date} as string,\n\t\tLookup as string,\n\t\tBUSINESS_APPLICATION_WF_GUID as string,\n\t\t{App ID} as string,\n\t\tLCL_CI_TYPE_DISPLAY as string,\n\t\tNew_NGDC_Strategy as string,\n\t\tEnvironment as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource derive(importdate = currentTimestamp()) ~> DerivedColumn\nDerivedColumn sink(input(\n\t\tStatus as string,\n\t\t{BAM App GUID} as string,\n\t\timportdate as timestamp 'dd-MM-yyyy',\n\t\tNew_NGDC_Strategy as string,\n\t\t{SPM Demand U_CI_TYPE} as string,\n\t\t{Provisioned Date} as string,\n\t\t{DEVICE Environment Short} as string,\n\t\t{Detail Status Lookup} as string,\n\t\t{BAM DISTRIBUTED_APP_ID} as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tstagingSchemaName: 'dbo',\n\tsaveOrder: 10000,\n\tinsertable:true,\n\tdeletable:false,\n\tupsertable:false,\n\tupdateable:false,\n\tkeys:[],\n\tmapColumn(\n\t\tStatus,\n\t\t{BAM App GUID} = BUSINESS_APPLICATION_WF_GUID,\n\t\timportdate,\n\t\tNew_NGDC_Strategy,\n\t\t{SPM Demand U_CI_TYPE} = LCL_CI_TYPE_DISPLAY,\n\t\t{Provisioned Date},\n\t\t{DEVICE Environment Short} = Environment,\n\t\t{Detail Status Lookup} = Lookup,\n\t\t{BAM DISTRIBUTED_APP_ID} = {App ID})) ~> fpinfradeliveryimporttbl"
+      "script" : "\n\nsource(output(\n\t\t{Trade ID} as string,\n\t\t{Field Amended} as string,\n\t\t{New Field Mapping} as string,\n\t\t{Ignore Reason} as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\nFlatFileSource derive(LoadDate = currentTimestamp()) ~> DerivedColumn\nDerivedColumn sink(input(\n\t\tField_Amended as string,\n\t\tCreate_Dte as timestamp 'dd-MM-yyyy',\n\t\tTradeID as string,\n\t\tIgnore_Reason as string,\n\t\tField_Mapping as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\tField_Amended = {Field Amended},\n\t\tCreate_Dte = LoadDate,\n\t\tTradeID = {Trade ID},\n\t\tIgnore_Reason = {Ignore Reason},\n\t\tField_Mapping = {New Field Mapping})) ~> OLEDBDestination"
     }
   }
 }

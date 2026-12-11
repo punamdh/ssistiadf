@@ -20,7 +20,7 @@
         "source" : {
           "type" : "AzureSqlSource",
           "sqlReaderStoredProcedureName" : null,
-          "sqlReaderQuery" : "SELECT (SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'OLE_DB_Source_ContainerName' AND PIPELINE_NAME = 'ppl_calypso_mandatory_clearing_compliance_report' AND DATAFLOW_NAME = 'data_flow_task_12') AS Data_Flow_Task_12_OLEDBSource_ContainerName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'OLE_DB_Source_FileName' AND PIPELINE_NAME = 'ppl_calypso_mandatory_clearing_compliance_report' AND DATAFLOW_NAME = 'data_flow_task_12') AS Data_Flow_Task_12_OLEDBSource_FileName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'OLE_DB_Source_FilePath' AND PIPELINE_NAME = 'ppl_calypso_mandatory_clearing_compliance_report' AND DATAFLOW_NAME = 'data_flow_task_12') AS Data_Flow_Task_12_OLEDBSource_FilePath,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Flat_File_Destination_ContainerName' AND PIPELINE_NAME = 'ppl_calypso_mandatory_clearing_compliance_report' AND DATAFLOW_NAME = 'data_flow_task_12') AS Data_Flow_Task_12_FlatFileDestination_ContainerName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Flat_File_Destination_FileName' AND PIPELINE_NAME = 'ppl_calypso_mandatory_clearing_compliance_report' AND DATAFLOW_NAME = 'data_flow_task_12') AS Data_Flow_Task_12_FlatFileDestination_FileName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Flat_File_Destination_FilePath' AND PIPELINE_NAME = 'ppl_calypso_mandatory_clearing_compliance_report' AND DATAFLOW_NAME = 'data_flow_task_12') AS Data_Flow_Task_12_FlatFileDestination_FilePath,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Data_Flow_Task_120_sink_SchemaName' AND PIPELINE_NAME = 'ppl_calypso_mandatory_clearing_compliance_report') AS Data_Flow_Task_120_sink_SchemaName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Data_Flow_Task_120_sink_TableName' AND PIPELINE_NAME = 'ppl_calypso_mandatory_clearing_compliance_report') AS Data_Flow_Task_120_sink_TableName;",
+          "sqlReaderQuery" : "SELECT (SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'OLE_DB_Source_ContainerName' AND PIPELINE_NAME = 'ppl_calypso_mandatory_clearing_compliance_report' AND DATAFLOW_NAME = 'data_flow_task_11') AS Data_Flow_Task_11_OLEDBSource_ContainerName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'OLE_DB_Source_FileName' AND PIPELINE_NAME = 'ppl_calypso_mandatory_clearing_compliance_report' AND DATAFLOW_NAME = 'data_flow_task_11') AS Data_Flow_Task_11_OLEDBSource_FileName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'OLE_DB_Source_FilePath' AND PIPELINE_NAME = 'ppl_calypso_mandatory_clearing_compliance_report' AND DATAFLOW_NAME = 'data_flow_task_11') AS Data_Flow_Task_11_OLEDBSource_FilePath,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Flat_File_Destination_ContainerName' AND PIPELINE_NAME = 'ppl_calypso_mandatory_clearing_compliance_report' AND DATAFLOW_NAME = 'data_flow_task_11') AS Data_Flow_Task_11_FlatFileDestination_ContainerName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Flat_File_Destination_FileName' AND PIPELINE_NAME = 'ppl_calypso_mandatory_clearing_compliance_report' AND DATAFLOW_NAME = 'data_flow_task_11') AS Data_Flow_Task_11_FlatFileDestination_FileName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Flat_File_Destination_FilePath' AND PIPELINE_NAME = 'ppl_calypso_mandatory_clearing_compliance_report' AND DATAFLOW_NAME = 'data_flow_task_11') AS Data_Flow_Task_11_FlatFileDestination_FilePath,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Data_Flow_Task_110_sink_SchemaName' AND PIPELINE_NAME = 'ppl_calypso_mandatory_clearing_compliance_report') AS Data_Flow_Task_110_sink_SchemaName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Data_Flow_Task_110_sink_TableName' AND PIPELINE_NAME = 'ppl_calypso_mandatory_clearing_compliance_report') AS Data_Flow_Task_110_sink_TableName;",
           "storedProcedureParameters" : null,
           "queryTimeout" : "02:00:00",
           "partitionOption" : "None"
@@ -42,32 +42,117 @@
         "firstRowOnly" : true
       }
     }, {
-      "name" : "ST_Log_Start_0",
-      "type" : "Script",
+      "name" : "FRE_FE_Archive_Files",
+      "type" : "ForEach",
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "LKP_Fetch_Param",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "items" : {
+          "value" : "@createArray(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_11_OLEDBSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_11_FlatFileDestination_FilePath)",
+          "type" : "Expression"
+        },
+        "activities" : [ {
+          "name" : "CPD_CP_Archive",
+          "type" : "Copy",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "source" : {
+              "type" : "BinarySource",
+              "storeSettings" : {
+                "wildcardFileName" : "*.csv",
+                "type" : "AzureBlobStorageReadSettings",
+                "recursive" : true,
+                "wildcardFolderPath" : {
+                  "value" : "@item()",
+                  "type" : "Expression"
+                },
+                "modifiedDatetimeEnd" : {
+                  "value" : "@adddays(pipeline().TriggerTime, -1, 'yyyy-MM-dd')",
+                  "type" : "Expression"
+                },
+                "deleteFilesAfterCompletion" : true
+              },
+              "formatSettings" : {
+                "type" : "BinaryReadSettings"
+              }
+            },
+            "sink" : {
+              "type" : "BinarySink",
+              "storeSettings" : {
+                "type" : "AzureBlobStorageWriteSettings",
+                "copyBehavior" : "PreserveHierarchy",
+                "metadata" : [ {
+                  "name" : "original_last_modified",
+                  "value" : "$$LASTMODIFIED"
+                } ]
+              }
+            },
+            "enableStaging" : false
+          },
+          "inputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@item()",
+                "type" : "Expression"
+              }
+            }
+          } ],
+          "outputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@concat(pipeline().parameters.p_ArchiveFolder, '/', item())",
+                "type" : "Expression"
+              }
+            }
+          } ]
+        } ],
+        "isSequential" : true
+      }
+    }, {
+      "name" : "ST_Log_Start_0",
+      "type" : "Script",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "FRE_FE_Archive_Files",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "EXEC sp_ssis_log_insert_update\n @exec_pt  = 'START',\n @proc_pack_nm  =  System::PackageName,\n @comment = @{variables('sComment')}",
+            "value" : "DECLARE @sComment NVARCHAR(MAX);\nEXEC sp_ssis_log_insert_update\n @exec_pt  = 'START',\n @proc_pack_nm  =  System::PackageName,\n @comment = @sComment;",
             "type" : "Expression"
           }
         } ],
         "scriptBlockExecutionTimeout" : null
       }
     }, {
-      "name" : "EP_REPL_Data_Flow_Task_12",
+      "name" : "EP_REPL_Data_Flow_Task_11",
       "type" : "ExecutePipeline",
       "policy" : null,
       "dependsOn" : [ {
@@ -88,7 +173,7 @@
             "value" : "@formatDateTime(pipeline().TriggerTime,'yyyyMMddHHmmss')",
             "type" : "Expression"
           },
-          "Dataflow_Name" : "Data_Flow_Task_12",
+          "Dataflow_Name" : "Data_Flow_Task_11",
           "FilePath_Date" : {
             "value" : "@pipeline().TriggerTime",
             "type" : "Expression"
@@ -100,11 +185,11 @@
         }
       }
     }, {
-      "name" : "DF_Data_Flow_Task_12",
+      "name" : "DF_Data_Flow_Task_11",
       "type" : "ExecuteDataFlow",
       "policy" : null,
       "dependsOn" : [ {
-        "activity" : "EP_REPL_Data_Flow_Task_12",
+        "activity" : "EP_REPL_Data_Flow_Task_11",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
@@ -112,55 +197,50 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "dataflow" : {
-          "referenceName" : "data_flow_task_12",
+          "referenceName" : "data_flow_task_11",
           "type" : "DataFlowReference",
           "parameters" : { },
           "datasetParameters" : {
             "OLEDBSource" : {
               "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_12_OLEDBSource_ContainerName",
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_11_OLEDBSource_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_12_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_11_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_12_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_11_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
             "FlatFileDestination" : {
               "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_12_FlatFileDestination_ContainerName",
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_11_FlatFileDestination_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_12_FlatFileDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_11_FlatFileDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_12_FlatFileDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_11_FlatFileDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
               },
               "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Data_Flow_Task_12_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
-      "name" : "CPD_Data_Flow_Task_120",
+      "name" : "CPD_Data_Flow_Task_110",
       "type" : "Copy",
       "policy" : null,
       "dependsOn" : [ {
-        "activity" : "DF_Data_Flow_Task_12",
+        "activity" : "DF_Data_Flow_Task_11",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
@@ -178,15 +258,15 @@
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
-            "value" : "@activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_12_FlatFileDestination_ContainerName",
+            "value" : "@activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_11_FlatFileDestination_ContainerName",
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_12_FlatFileDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_11_FlatFileDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_12_FlatFileDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_11_FlatFileDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
           },
           "ColumnDelimiter" : ","
@@ -197,11 +277,11 @@
         "type" : "DatasetReference",
         "parameters" : {
           "TableName" : {
-            "value" : "@activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_120_sink_TableName",
+            "value" : "@activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_110_sink_TableName",
             "type" : "Expression"
           },
           "Schema" : {
-            "value" : "@activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_120_sink_SchemaName",
+            "value" : "@activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_110_sink_SchemaName",
             "type" : "Expression"
           }
         }
@@ -217,14 +297,14 @@
         "secureInput" : false
       },
       "dependsOn" : [ {
-        "activity" : "CPD_Data_Flow_Task_120",
+        "activity" : "CPD_Data_Flow_Task_110",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "variableName" : "sRowCount",
-        "value" : "@int(coalesce(activity('DF_Data_Flow_Task_12').output.runStatus.metrics?.RowCountCACHESINK?.rowsWritten, 0))"
+        "value" : "@int(coalesce(activity('DF_Data_Flow_Task_11').output.runStatus.metrics?.RowCountCACHESINK?.rowsWritten, 0))"
       }
     }, {
       "name" : "No_Records_Mail_0",
@@ -244,25 +324,35 @@
         },
         "ifFalseActivities" : [ ],
         "ifTrueActivities" : [ {
-          "name" : "EP_No_Records_Mail",
-          "type" : "ExecutePipeline",
-          "policy" : null,
+          "name" : "No_Records_Mail",
+          "type" : "WebActivity",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
           "dependsOn" : [ ],
-          "userProperties" : null,
-          "state" : null,
           "description" : "Success Mail",
-          "onInactiveMarkAs" : null,
           "typeProperties" : {
-            "pipeline" : {
-              "referenceName" : "Generic_email",
-              "type" : "PipelineReference"
+            "method" : "POST",
+            "headers" : {
+              "Content-Type" : "application/json"
             },
-            "waitOnCompletion" : true,
-            "parameters" : {
-              "Pipeline_Name" : {
-                "value" : "@pipeline().Pipeline",
-                "type" : "Expression"
-              }
+            "url" : {
+              "value" : "@pipeline().parameters.SendMail_Url",
+              "type" : "Expression"
+            },
+            "body" : {
+              "from" : "@string(variables('sFROM'))",
+              "to" : "@variables('sEmailTO')",
+              "cc" : "@variables('sEmailCC')",
+              "subject" : "@variables('sSubject')",
+              "body" : "@variables('sMessageNoRecords')",
+              "importance" : "Normal",
+              "smtpConnection" : "SMTP",
+              "smtpServer" : "mxtest.wellsfargo.com"
             }
           }
         } ]
@@ -293,54 +383,69 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_MSOLEDBSQL_1",
+            "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
             "scripts" : [ {
               "type" : "NonQuery",
               "text" : {
-                "value" : "EXEC  sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  =  @{variables('sProcessName')},\n @comment = @{variables('sComment')},\n@status = 'Success',\n@num_of_records = @{variables('sRowCount')},\n@actual_records = @{variables('sActualRowsLoaded')},\n@FileName=@{variables('sFileName')}\n\n",
+                "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sComment NVARCHAR(MAX);\nDECLARE @sRowCount INT;\nDECLARE @sActualRowsLoaded INT;\nDECLARE @sFileName NVARCHAR(MAX);\nEXEC  sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  =  @sProcessName,\n @comment = @sComment,\n@status = 'Success',\n@num_of_records = @sRowCount,\n@actual_records = @sActualRowsLoaded,\n@FileName=@sFileName;",
                 "type" : "Expression"
               }
             } ],
             "scriptBlockExecutionTimeout" : null
           }
         }, {
-          "name" : "EP_Send_report_in_Mail",
-          "type" : "ExecutePipeline",
-          "policy" : null,
+          "name" : "Send_report_in_Mail",
+          "type" : "WebActivity",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
           "dependsOn" : [ {
             "activity" : "ST_End_-_Success_insert_0",
             "dependencyConditions" : [ "Succeeded" ]
           } ],
-          "userProperties" : null,
-          "state" : null,
           "description" : "Success Mail",
-          "onInactiveMarkAs" : null,
           "typeProperties" : {
-            "pipeline" : {
-              "referenceName" : "Generic_email",
-              "type" : "PipelineReference"
+            "method" : "POST",
+            "headers" : {
+              "Content-Type" : "application/json"
             },
-            "waitOnCompletion" : true,
-            "parameters" : {
-              "Pipeline_Name" : {
-                "value" : "@pipeline().Pipeline",
-                "type" : "Expression"
-              }
+            "url" : {
+              "value" : "@pipeline().parameters.SendMail_Url",
+              "type" : "Expression"
+            },
+            "body" : {
+              "from" : "@string(variables('sFROM'))",
+              "to" : "@variables('sEmailTO')",
+              "cc" : "@variables('sEmailCC')",
+              "subject" : "@variables('sSubject')",
+              "body" : "@variables('sMessage')",
+              "importance" : "Normal",
+              "attachments" : "@variables('vFileAttachment')",
+              "smtpConnection" : "SMTP",
+              "smtpServer" : "mxtest.wellsfargo.com"
             }
           }
         } ]
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
     "parameters" : {
-      "Data_Flow_Task_12_StagingFolderPath" : {
+      "SendMail_Url" : {
         "type" : "String",
         "defaultValue" : ""
+      },
+      "p_ArchiveFolder" : {
+        "type" : "string",
+        "defaultValue" : "archive"
       }
     },
     "variables" : {

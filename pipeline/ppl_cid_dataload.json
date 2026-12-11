@@ -42,11 +42,96 @@
         "firstRowOnly" : true
       }
     }, {
+      "name" : "FRE_FE_Archive_Files",
+      "type" : "ForEach",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "LKP_Fetch_Param",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "items" : {
+          "value" : "@createArray(activity('LKP_Fetch_Param').output.firstRow.load_tbl_DRSCDS_bus_a_ext_OLEDBSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.load_tbl_DRSCDS_bus_a_ext_OLEDBDestination_FilePath, activity('LKP_Fetch_Param').output.firstRow.load_tbl_DRSCDS_bus_a_lgle_tree_selectrelgroupcownerrecords_FilePath, activity('LKP_Fetch_Param').output.firstRow.load_tbl_DRSCDS_bus_a_lgle_tree_saverelgroupcownerrecords_FilePath, activity('LKP_Fetch_Param').output.firstRow.load_tbl_DRSCDS_legal_entity_OLEDBSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.load_tbl_DRSCDS_legal_entity_OLEDBDestination_FilePath)",
+          "type" : "Expression"
+        },
+        "activities" : [ {
+          "name" : "CPD_CP_Archive",
+          "type" : "Copy",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "source" : {
+              "type" : "BinarySource",
+              "storeSettings" : {
+                "wildcardFileName" : "*.csv",
+                "type" : "AzureBlobStorageReadSettings",
+                "recursive" : true,
+                "wildcardFolderPath" : {
+                  "value" : "@item()",
+                  "type" : "Expression"
+                },
+                "modifiedDatetimeEnd" : {
+                  "value" : "@adddays(pipeline().TriggerTime, -1, 'yyyy-MM-dd')",
+                  "type" : "Expression"
+                },
+                "deleteFilesAfterCompletion" : true
+              },
+              "formatSettings" : {
+                "type" : "BinaryReadSettings"
+              }
+            },
+            "sink" : {
+              "type" : "BinarySink",
+              "storeSettings" : {
+                "type" : "AzureBlobStorageWriteSettings",
+                "copyBehavior" : "PreserveHierarchy",
+                "metadata" : [ {
+                  "name" : "original_last_modified",
+                  "value" : "$$LASTMODIFIED"
+                } ]
+              }
+            },
+            "enableStaging" : false
+          },
+          "inputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@item()",
+                "type" : "Expression"
+              }
+            }
+          } ],
+          "outputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@concat(pipeline().parameters.p_ArchiveFolder, '/', item())",
+                "type" : "Expression"
+              }
+            }
+          } ]
+        } ],
+        "isSequential" : true
+      }
+    }, {
       "name" : "ST_Log_CID_START_to_SSIS_log_table_0",
       "type" : "Script",
       "policy" : null,
       "dependsOn" : [ {
-        "activity" : "LKP_Fetch_Param",
+        "activity" : "FRE_FE_Archive_Files",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
@@ -170,16 +255,6 @@
           "type" : "DataFlowReference",
           "parameters" : { },
           "datasetParameters" : {
-            "OLEDBSource" : {
-              "TableName" : {
-                "value" : null,
-                "type" : "Expression"
-              },
-              "Schema" : {
-                "value" : null,
-                "type" : "Expression"
-              }
-            },
             "OLEDBDestination" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_-_Load_CID_data_OLEDBDestination_ContainerName",
@@ -191,6 +266,21 @@
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_-_Load_CID_data_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
+            },
+            "OLEDBSource" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_-_Load_CID_data_OLEDBSource_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_-_Load_CID_data_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_-_Load_CID_data_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
               },
               "ColumnDelimiter" : ","
@@ -214,7 +304,7 @@
           "type" : "DelimitedTextSource"
         },
         "sink" : {
-          "type" : "AzureSqlMISink"
+          "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
@@ -615,6 +705,21 @@
           "type" : "DataFlowReference",
           "parameters" : { },
           "datasetParameters" : {
+            "OLEDBSource" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.load_tbl_DRSCDS_bus_a_ext_OLEDBSource_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_tbl_DRSCDS_bus_a_ext_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_tbl_DRSCDS_bus_a_ext_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
+            },
             "OLEDBDestination" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.load_tbl_DRSCDS_bus_a_ext_OLEDBDestination_ContainerName",
@@ -629,16 +734,6 @@
                 "type" : "Expression"
               },
               "ColumnDelimiter" : ","
-            },
-            "OLEDBSource" : {
-              "TableName" : {
-                "value" : "bus_a_extl",
-                "type" : "Expression"
-              },
-              "Schema" : {
-                "value" : "dbo",
-                "type" : "Expression"
-              }
             }
           }
         },
@@ -677,14 +772,19 @@
               "ColumnDelimiter" : ","
             },
             "selectrelgroupcownerrecords" : {
-              "TableName" : {
-                "value" : null,
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.load_tbl_DRSCDS_bus_a_lgle_tree_selectrelgroupcownerrecords_ContainerName",
                 "type" : "Expression"
               },
-              "Schema" : {
-                "value" : null,
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_tbl_DRSCDS_bus_a_lgle_tree_selectrelgroupcownerrecords_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
-              }
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_tbl_DRSCDS_bus_a_lgle_tree_selectrelgroupcownerrecords_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
@@ -707,16 +807,6 @@
           "type" : "DataFlowReference",
           "parameters" : { },
           "datasetParameters" : {
-            "OLEDBSource" : {
-              "TableName" : {
-                "value" : "legal_entity",
-                "type" : "Expression"
-              },
-              "Schema" : {
-                "value" : "dbo",
-                "type" : "Expression"
-              }
-            },
             "OLEDBDestination" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.load_tbl_DRSCDS_legal_entity_OLEDBDestination_ContainerName",
@@ -728,6 +818,21 @@
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_tbl_DRSCDS_legal_entity_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
+            },
+            "OLEDBSource" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.load_tbl_DRSCDS_legal_entity_OLEDBSource_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_tbl_DRSCDS_legal_entity_OLEDBSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.load_tbl_DRSCDS_legal_entity_OLEDBSource_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
               },
               "ColumnDelimiter" : ","
@@ -751,7 +856,7 @@
           "type" : "DelimitedTextSource"
         },
         "sink" : {
-          "type" : "AzureSqlMISink"
+          "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
@@ -802,7 +907,7 @@
           "type" : "DelimitedTextSource"
         },
         "sink" : {
-          "type" : "AzureSqlMISink"
+          "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
@@ -853,7 +958,7 @@
           "type" : "DelimitedTextSource"
         },
         "sink" : {
-          "type" : "AzureSqlMISink"
+          "type" : "SqlServerSink"
         }
       },
       "inputs" : [ {
@@ -891,12 +996,16 @@
       } ]
     } ],
     "folder" : {
-      "name" : "wellsfargo_10_Dec/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
     "parameters" : {
       "SendMail_Url" : {
         "type" : "String",
         "defaultValue" : ""
+      },
+      "p_ArchiveFolder" : {
+        "type" : "string",
+        "defaultValue" : "archive"
       }
     },
     "variables" : {

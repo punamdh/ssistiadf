@@ -42,25 +42,110 @@
         "firstRowOnly" : true
       }
     }, {
-      "name" : "ST_START_-_Log_to_Table_0",
-      "type" : "Script",
+      "name" : "FRE_FE_Archive_Files",
+      "type" : "ForEach",
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "LKP_Fetch_Param",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "items" : {
+          "value" : "@createArray(activity('LKP_Fetch_Param').output.firstRow.GET_Intellimatch_WFB_Data_FlatFileSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.GET_Intellimatch_WFB_Data_OLEDBDestination_FilePath, activity('LKP_Fetch_Param').output.firstRow.GET_Intellimatch_WFS_Data_FlatFileSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.GET_Intellimatch_WFS_Data_OLEDBDestination_FilePath)",
+          "type" : "Expression"
+        },
+        "activities" : [ {
+          "name" : "CPD_CP_Archive",
+          "type" : "Copy",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "source" : {
+              "type" : "BinarySource",
+              "storeSettings" : {
+                "wildcardFileName" : "*.csv",
+                "type" : "AzureBlobStorageReadSettings",
+                "recursive" : true,
+                "wildcardFolderPath" : {
+                  "value" : "@item()",
+                  "type" : "Expression"
+                },
+                "modifiedDatetimeEnd" : {
+                  "value" : "@adddays(pipeline().TriggerTime, -1, 'yyyy-MM-dd')",
+                  "type" : "Expression"
+                },
+                "deleteFilesAfterCompletion" : true
+              },
+              "formatSettings" : {
+                "type" : "BinaryReadSettings"
+              }
+            },
+            "sink" : {
+              "type" : "BinarySink",
+              "storeSettings" : {
+                "type" : "AzureBlobStorageWriteSettings",
+                "copyBehavior" : "PreserveHierarchy",
+                "metadata" : [ {
+                  "name" : "original_last_modified",
+                  "value" : "$$LASTMODIFIED"
+                } ]
+              }
+            },
+            "enableStaging" : false
+          },
+          "inputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@item()",
+                "type" : "Expression"
+              }
+            }
+          } ],
+          "outputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@concat(pipeline().parameters.p_ArchiveFolder, '/', item())",
+                "type" : "Expression"
+              }
+            }
+          } ]
+        } ],
+        "isSequential" : true
+      }
+    }, {
+      "name" : "ST_START_-_Log_to_Table_0",
+      "type" : "Script",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "FRE_FE_Archive_Files",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlserver_utility_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "EXEC sp_ssis_log_insert_update\n @exec_pt  = 'START',\n @proc_pack_nm  =  @{variables('sProcessName')},\n @comment = @{variables('sMessage')}",
+            "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sMessage NVARCHAR(MAX);\nEXEC sp_ssis_log_insert_update\n @exec_pt  = 'START',\n @proc_pack_nm  =  @sProcessName,\n @comment = @sMessage;",
             "type" : "Expression"
           }
         } ],
@@ -78,14 +163,14 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1_2",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "EXEC [dbo].[TruncateTable] 'tbl_Intellimatch_AutoMatch_Daily_WFB'\nGO\n\nEXEC [dbo].[TruncateTable] 'tbl_Intellimatch_AutoMatch_Daily_WFS'",
+            "value" : "EXEC [dbo].[TruncateTable] 'tbl_Intellimatch_AutoMatch_Daily_WFB'\n\nEXEC [dbo].[TruncateTable] 'tbl_Intellimatch_AutoMatch_Daily_WFS'",
             "type" : "Expression"
           }
         } ],
@@ -139,12 +224,7 @@
         "dataflow" : {
           "referenceName" : "get_intellimatch_wfb_data",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "OLEDBDestination_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.GET_Intellimatch_WFB_Data_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
             "OLEDBDestination" : {
               "Container" : {
@@ -152,13 +232,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.GET_Intellimatch_WFB_Data_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.GET_Intellimatch_WFB_Data_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.GET_Intellimatch_WFB_Data_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
             "FlatFileSource" : {
               "Container" : {
@@ -166,7 +247,7 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.GET_Intellimatch_WFB_Data_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.GET_Intellimatch_WFB_Data_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
@@ -177,13 +258,7 @@
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.GET_Intellimatch_WFB_Data_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_GET_Intellimatch_WFB_Data0",
@@ -197,14 +272,366 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
+        },
+        "translator" : {
+          "type" : "TabularTranslator",
+          "typeConversion" : true,
+          "typeConversionSetting" : {
+            "allowDataTruncation" : false,
+            "treatBooleanAsNumber" : false
+          },
+          "mappings" : [ {
+            "source" : {
+              "name" : "TMSRef"
+            },
+            "sink" : {
+              "name" : "TMSRef"
+            }
+          }, {
+            "source" : {
+              "name" : "D_C"
+            },
+            "sink" : {
+              "name" : "D C"
+            }
+          }, {
+            "source" : {
+              "name" : "Misc_Info"
+            },
+            "sink" : {
+              "name" : "Misc Info"
+            }
+          }, {
+            "source" : {
+              "name" : "Pega_Case_Status"
+            },
+            "sink" : {
+              "name" : "Pega Case Status"
+            }
+          }, {
+            "source" : {
+              "name" : "Entry_Date"
+            },
+            "sink" : {
+              "name" : "Entry Date"
+            }
+          }, {
+            "source" : {
+              "name" : "Trans_Ref"
+            },
+            "sink" : {
+              "name" : "Trans Ref"
+            }
+          }, {
+            "source" : {
+              "name" : "Effective_Date"
+            },
+            "sink" : {
+              "name" : "Effective Date"
+            }
+          }, {
+            "source" : {
+              "name" : "Department"
+            },
+            "sink" : {
+              "name" : "Department"
+            }
+          }, {
+            "source" : {
+              "name" : "Next_Date"
+            },
+            "sink" : {
+              "name" : "Next Date"
+            }
+          }, {
+            "source" : {
+              "name" : "TW_Customer_Name"
+            },
+            "sink" : {
+              "name" : "TW Customer Name"
+            }
+          }, {
+            "source" : {
+              "name" : "Narrative"
+            },
+            "sink" : {
+              "name" : "Narrative"
+            }
+          }, {
+            "source" : {
+              "name" : "Case_#"
+            },
+            "sink" : {
+              "name" : "Case #"
+            }
+          }, {
+            "source" : {
+              "name" : "Add'l_Info"
+            },
+            "sink" : {
+              "name" : "Add'l Info"
+            }
+          }, {
+            "source" : {
+              "name" : "Item_Id"
+            },
+            "sink" : {
+              "name" : "Item Id"
+            }
+          }, {
+            "source" : {
+              "name" : "CUR"
+            },
+            "sink" : {
+              "name" : "CUR"
+            }
+          }, {
+            "source" : {
+              "name" : "User_Text117"
+            },
+            "sink" : {
+              "name" : "User Text117"
+            }
+          }, {
+            "source" : {
+              "name" : "Eq_Amount"
+            },
+            "sink" : {
+              "name" : "Eq Amount"
+            }
+          }, {
+            "source" : {
+              "name" : "Deal_Number"
+            },
+            "sink" : {
+              "name" : "Deal Number"
+            }
+          }, {
+            "source" : {
+              "name" : "BCO"
+            },
+            "sink" : {
+              "name" : "BCO"
+            }
+          }, {
+            "source" : {
+              "name" : "Hdr_Dtl_ID"
+            },
+            "sink" : {
+              "name" : "Hdr Dtl ID"
+            }
+          }, {
+            "source" : {
+              "name" : "Draft_Number"
+            },
+            "sink" : {
+              "name" : "Draft Number"
+            }
+          }, {
+            "source" : {
+              "name" : "Risk_Date"
+            },
+            "sink" : {
+              "name" : "Risk Date"
+            }
+          }, {
+            "source" : {
+              "name" : "Balance_Pool"
+            },
+            "sink" : {
+              "name" : "Balance Pool"
+            }
+          }, {
+            "source" : {
+              "name" : "Entered_Date"
+            },
+            "sink" : {
+              "name" : "Entered Date"
+            }
+          }, {
+            "source" : {
+              "name" : "Account_Infor"
+            },
+            "sink" : {
+              "name" : "Account Infor"
+            }
+          }, {
+            "source" : {
+              "name" : "Description"
+            },
+            "sink" : {
+              "name" : "Description"
+            }
+          }, {
+            "source" : {
+              "name" : "Trans_Type"
+            },
+            "sink" : {
+              "name" : "Trans Type"
+            }
+          }, {
+            "source" : {
+              "name" : "User2"
+            },
+            "sink" : {
+              "name" : "User2"
+            }
+          }, {
+            "source" : {
+              "name" : "Product_ID"
+            },
+            "sink" : {
+              "name" : "Product ID"
+            }
+          }, {
+            "source" : {
+              "name" : "GL_Category"
+            },
+            "sink" : {
+              "name" : "GL Category"
+            }
+          }, {
+            "source" : {
+              "name" : "User1"
+            },
+            "sink" : {
+              "name" : "User1"
+            }
+          }, {
+            "source" : {
+              "name" : "Desc3"
+            },
+            "sink" : {
+              "name" : "Desc3"
+            }
+          }, {
+            "source" : {
+              "name" : "Side"
+            },
+            "sink" : {
+              "name" : "Side"
+            }
+          }, {
+            "source" : {
+              "name" : "Item_State"
+            },
+            "sink" : {
+              "name" : "Item State"
+            }
+          }, {
+            "source" : {
+              "name" : "A_S"
+            },
+            "sink" : {
+              "name" : "A S"
+            }
+          }, {
+            "source" : {
+              "name" : "Header_ID"
+            },
+            "sink" : {
+              "name" : "Header ID"
+            }
+          }, {
+            "source" : {
+              "name" : "Review_Date"
+            },
+            "sink" : {
+              "name" : "Review Date"
+            }
+          }, {
+            "source" : {
+              "name" : "Account_Name"
+            },
+            "sink" : {
+              "name" : "Account Name"
+            }
+          }, {
+            "source" : {
+              "name" : "Age"
+            },
+            "sink" : {
+              "name" : "Age"
+            }
+          }, {
+            "source" : {
+              "name" : "Ref_Number"
+            },
+            "sink" : {
+              "name" : "Ref Number"
+            }
+          }, {
+            "source" : {
+              "name" : "Ext_#"
+            },
+            "sink" : {
+              "name" : "Ext #"
+            }
+          }, {
+            "source" : {
+              "name" : "Ops_Control"
+            },
+            "sink" : {
+              "name" : "Ops Control"
+            }
+          }, {
+            "source" : {
+              "name" : "Source_Name"
+            },
+            "sink" : {
+              "name" : "Source Name"
+            }
+          }, {
+            "source" : {
+              "name" : "Amount"
+            },
+            "sink" : {
+              "name" : "Amount"
+            }
+          }, {
+            "source" : {
+              "name" : "Pega_Case_Id"
+            },
+            "sink" : {
+              "name" : "Pega Case Id"
+            }
+          }, {
+            "source" : {
+              "name" : "Desc_2"
+            },
+            "sink" : {
+              "name" : "Desc 2"
+            }
+          }, {
+            "source" : {
+              "name" : "Desc_1"
+            },
+            "sink" : {
+              "name" : "Desc 1"
+            }
+          }, {
+            "source" : {
+              "name" : "Cusip"
+            },
+            "sink" : {
+              "name" : "Cusip"
+            }
+          }, {
+            "source" : {
+              "name" : "Pay_Park_Ref"
+            },
+            "sink" : {
+              "name" : "Pay Park Ref"
+            }
+          } ]
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -212,13 +639,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.GET_Intellimatch_WFB_Data_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.GET_Intellimatch_WFB_Data_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.GET_Intellimatch_WFB_Data_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -303,12 +731,7 @@
         "dataflow" : {
           "referenceName" : "get_intellimatch_wfs_data",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "OLEDBDestination_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.GET_Intellimatch_WFS_Data_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
             "FlatFileSource" : {
               "Container" : {
@@ -316,7 +739,7 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.GET_Intellimatch_WFS_Data_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.GET_Intellimatch_WFS_Data_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
@@ -331,23 +754,18 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.GET_Intellimatch_WFS_Data_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.GET_Intellimatch_WFS_Data_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.GET_Intellimatch_WFS_Data_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.GET_Intellimatch_WFS_Data_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_GET_Intellimatch_WFS_Data0",
@@ -361,14 +779,366 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
+        },
+        "translator" : {
+          "type" : "TabularTranslator",
+          "typeConversion" : true,
+          "typeConversionSetting" : {
+            "allowDataTruncation" : false,
+            "treatBooleanAsNumber" : false
+          },
+          "mappings" : [ {
+            "source" : {
+              "name" : "TMSRef"
+            },
+            "sink" : {
+              "name" : "TMSRef"
+            }
+          }, {
+            "source" : {
+              "name" : "D_C"
+            },
+            "sink" : {
+              "name" : "D C"
+            }
+          }, {
+            "source" : {
+              "name" : "Misc_Info"
+            },
+            "sink" : {
+              "name" : "Misc Info"
+            }
+          }, {
+            "source" : {
+              "name" : "Pega_Case_Status"
+            },
+            "sink" : {
+              "name" : "Pega Case Status"
+            }
+          }, {
+            "source" : {
+              "name" : "Entry_Date"
+            },
+            "sink" : {
+              "name" : "Entry Date"
+            }
+          }, {
+            "source" : {
+              "name" : "Trans_Ref"
+            },
+            "sink" : {
+              "name" : "Trans Ref"
+            }
+          }, {
+            "source" : {
+              "name" : "Effective_Date"
+            },
+            "sink" : {
+              "name" : "Effective Date"
+            }
+          }, {
+            "source" : {
+              "name" : "Department"
+            },
+            "sink" : {
+              "name" : "Department"
+            }
+          }, {
+            "source" : {
+              "name" : "Next_Date"
+            },
+            "sink" : {
+              "name" : "Next Date"
+            }
+          }, {
+            "source" : {
+              "name" : "TW_Customer_Name"
+            },
+            "sink" : {
+              "name" : "TW Customer Name"
+            }
+          }, {
+            "source" : {
+              "name" : "Narrative"
+            },
+            "sink" : {
+              "name" : "Narrative"
+            }
+          }, {
+            "source" : {
+              "name" : "Case_#"
+            },
+            "sink" : {
+              "name" : "Case #"
+            }
+          }, {
+            "source" : {
+              "name" : "Add'l_Info"
+            },
+            "sink" : {
+              "name" : "Add'l Info"
+            }
+          }, {
+            "source" : {
+              "name" : "Item_Id"
+            },
+            "sink" : {
+              "name" : "Item Id"
+            }
+          }, {
+            "source" : {
+              "name" : "CUR"
+            },
+            "sink" : {
+              "name" : "CUR"
+            }
+          }, {
+            "source" : {
+              "name" : "User_Text117"
+            },
+            "sink" : {
+              "name" : "User Text117"
+            }
+          }, {
+            "source" : {
+              "name" : "Eq_Amount"
+            },
+            "sink" : {
+              "name" : "Eq Amount"
+            }
+          }, {
+            "source" : {
+              "name" : "Deal_Number"
+            },
+            "sink" : {
+              "name" : "Deal Number"
+            }
+          }, {
+            "source" : {
+              "name" : "BCO"
+            },
+            "sink" : {
+              "name" : "BCO"
+            }
+          }, {
+            "source" : {
+              "name" : "Hdr_Dtl_ID"
+            },
+            "sink" : {
+              "name" : "Hdr Dtl ID"
+            }
+          }, {
+            "source" : {
+              "name" : "Draft_Number"
+            },
+            "sink" : {
+              "name" : "Draft Number"
+            }
+          }, {
+            "source" : {
+              "name" : "Risk_Date"
+            },
+            "sink" : {
+              "name" : "Risk Date"
+            }
+          }, {
+            "source" : {
+              "name" : "Balance_Pool"
+            },
+            "sink" : {
+              "name" : "Balance Pool"
+            }
+          }, {
+            "source" : {
+              "name" : "Entered_Date"
+            },
+            "sink" : {
+              "name" : "Entered Date"
+            }
+          }, {
+            "source" : {
+              "name" : "Account_Infor"
+            },
+            "sink" : {
+              "name" : "Account Infor"
+            }
+          }, {
+            "source" : {
+              "name" : "Description"
+            },
+            "sink" : {
+              "name" : "Description"
+            }
+          }, {
+            "source" : {
+              "name" : "Trans_Type"
+            },
+            "sink" : {
+              "name" : "Trans Type"
+            }
+          }, {
+            "source" : {
+              "name" : "User2"
+            },
+            "sink" : {
+              "name" : "User2"
+            }
+          }, {
+            "source" : {
+              "name" : "Product_ID"
+            },
+            "sink" : {
+              "name" : "Product ID"
+            }
+          }, {
+            "source" : {
+              "name" : "GL_Category"
+            },
+            "sink" : {
+              "name" : "GL Category"
+            }
+          }, {
+            "source" : {
+              "name" : "User1"
+            },
+            "sink" : {
+              "name" : "User1"
+            }
+          }, {
+            "source" : {
+              "name" : "Desc3"
+            },
+            "sink" : {
+              "name" : "Desc3"
+            }
+          }, {
+            "source" : {
+              "name" : "Side"
+            },
+            "sink" : {
+              "name" : "Side"
+            }
+          }, {
+            "source" : {
+              "name" : "Item_State"
+            },
+            "sink" : {
+              "name" : "Item State"
+            }
+          }, {
+            "source" : {
+              "name" : "A_S"
+            },
+            "sink" : {
+              "name" : "A S"
+            }
+          }, {
+            "source" : {
+              "name" : "Header_ID"
+            },
+            "sink" : {
+              "name" : "Header ID"
+            }
+          }, {
+            "source" : {
+              "name" : "Review_Date"
+            },
+            "sink" : {
+              "name" : "Review Date"
+            }
+          }, {
+            "source" : {
+              "name" : "Account_Name"
+            },
+            "sink" : {
+              "name" : "Account Name"
+            }
+          }, {
+            "source" : {
+              "name" : "Age"
+            },
+            "sink" : {
+              "name" : "Age"
+            }
+          }, {
+            "source" : {
+              "name" : "Ref_Number"
+            },
+            "sink" : {
+              "name" : "Ref Number"
+            }
+          }, {
+            "source" : {
+              "name" : "Ext_#"
+            },
+            "sink" : {
+              "name" : "Ext #"
+            }
+          }, {
+            "source" : {
+              "name" : "Ops_Control"
+            },
+            "sink" : {
+              "name" : "Ops Control"
+            }
+          }, {
+            "source" : {
+              "name" : "Source_Name"
+            },
+            "sink" : {
+              "name" : "Source Name"
+            }
+          }, {
+            "source" : {
+              "name" : "Amount"
+            },
+            "sink" : {
+              "name" : "Amount"
+            }
+          }, {
+            "source" : {
+              "name" : "Pega_Case_Id"
+            },
+            "sink" : {
+              "name" : "Pega Case Id"
+            }
+          }, {
+            "source" : {
+              "name" : "Desc_2"
+            },
+            "sink" : {
+              "name" : "Desc 2"
+            }
+          }, {
+            "source" : {
+              "name" : "Desc_1"
+            },
+            "sink" : {
+              "name" : "Desc 1"
+            }
+          }, {
+            "source" : {
+              "name" : "Cusip"
+            },
+            "sink" : {
+              "name" : "Cusip"
+            }
+          }, {
+            "source" : {
+              "name" : "Pay_Park_Ref"
+            },
+            "sink" : {
+              "name" : "Pay Park Ref"
+            }
+          } ]
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -376,13 +1146,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.GET_Intellimatch_WFS_Data_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.GET_Intellimatch_WFS_Data_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.GET_Intellimatch_WFS_Data_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -431,7 +1202,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1_2",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -456,7 +1227,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1_2",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -501,7 +1272,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlserver_utility_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -526,14 +1297,14 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlserver_utility_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "EXEC sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  = @{variables('sProcessName')},\n @comment = @{variables('sMessage')},\n @status = 'Success',\n @num_of_records = @{variables('sRowCount')},\n @actual_records = @{variables('sRowCount')}Final,\n @FileName='N/A'",
+            "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sMessage NVARCHAR(MAX);\nDECLARE @sRowCount INT;\nDECLARE @sRowCountFinal INT;\nEXEC sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  = @sProcessName,\n @comment = @sMessage,\n @status = 'Success',\n @num_of_records = @sRowCount,\n @actual_records = @sRowCountFinal,\n @FileName='N/A';",
             "type" : "Expression"
           }
         } ],
@@ -541,16 +1312,12 @@
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
     "parameters" : {
-      "GET_Intellimatch_WFS_Data_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "GET_Intellimatch_WFB_Data_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
+      "p_ArchiveFolder" : {
+        "type" : "string",
+        "defaultValue" : "archive"
       }
     },
     "variables" : {

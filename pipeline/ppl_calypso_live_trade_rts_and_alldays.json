@@ -42,18 +42,103 @@
         "firstRowOnly" : true
       }
     }, {
+      "name" : "FRE_FE_Archive_Files",
+      "type" : "ForEach",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "LKP_Fetch_Param",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "items" : {
+          "value" : "@createArray(activity('LKP_Fetch_Param').output.firstRow.Get_Calypso_Missing_Keyword_1_fromtradekeyword_FilePath, activity('LKP_Fetch_Param').output.firstRow.Get_Calypso_Missing_Keyword_1_totblCIRCLiveTradeKeywordUpdate_FilePath)",
+          "type" : "Expression"
+        },
+        "activities" : [ {
+          "name" : "CPD_CP_Archive",
+          "type" : "Copy",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "source" : {
+              "type" : "BinarySource",
+              "storeSettings" : {
+                "wildcardFileName" : "*.csv",
+                "type" : "AzureBlobStorageReadSettings",
+                "recursive" : true,
+                "wildcardFolderPath" : {
+                  "value" : "@item()",
+                  "type" : "Expression"
+                },
+                "modifiedDatetimeEnd" : {
+                  "value" : "@adddays(pipeline().TriggerTime, -1, 'yyyy-MM-dd')",
+                  "type" : "Expression"
+                },
+                "deleteFilesAfterCompletion" : true
+              },
+              "formatSettings" : {
+                "type" : "BinaryReadSettings"
+              }
+            },
+            "sink" : {
+              "type" : "BinarySink",
+              "storeSettings" : {
+                "type" : "AzureBlobStorageWriteSettings",
+                "copyBehavior" : "PreserveHierarchy",
+                "metadata" : [ {
+                  "name" : "original_last_modified",
+                  "value" : "$$LASTMODIFIED"
+                } ]
+              }
+            },
+            "enableStaging" : false
+          },
+          "inputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@item()",
+                "type" : "Expression"
+              }
+            }
+          } ],
+          "outputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@concat(pipeline().parameters.p_ArchiveFolder, '/', item())",
+                "type" : "Expression"
+              }
+            }
+          } ]
+        } ],
+        "isSequential" : true
+      }
+    }, {
       "name" : "ST_Delete_tbl_CIRC_LiveTrade_KW_0",
       "type" : "Script",
       "policy" : null,
       "dependsOn" : [ {
-        "activity" : "LKP_Fetch_Param",
+        "activity" : "FRE_FE_Archive_Files",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : "Inactive",
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : "Succeeded",
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -115,53 +200,45 @@
           "referenceName" : "get_calypso_missing_keyword_1",
           "type" : "DataFlowReference",
           "parameters" : {
-            "totblCIRCLiveTradeKeywordUpdate_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Get_Calypso_Missing_Keyword_1_totblCIRCLiveTradeKeywordUpdate_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            },
             "GetClypsoLoadDate" : {
               "type" : "Expression",
               "value" : "concat(string(formatDateTime(variables('GetModifiedDate'), 'yyyy')),'-',substring(concat('0',string(formatDateTime(variables('GetModifiedDate'), 'MM'))), sub(length(concat('0',string(formatDateTime(variables('GetModifiedDate'), 'MM')))), 2), 2),'-',substring(concat('0',string(dayOfMonth(variables('GetModifiedDate')))), sub(length(concat('0',string(dayOfMonth(variables('GetModifiedDate'))))), 2), 2),' ',substring(concat('0',string(formatDateTime(variables('GetModifiedDate'), 'HH'))), sub(length(concat('0',string(formatDateTime(variables('GetModifiedDate'), 'HH')))), 2), 2),':',substring(concat('0',string(formatDateTime(variables('GetModifiedDate'), 'mm'))), sub(length(concat('0',string(formatDateTime(variables('GetModifiedDate'), 'mm')))), 2), 2),':',substring(concat('0',string(formatDateTime(variables('GetModifiedDate'), 'ss'))), sub(length(concat('0',string(formatDateTime(variables('GetModifiedDate'), 'ss')))), 2), 2))"
             }
           },
           "datasetParameters" : {
-            "totblCIRCLiveTradeKeywordUpdate" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Get_Calypso_Missing_Keyword_1_totblCIRCLiveTradeKeywordUpdate_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Calypso_Missing_Keyword_1_totblCIRCLiveTradeKeywordUpdate_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Calypso_Missing_Keyword_1_totblCIRCLiveTradeKeywordUpdate_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              }
-            },
             "fromtradekeyword" : {
               "Container" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.Get_Calypso_Missing_Keyword_1_fromtradekeyword_ContainerName",
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Calypso_Missing_Keyword_1_fromtradekeyword_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Calypso_Missing_Keyword_1_fromtradekeyword_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Calypso_Missing_Keyword_1_fromtradekeyword_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
+            },
+            "totblCIRCLiveTradeKeywordUpdate" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Get_Calypso_Missing_Keyword_1_totblCIRCLiveTradeKeywordUpdate_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Calypso_Missing_Keyword_1_totblCIRCLiveTradeKeywordUpdate_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Calypso_Missing_Keyword_1_totblCIRCLiveTradeKeywordUpdate_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Get_Calypso_Missing_Keyword_1_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Get_Calypso_Missing_Keyword_10",
@@ -175,14 +252,128 @@
       "onInactiveMarkAs" : "Succeeded",
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
+        },
+        "translator" : {
+          "type" : "TabularTranslator",
+          "typeConversion" : true,
+          "typeConversionSetting" : {
+            "allowDataTruncation" : false,
+            "treatBooleanAsNumber" : false
+          },
+          "mappings" : [ {
+            "source" : {
+              "name" : "Orig_CPTY"
+            },
+            "sink" : {
+              "name" : "Orig_CPTY"
+            }
+          }, {
+            "source" : {
+              "name" : "Product_Description"
+            },
+            "sink" : {
+              "name" : "Product Description"
+            }
+          }, {
+            "source" : {
+              "name" : "executionTime_Cly"
+            },
+            "sink" : {
+              "name" : "executionTime_Cly"
+            }
+          }, {
+            "source" : {
+              "name" : "PM_Response"
+            },
+            "sink" : {
+              "name" : "PM_Response"
+            }
+          }, {
+            "source" : {
+              "name" : "CLEARING_CPTY"
+            },
+            "sink" : {
+              "name" : "CLEARING_CPTY"
+            }
+          }, {
+            "source" : {
+              "name" : "Execution_Time"
+            },
+            "sink" : {
+              "name" : "Execution_Time"
+            }
+          }, {
+            "source" : {
+              "name" : "Trade_Id"
+            },
+            "sink" : {
+              "name" : "Trade Id"
+            }
+          }, {
+            "source" : {
+              "name" : "product_Family"
+            },
+            "sink" : {
+              "name" : "product_Family"
+            }
+          }, {
+            "source" : {
+              "name" : "BILATERAL"
+            },
+            "sink" : {
+              "name" : "BILATERAL"
+            }
+          }, {
+            "source" : {
+              "name" : "TRADE_COUNTERPARTYTYPE"
+            },
+            "sink" : {
+              "name" : "TRADE_COUNTERPARTYTYPE"
+            }
+          }, {
+            "source" : {
+              "name" : "INTERNAL"
+            },
+            "sink" : {
+              "name" : "INTERNAL"
+            }
+          }, {
+            "source" : {
+              "name" : "cleared_date_CLY"
+            },
+            "sink" : {
+              "name" : "cleared_date_CLY"
+            }
+          }, {
+            "source" : {
+              "name" : "Modified_Date"
+            },
+            "sink" : {
+              "name" : "Modified_Date"
+            }
+          }, {
+            "source" : {
+              "name" : "Cleared_Date"
+            },
+            "sink" : {
+              "name" : "Cleared_Date"
+            }
+          }, {
+            "source" : {
+              "name" : "RP"
+            },
+            "sink" : {
+              "name" : "RP"
+            }
+          } ]
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -190,13 +381,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Calypso_Missing_Keyword_1_totblCIRCLiveTradeKeywordUpdate_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Calypso_Missing_Keyword_1_totblCIRCLiveTradeKeywordUpdate_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Calypso_Missing_Keyword_1_totblCIRCLiveTradeKeywordUpdate_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -225,14 +417,14 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "    UPDATE [ReconControl].[dbo].[tbl_CIRC_LiveTrade] \n    SET [ReconControl].[dbo].[tbl_CIRC_LiveTrade].[Product Description] = [ReconControl].[dbo].[tbl_CIRC_LiveTrade_KeywordUpdate].[Product Description]\n      ,[ReconControl].[dbo].[tbl_CIRC_LiveTrade].[RP] = [ReconControl].[dbo].[tbl_CIRC_LiveTrade_KeywordUpdate].[RP]\n      ,[ReconControl].[dbo].[tbl_CIRC_LiveTrade].[Orig_CPTY] = [ReconControl].[dbo].[tbl_CIRC_LiveTrade_KeywordUpdate].[Orig_CPTY]\n      ,[ReconControl].[dbo].[tbl_CIRC_LiveTrade].[PM_Response] = [ReconControl].[dbo].[tbl_CIRC_LiveTrade_KeywordUpdate].[PM_Response]\n      ,[ReconControl].[dbo].[tbl_CIRC_LiveTrade].[product_Family] = [ReconControl].[dbo].[tbl_CIRC_LiveTrade_KeywordUpdate].[product_Family]\n    FROM [ReconControl].[dbo].[tbl_CIRC_LiveTrade] join [ReconControl].[dbo].[tbl_CIRC_LiveTrade_KeywordUpdate]\n    on  [ReconControl].[dbo].[tbl_CIRC_LiveTrade].[Trade ID] = [dbo].[tbl_CIRC_LiveTrade_KeywordUpdate].[Trade ID]\n\n-- Exec [dbo].[sp_CIRC_LiveTrade_Updte_Keyword]",
+            "value" : "UPDATE [ReconControl].[dbo].[tbl_CIRC_LiveTrade] \n    SET [ReconControl].[dbo].[tbl_CIRC_LiveTrade].[Product Description] = [ReconControl].[dbo].[tbl_CIRC_LiveTrade_KeywordUpdate].[Product Description]\n      ,[ReconControl].[dbo].[tbl_CIRC_LiveTrade].[RP] = [ReconControl].[dbo].[tbl_CIRC_LiveTrade_KeywordUpdate].[RP]\n      ,[ReconControl].[dbo].[tbl_CIRC_LiveTrade].[Orig_CPTY] = [ReconControl].[dbo].[tbl_CIRC_LiveTrade_KeywordUpdate].[Orig_CPTY]\n      ,[ReconControl].[dbo].[tbl_CIRC_LiveTrade].[PM_Response] = [ReconControl].[dbo].[tbl_CIRC_LiveTrade_KeywordUpdate].[PM_Response]\n      ,[ReconControl].[dbo].[tbl_CIRC_LiveTrade].[product_Family] = [ReconControl].[dbo].[tbl_CIRC_LiveTrade_KeywordUpdate].[product_Family]\n    FROM [ReconControl].[dbo].[tbl_CIRC_LiveTrade] join [ReconControl].[dbo].[tbl_CIRC_LiveTrade_KeywordUpdate]\n    on  [ReconControl].[dbo].[tbl_CIRC_LiveTrade].[Trade ID] = [dbo].[tbl_CIRC_LiveTrade_KeywordUpdate].[Trade ID]\n\n-- Exec [dbo].[sp_CIRC_LiveTrade_Updte_Keyword]",
             "type" : "Expression"
           }
         } ],
@@ -250,7 +442,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -275,7 +467,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -300,14 +492,14 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "Query",
           "text" : {
-            "value" : " select COUNT(*) as TradeCnt\n   FROM [ReconControl].[dbo].[tbl_CIRC_LiveTrades_AllDays]\n  where cast([Modified_Date] as DATE) = CAST(GETDATE() as DATE)",
+            "value" : "select COUNT(*) as TradeCnt\n   FROM [ReconControl].[dbo].[tbl_CIRC_LiveTrades_AllDays]\n  where cast([Modified_Date] as DATE) = CAST(GETDATE() as DATE)",
             "type" : "Expression"
           }
         } ],
@@ -331,16 +523,16 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "variableName" : "iLoadAllDays",
-        "value" : "@int(activity('ST_Get_Record_Loaded_0').output.resultSets[0].rows[0].0)"
+        "value" : "@int(activity('ST_Get_Record_Loaded_0').output.resultSets[0].rows[0].TradeCnt)"
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
     "parameters" : {
-      "Get_Calypso_Missing_Keyword_1_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
+      "p_ArchiveFolder" : {
+        "type" : "string",
+        "defaultValue" : "archive"
       }
     },
     "variables" : {

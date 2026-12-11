@@ -42,25 +42,110 @@
         "firstRowOnly" : true
       }
     }, {
-      "name" : "ST_START_-_Log_to_Utility_0",
-      "type" : "Script",
+      "name" : "FRE_FE_Archive_Files",
+      "type" : "ForEach",
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "LKP_Fetch_Param",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "items" : {
+          "value" : "@createArray(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_FlatFileSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_OLEDBDestination1_FilePath, activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_1_FlatFileSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_1_OLEDBDestination1_FilePath, activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_2_FlatFileSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_2_OLEDBDestination_FilePath, activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_3_FlatFileSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_3_OLEDBDestination_FilePath, activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_4_FlatFileSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_4_OLEDBDestination_FilePath, activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_5_FlatFileSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_5_OLEDBDestination_FilePath, activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_6_FlatFileSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_6_OLEDBDestination_FilePath, activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_7_FlatFileSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_7_OLEDBDestination_FilePath, activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_8_FlatFileSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_8_OLEDBDestination_FilePath, activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_9_FlatFileSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_9_OLEDBDestination_FilePath, activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_10_FlatFileSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_10_OLEDBDestination1_FilePath, activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_11_FlatFileSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_11_OLEDBDestination_FilePath, activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_12_FlatFileSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_12_OLEDBDestination_FilePath, activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_13_FlatFileSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_13_OLEDBDestination_FilePath, activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_14_FlatFileSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_14_OLEDBDestination_FilePath)",
+          "type" : "Expression"
+        },
+        "activities" : [ {
+          "name" : "CPD_CP_Archive",
+          "type" : "Copy",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "source" : {
+              "type" : "BinarySource",
+              "storeSettings" : {
+                "wildcardFileName" : "*.csv",
+                "type" : "AzureBlobStorageReadSettings",
+                "recursive" : true,
+                "wildcardFolderPath" : {
+                  "value" : "@item()",
+                  "type" : "Expression"
+                },
+                "modifiedDatetimeEnd" : {
+                  "value" : "@adddays(pipeline().TriggerTime, -1, 'yyyy-MM-dd')",
+                  "type" : "Expression"
+                },
+                "deleteFilesAfterCompletion" : true
+              },
+              "formatSettings" : {
+                "type" : "BinaryReadSettings"
+              }
+            },
+            "sink" : {
+              "type" : "BinarySink",
+              "storeSettings" : {
+                "type" : "AzureBlobStorageWriteSettings",
+                "copyBehavior" : "PreserveHierarchy",
+                "metadata" : [ {
+                  "name" : "original_last_modified",
+                  "value" : "$$LASTMODIFIED"
+                } ]
+              }
+            },
+            "enableStaging" : false
+          },
+          "inputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@item()",
+                "type" : "Expression"
+              }
+            }
+          } ],
+          "outputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@concat(pipeline().parameters.p_ArchiveFolder, '/', item())",
+                "type" : "Expression"
+              }
+            }
+          } ]
+        } ],
+        "isSequential" : true
+      }
+    }, {
+      "name" : "ST_START_-_Log_to_Utility_0",
+      "type" : "Script",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "FRE_FE_Archive_Files",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "EXEC sp_ssis_log_insert_update\n @exec_pt  = 'START',\n @proc_pack_nm  =  @{variables('sProcessName')},\n @comment = @{variables('sMessage')}",
+            "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sMessage NVARCHAR(MAX);\nEXEC sp_ssis_log_insert_update\n @exec_pt  = 'START',\n @proc_pack_nm  =  @sProcessName,\n @comment = @sMessage;",
             "type" : "Expression"
           }
         } ],
@@ -92,7 +177,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -153,20 +238,30 @@
             "dataflow" : {
               "referenceName" : "import_sharepoint_data_11",
               "type" : "DataFlowReference",
-              "parameters" : {
-                "OLEDBDestination_outputfilename" : {
-                  "type" : "Expression",
-                  "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_11_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-                }
-              },
+              "parameters" : { },
               "datasetParameters" : {
+                "OLEDBDestination" : {
+                  "Container" : {
+                    "value" : "@activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_11_OLEDBDestination_ContainerName",
+                    "type" : "Expression"
+                  },
+                  "FileName" : {
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_11_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                    "type" : "Expression"
+                  },
+                  "Directory" : {
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_11_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                    "type" : "Expression"
+                  },
+                  "ColumnDelimiter" : ","
+                },
                 "FlatFileSource" : {
                   "Container" : {
                     "value" : "@activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_11_FlatFileSource_ContainerName",
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_11_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_11_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
@@ -174,30 +269,10 @@
                     "type" : "Expression"
                   },
                   "ColumnDelimiter" : ","
-                },
-                "OLEDBDestination" : {
-                  "Container" : {
-                    "value" : "@activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_11_OLEDBDestination_ContainerName",
-                    "type" : "Expression"
-                  },
-                  "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_11_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                    "type" : "Expression"
-                  },
-                  "Directory" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_11_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                    "type" : "Expression"
-                  }
                 }
               }
             },
-            "compute" : null,
-            "staging" : {
-              "folderPath" : {
-                "value" : "@pipeline().parameters.Import_SharePoint_Data_11_StagingFolderPath",
-                "type" : "Expression"
-              }
-            }
+            "compute" : null
           }
         }, {
           "name" : "CPD_Import_SharePoint_Data_110",
@@ -211,14 +286,86 @@
           "onInactiveMarkAs" : null,
           "typeProperties" : {
             "source" : {
-              "type" : "ParquetSource"
+              "type" : "DelimitedTextSource"
             },
             "sink" : {
               "type" : "SqlServerSink"
+            },
+            "translator" : {
+              "type" : "TabularTranslator",
+              "typeConversion" : true,
+              "typeConversionSetting" : {
+                "allowDataTruncation" : false,
+                "treatBooleanAsNumber" : false
+              },
+              "mappings" : [ {
+                "source" : {
+                  "name" : "Commentary"
+                },
+                "sink" : {
+                  "name" : "Commentary"
+                }
+              }, {
+                "source" : {
+                  "name" : "Call_USDE"
+                },
+                "sink" : {
+                  "name" : "Call (USDE)"
+                }
+              }, {
+                "source" : {
+                  "name" : "Remaining_Call"
+                },
+                "sink" : {
+                  "name" : "Remaining Call"
+                }
+              }, {
+                "source" : {
+                  "name" : "Reporting_Date"
+                },
+                "sink" : {
+                  "name" : "Reporting Date"
+                }
+              }, {
+                "source" : {
+                  "name" : "Title_Title"
+                },
+                "sink" : {
+                  "name" : "Title (Title)"
+                }
+              }, {
+                "source" : {
+                  "name" : "Client"
+                },
+                "sink" : {
+                  "name" : "Client"
+                }
+              }, {
+                "source" : {
+                  "name" : "REG_Type"
+                },
+                "sink" : {
+                  "name" : "REG Type"
+                }
+              }, {
+                "source" : {
+                  "name" : "Partial_Settlement"
+                },
+                "sink" : {
+                  "name" : "Partial Settlement"
+                }
+              }, {
+                "source" : {
+                  "name" : "Age"
+                },
+                "sink" : {
+                  "name" : "Age"
+                }
+              } ]
             }
           },
           "inputs" : [ {
-            "referenceName" : "genric_parquet",
+            "referenceName" : "Generic_File_SRC",
             "type" : "DatasetReference",
             "parameters" : {
               "Container" : {
@@ -226,13 +373,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_11_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_11_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_11_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           } ],
           "outputs" : [ {
@@ -281,7 +429,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -326,7 +474,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -367,7 +515,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -428,20 +576,30 @@
             "dataflow" : {
               "referenceName" : "import_sharepoint_data_3",
               "type" : "DataFlowReference",
-              "parameters" : {
-                "OLEDBDestination_outputfilename" : {
-                  "type" : "Expression",
-                  "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_3_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-                }
-              },
+              "parameters" : { },
               "datasetParameters" : {
+                "OLEDBDestination" : {
+                  "Container" : {
+                    "value" : "@activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_3_OLEDBDestination_ContainerName",
+                    "type" : "Expression"
+                  },
+                  "FileName" : {
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_3_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                    "type" : "Expression"
+                  },
+                  "Directory" : {
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_3_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                    "type" : "Expression"
+                  },
+                  "ColumnDelimiter" : ","
+                },
                 "FlatFileSource" : {
                   "Container" : {
                     "value" : "@activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_3_FlatFileSource_ContainerName",
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_3_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_3_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
@@ -449,30 +607,10 @@
                     "type" : "Expression"
                   },
                   "ColumnDelimiter" : ","
-                },
-                "OLEDBDestination" : {
-                  "Container" : {
-                    "value" : "@activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_3_OLEDBDestination_ContainerName",
-                    "type" : "Expression"
-                  },
-                  "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_3_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                    "type" : "Expression"
-                  },
-                  "Directory" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_3_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                    "type" : "Expression"
-                  }
                 }
               }
             },
-            "compute" : null,
-            "staging" : {
-              "folderPath" : {
-                "value" : "@pipeline().parameters.Import_SharePoint_Data_3_StagingFolderPath",
-                "type" : "Expression"
-              }
-            }
+            "compute" : null
           }
         }, {
           "name" : "CPD_Import_SharePoint_Data_30",
@@ -486,14 +624,51 @@
           "onInactiveMarkAs" : null,
           "typeProperties" : {
             "source" : {
-              "type" : "ParquetSource"
+              "type" : "DelimitedTextSource"
             },
             "sink" : {
               "type" : "SqlServerSink"
+            },
+            "translator" : {
+              "type" : "TabularTranslator",
+              "typeConversion" : true,
+              "typeConversionSetting" : {
+                "allowDataTruncation" : false,
+                "treatBooleanAsNumber" : false
+              },
+              "mappings" : [ {
+                "source" : {
+                  "name" : "Reporting_Date"
+                },
+                "sink" : {
+                  "name" : "Reporting Date"
+                }
+              }, {
+                "source" : {
+                  "name" : "Title_Title"
+                },
+                "sink" : {
+                  "name" : "Title (Title)"
+                }
+              }, {
+                "source" : {
+                  "name" : "Accounts_in_Deficit"
+                },
+                "sink" : {
+                  "name" : "Accounts in Deficit"
+                }
+              }, {
+                "source" : {
+                  "name" : "Average_Call_Deficit"
+                },
+                "sink" : {
+                  "name" : "Average Call Deficit"
+                }
+              } ]
             }
           },
           "inputs" : [ {
-            "referenceName" : "genric_parquet",
+            "referenceName" : "Generic_File_SRC",
             "type" : "DatasetReference",
             "parameters" : {
               "Container" : {
@@ -501,13 +676,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_3_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_3_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_3_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           } ],
           "outputs" : [ {
@@ -556,7 +732,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -617,7 +793,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -678,34 +854,15 @@
             "dataflow" : {
               "referenceName" : "import_sharepoint_data_14",
               "type" : "DataFlowReference",
-              "parameters" : {
-                "OLEDBDestination_outputfilename" : {
-                  "type" : "Expression",
-                  "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_14_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-                }
-              },
+              "parameters" : { },
               "datasetParameters" : {
-                "OLEDBDestination" : {
-                  "Container" : {
-                    "value" : "@activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_14_OLEDBDestination_ContainerName",
-                    "type" : "Expression"
-                  },
-                  "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_14_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                    "type" : "Expression"
-                  },
-                  "Directory" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_14_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                    "type" : "Expression"
-                  }
-                },
                 "FlatFileSource" : {
                   "Container" : {
                     "value" : "@activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_14_FlatFileSource_ContainerName",
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_14_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_14_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
@@ -713,16 +870,25 @@
                     "type" : "Expression"
                   },
                   "ColumnDelimiter" : ","
+                },
+                "OLEDBDestination" : {
+                  "Container" : {
+                    "value" : "@activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_14_OLEDBDestination_ContainerName",
+                    "type" : "Expression"
+                  },
+                  "FileName" : {
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_14_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                    "type" : "Expression"
+                  },
+                  "Directory" : {
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_14_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                    "type" : "Expression"
+                  },
+                  "ColumnDelimiter" : ","
                 }
               }
             },
-            "compute" : null,
-            "staging" : {
-              "folderPath" : {
-                "value" : "@pipeline().parameters.Import_SharePoint_Data_14_StagingFolderPath",
-                "type" : "Expression"
-              }
-            }
+            "compute" : null
           }
         }, {
           "name" : "CPD_Import_SharePoint_Data_140",
@@ -736,14 +902,51 @@
           "onInactiveMarkAs" : null,
           "typeProperties" : {
             "source" : {
-              "type" : "ParquetSource"
+              "type" : "DelimitedTextSource"
             },
             "sink" : {
               "type" : "SqlServerSink"
+            },
+            "translator" : {
+              "type" : "TabularTranslator",
+              "typeConversion" : true,
+              "typeConversionSetting" : {
+                "allowDataTruncation" : false,
+                "treatBooleanAsNumber" : false
+              },
+              "mappings" : [ {
+                "source" : {
+                  "name" : "Amount_USDE"
+                },
+                "sink" : {
+                  "name" : "Amount (USDE)"
+                }
+              }, {
+                "source" : {
+                  "name" : "Reporting_Date"
+                },
+                "sink" : {
+                  "name" : "Reporting Date"
+                }
+              }, {
+                "source" : {
+                  "name" : "Title_Title"
+                },
+                "sink" : {
+                  "name" : "Title (Title)"
+                }
+              }, {
+                "source" : {
+                  "name" : "Client"
+                },
+                "sink" : {
+                  "name" : "Client"
+                }
+              } ]
             }
           },
           "inputs" : [ {
-            "referenceName" : "genric_parquet",
+            "referenceName" : "Generic_File_SRC",
             "type" : "DatasetReference",
             "parameters" : {
               "Container" : {
@@ -751,13 +954,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_14_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_14_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_14_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           } ],
           "outputs" : [ {
@@ -806,7 +1010,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -867,7 +1071,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -928,12 +1132,7 @@
             "dataflow" : {
               "referenceName" : "import_sharepoint_data",
               "type" : "DataFlowReference",
-              "parameters" : {
-                "OLEDBDestination1_outputfilename" : {
-                  "type" : "Expression",
-                  "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_OLEDBDestination1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-                }
-              },
+              "parameters" : { },
               "datasetParameters" : {
                 "FlatFileSource" : {
                   "Container" : {
@@ -941,7 +1140,7 @@
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
@@ -956,23 +1155,18 @@
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_OLEDBDestination1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_OLEDBDestination1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
                     "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_OLEDBDestination1_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                     "type" : "Expression"
-                  }
+                  },
+                  "ColumnDelimiter" : ","
                 }
               }
             },
-            "compute" : null,
-            "staging" : {
-              "folderPath" : {
-                "value" : "@pipeline().parameters.Import_SharePoint_Data_StagingFolderPath",
-                "type" : "Expression"
-              }
-            }
+            "compute" : null
           }
         }, {
           "name" : "CPD_Import_SharePoint_Data0",
@@ -986,14 +1180,51 @@
           "onInactiveMarkAs" : null,
           "typeProperties" : {
             "source" : {
-              "type" : "ParquetSource"
+              "type" : "DelimitedTextSource"
             },
             "sink" : {
               "type" : "SqlServerSink"
+            },
+            "translator" : {
+              "type" : "TabularTranslator",
+              "typeConversion" : true,
+              "typeConversionSetting" : {
+                "allowDataTruncation" : false,
+                "treatBooleanAsNumber" : false
+              },
+              "mappings" : [ {
+                "source" : {
+                  "name" : "Reporting_Date"
+                },
+                "sink" : {
+                  "name" : "Reporting Date"
+                }
+              }, {
+                "source" : {
+                  "name" : "Title_Title"
+                },
+                "sink" : {
+                  "name" : "Title (Title)"
+                }
+              }, {
+                "source" : {
+                  "name" : "Accounts_in_Deficit"
+                },
+                "sink" : {
+                  "name" : "Accounts in Deficit"
+                }
+              }, {
+                "source" : {
+                  "name" : "Average_Call_Deficit"
+                },
+                "sink" : {
+                  "name" : "Average Call Deficit"
+                }
+              } ]
             }
           },
           "inputs" : [ {
-            "referenceName" : "genric_parquet",
+            "referenceName" : "Generic_File_SRC",
             "type" : "DatasetReference",
             "parameters" : {
               "Container" : {
@@ -1001,13 +1232,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_OLEDBDestination1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_OLEDBDestination1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_OLEDBDestination1_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           } ],
           "outputs" : [ {
@@ -1056,7 +1288,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -1117,7 +1349,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -1178,34 +1410,15 @@
             "dataflow" : {
               "referenceName" : "import_sharepoint_data_6",
               "type" : "DataFlowReference",
-              "parameters" : {
-                "OLEDBDestination_outputfilename" : {
-                  "type" : "Expression",
-                  "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_6_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-                }
-              },
+              "parameters" : { },
               "datasetParameters" : {
-                "OLEDBDestination" : {
-                  "Container" : {
-                    "value" : "@activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_6_OLEDBDestination_ContainerName",
-                    "type" : "Expression"
-                  },
-                  "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_6_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                    "type" : "Expression"
-                  },
-                  "Directory" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_6_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                    "type" : "Expression"
-                  }
-                },
                 "FlatFileSource" : {
                   "Container" : {
                     "value" : "@activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_6_FlatFileSource_ContainerName",
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_6_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_6_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
@@ -1213,16 +1426,25 @@
                     "type" : "Expression"
                   },
                   "ColumnDelimiter" : ","
+                },
+                "OLEDBDestination" : {
+                  "Container" : {
+                    "value" : "@activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_6_OLEDBDestination_ContainerName",
+                    "type" : "Expression"
+                  },
+                  "FileName" : {
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_6_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                    "type" : "Expression"
+                  },
+                  "Directory" : {
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_6_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                    "type" : "Expression"
+                  },
+                  "ColumnDelimiter" : ","
                 }
               }
             },
-            "compute" : null,
-            "staging" : {
-              "folderPath" : {
-                "value" : "@pipeline().parameters.Import_SharePoint_Data_6_StagingFolderPath",
-                "type" : "Expression"
-              }
-            }
+            "compute" : null
           }
         }, {
           "name" : "CPD_Import_SharePoint_Data_60",
@@ -1236,14 +1458,58 @@
           "onInactiveMarkAs" : null,
           "typeProperties" : {
             "source" : {
-              "type" : "ParquetSource"
+              "type" : "DelimitedTextSource"
             },
             "sink" : {
               "type" : "SqlServerSink"
+            },
+            "translator" : {
+              "type" : "TabularTranslator",
+              "typeConversion" : true,
+              "typeConversionSetting" : {
+                "allowDataTruncation" : false,
+                "treatBooleanAsNumber" : false
+              },
+              "mappings" : [ {
+                "source" : {
+                  "name" : "Top_Day_Issues"
+                },
+                "sink" : {
+                  "name" : "Top Day Issues"
+                }
+              }, {
+                "source" : {
+                  "name" : "Reporting_Date"
+                },
+                "sink" : {
+                  "name" : "Reporting Date"
+                }
+              }, {
+                "source" : {
+                  "name" : "Title_Title"
+                },
+                "sink" : {
+                  "name" : "Title (Title)"
+                }
+              }, {
+                "source" : {
+                  "name" : "Team"
+                },
+                "sink" : {
+                  "name" : "Team"
+                }
+              }, {
+                "source" : {
+                  "name" : "Open_Issues"
+                },
+                "sink" : {
+                  "name" : "Open Issues"
+                }
+              } ]
             }
           },
           "inputs" : [ {
-            "referenceName" : "genric_parquet",
+            "referenceName" : "Generic_File_SRC",
             "type" : "DatasetReference",
             "parameters" : {
               "Container" : {
@@ -1251,13 +1517,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_6_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_6_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_6_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           } ],
           "outputs" : [ {
@@ -1306,7 +1573,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -1351,7 +1618,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -1392,7 +1659,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -1453,12 +1720,7 @@
             "dataflow" : {
               "referenceName" : "import_sharepoint_data_5",
               "type" : "DataFlowReference",
-              "parameters" : {
-                "OLEDBDestination_outputfilename" : {
-                  "type" : "Expression",
-                  "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_5_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-                }
-              },
+              "parameters" : { },
               "datasetParameters" : {
                 "FlatFileSource" : {
                   "Container" : {
@@ -1466,7 +1728,7 @@
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_5_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_5_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
@@ -1481,23 +1743,18 @@
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_5_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_5_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
                     "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_5_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                     "type" : "Expression"
-                  }
+                  },
+                  "ColumnDelimiter" : ","
                 }
               }
             },
-            "compute" : null,
-            "staging" : {
-              "folderPath" : {
-                "value" : "@pipeline().parameters.Import_SharePoint_Data_5_StagingFolderPath",
-                "type" : "Expression"
-              }
-            }
+            "compute" : null
           }
         }, {
           "name" : "CPD_Import_SharePoint_Data_50",
@@ -1511,14 +1768,107 @@
           "onInactiveMarkAs" : null,
           "typeProperties" : {
             "source" : {
-              "type" : "ParquetSource"
+              "type" : "DelimitedTextSource"
             },
             "sink" : {
               "type" : "SqlServerSink"
+            },
+            "translator" : {
+              "type" : "TabularTranslator",
+              "typeConversion" : true,
+              "typeConversionSetting" : {
+                "allowDataTruncation" : false,
+                "treatBooleanAsNumber" : false
+              },
+              "mappings" : [ {
+                "source" : {
+                  "name" : "1_Day"
+                },
+                "sink" : {
+                  "name" : "1 Day"
+                }
+              }, {
+                "source" : {
+                  "name" : "Grand_Total"
+                },
+                "sink" : {
+                  "name" : "Grand Total"
+                }
+              }, {
+                "source" : {
+                  "name" : "Reporting_Date"
+                },
+                "sink" : {
+                  "name" : "Reporting Date"
+                }
+              }, {
+                "source" : {
+                  "name" : ">_25_Days"
+                },
+                "sink" : {
+                  "name" : "> 25 Days"
+                }
+              }, {
+                "source" : {
+                  "name" : "16_-_19_Days"
+                },
+                "sink" : {
+                  "name" : "16 - 19 Days"
+                }
+              }, {
+                "source" : {
+                  "name" : "Title_Title"
+                },
+                "sink" : {
+                  "name" : "Title (Title)"
+                }
+              }, {
+                "source" : {
+                  "name" : "10_-_15_Days"
+                },
+                "sink" : {
+                  "name" : "10 - 15 Days"
+                }
+              }, {
+                "source" : {
+                  "name" : "Name_of_Reconciliation"
+                },
+                "sink" : {
+                  "name" : "Name of Reconciliation"
+                }
+              }, {
+                "source" : {
+                  "name" : "20_-_24_Days"
+                },
+                "sink" : {
+                  "name" : "20 - 24 Days"
+                }
+              }, {
+                "source" : {
+                  "name" : "Date"
+                },
+                "sink" : {
+                  "name" : "Date"
+                }
+              }, {
+                "source" : {
+                  "name" : "2_-_5_Days"
+                },
+                "sink" : {
+                  "name" : "2 - 5 Days"
+                }
+              }, {
+                "source" : {
+                  "name" : "6_-_9_Days"
+                },
+                "sink" : {
+                  "name" : "6 - 9 Days"
+                }
+              } ]
             }
           },
           "inputs" : [ {
-            "referenceName" : "genric_parquet",
+            "referenceName" : "Generic_File_SRC",
             "type" : "DatasetReference",
             "parameters" : {
               "Container" : {
@@ -1526,13 +1876,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_5_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_5_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_5_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           } ],
           "outputs" : [ {
@@ -1581,7 +1932,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -1642,7 +1993,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -1703,12 +2054,7 @@
             "dataflow" : {
               "referenceName" : "import_sharepoint_data_9",
               "type" : "DataFlowReference",
-              "parameters" : {
-                "OLEDBDestination_outputfilename" : {
-                  "type" : "Expression",
-                  "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_9_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-                }
-              },
+              "parameters" : { },
               "datasetParameters" : {
                 "OLEDBDestination" : {
                   "Container" : {
@@ -1716,13 +2062,14 @@
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_9_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_9_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
                     "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_9_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                     "type" : "Expression"
-                  }
+                  },
+                  "ColumnDelimiter" : ","
                 },
                 "FlatFileSource" : {
                   "Container" : {
@@ -1730,7 +2077,7 @@
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_9_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_9_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
@@ -1741,13 +2088,7 @@
                 }
               }
             },
-            "compute" : null,
-            "staging" : {
-              "folderPath" : {
-                "value" : "@pipeline().parameters.Import_SharePoint_Data_9_StagingFolderPath",
-                "type" : "Expression"
-              }
-            }
+            "compute" : null
           }
         }, {
           "name" : "CPD_Import_SharePoint_Data_90",
@@ -1761,14 +2102,72 @@
           "onInactiveMarkAs" : null,
           "typeProperties" : {
             "source" : {
-              "type" : "ParquetSource"
+              "type" : "DelimitedTextSource"
             },
             "sink" : {
               "type" : "SqlServerSink"
+            },
+            "translator" : {
+              "type" : "TabularTranslator",
+              "typeConversion" : true,
+              "typeConversionSetting" : {
+                "allowDataTruncation" : false,
+                "treatBooleanAsNumber" : false
+              },
+              "mappings" : [ {
+                "source" : {
+                  "name" : "Reconciliation_Name"
+                },
+                "sink" : {
+                  "name" : "Reconciliation Name"
+                }
+              }, {
+                "source" : {
+                  "name" : "#_of_Collateral"
+                },
+                "sink" : {
+                  "name" : "# of Collateral"
+                }
+              }, {
+                "source" : {
+                  "name" : "Total_Break_Amount_$_Market_Value"
+                },
+                "sink" : {
+                  "name" : "Total Break Amount ($, Market Value)"
+                }
+              }, {
+                "source" : {
+                  "name" : "Reporting_Date"
+                },
+                "sink" : {
+                  "name" : "Reporting Date"
+                }
+              }, {
+                "source" : {
+                  "name" : "Comments"
+                },
+                "sink" : {
+                  "name" : "Comments"
+                }
+              }, {
+                "source" : {
+                  "name" : "Title_Title"
+                },
+                "sink" : {
+                  "name" : "Title (Title)"
+                }
+              }, {
+                "source" : {
+                  "name" : "#_of_Days_OOB"
+                },
+                "sink" : {
+                  "name" : "# of Days OOB"
+                }
+              } ]
             }
           },
           "inputs" : [ {
-            "referenceName" : "genric_parquet",
+            "referenceName" : "Generic_File_SRC",
             "type" : "DatasetReference",
             "parameters" : {
               "Container" : {
@@ -1776,13 +2175,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_9_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_9_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_9_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           } ],
           "outputs" : [ {
@@ -1831,7 +2231,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -1892,7 +2292,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -1953,12 +2353,7 @@
             "dataflow" : {
               "referenceName" : "import_sharepoint_data_1",
               "type" : "DataFlowReference",
-              "parameters" : {
-                "OLEDBDestination1_outputfilename" : {
-                  "type" : "Expression",
-                  "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_1_OLEDBDestination1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-                }
-              },
+              "parameters" : { },
               "datasetParameters" : {
                 "OLEDBDestination1" : {
                   "Container" : {
@@ -1966,13 +2361,14 @@
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_1_OLEDBDestination1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_1_OLEDBDestination1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
                     "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_1_OLEDBDestination1_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                     "type" : "Expression"
-                  }
+                  },
+                  "ColumnDelimiter" : ","
                 },
                 "FlatFileSource" : {
                   "Container" : {
@@ -1980,7 +2376,7 @@
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_1_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_1_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
@@ -1991,13 +2387,7 @@
                 }
               }
             },
-            "compute" : null,
-            "staging" : {
-              "folderPath" : {
-                "value" : "@pipeline().parameters.Import_SharePoint_Data_1_StagingFolderPath",
-                "type" : "Expression"
-              }
-            }
+            "compute" : null
           }
         }, {
           "name" : "CPD_Import_SharePoint_Data_10",
@@ -2011,14 +2401,65 @@
           "onInactiveMarkAs" : null,
           "typeProperties" : {
             "source" : {
-              "type" : "ParquetSource"
+              "type" : "DelimitedTextSource"
             },
             "sink" : {
               "type" : "SqlServerSink"
+            },
+            "translator" : {
+              "type" : "TabularTranslator",
+              "typeConversion" : true,
+              "typeConversionSetting" : {
+                "allowDataTruncation" : false,
+                "treatBooleanAsNumber" : false
+              },
+              "mappings" : [ {
+                "source" : {
+                  "name" : "Payment_Related_Breaks"
+                },
+                "sink" : {
+                  "name" : "Payment Related Breaks"
+                }
+              }, {
+                "source" : {
+                  "name" : "Reporting_Date"
+                },
+                "sink" : {
+                  "name" : "Reporting Date"
+                }
+              }, {
+                "source" : {
+                  "name" : "Title_LinkTitle"
+                },
+                "sink" : {
+                  "name" : "Title (LinkTitle)"
+                }
+              }, {
+                "source" : {
+                  "name" : "Payment_Related_$_Value"
+                },
+                "sink" : {
+                  "name" : "Payment Related $ Value"
+                }
+              }, {
+                "source" : {
+                  "name" : "Trade_Related_$_Value"
+                },
+                "sink" : {
+                  "name" : "Trade Related $ Value"
+                }
+              }, {
+                "source" : {
+                  "name" : "Trade_Related_Breaks"
+                },
+                "sink" : {
+                  "name" : "Trade Related Breaks"
+                }
+              } ]
             }
           },
           "inputs" : [ {
-            "referenceName" : "genric_parquet",
+            "referenceName" : "Generic_File_SRC",
             "type" : "DatasetReference",
             "parameters" : {
               "Container" : {
@@ -2026,13 +2467,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_1_OLEDBDestination1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_1_OLEDBDestination1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_1_OLEDBDestination1_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           } ],
           "outputs" : [ {
@@ -2081,7 +2523,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -2142,7 +2584,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -2203,34 +2645,15 @@
             "dataflow" : {
               "referenceName" : "import_sharepoint_data_13",
               "type" : "DataFlowReference",
-              "parameters" : {
-                "OLEDBDestination_outputfilename" : {
-                  "type" : "Expression",
-                  "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_13_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-                }
-              },
+              "parameters" : { },
               "datasetParameters" : {
-                "OLEDBDestination" : {
-                  "Container" : {
-                    "value" : "@activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_13_OLEDBDestination_ContainerName",
-                    "type" : "Expression"
-                  },
-                  "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_13_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                    "type" : "Expression"
-                  },
-                  "Directory" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_13_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                    "type" : "Expression"
-                  }
-                },
                 "FlatFileSource" : {
                   "Container" : {
                     "value" : "@activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_13_FlatFileSource_ContainerName",
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_13_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_13_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
@@ -2238,16 +2661,25 @@
                     "type" : "Expression"
                   },
                   "ColumnDelimiter" : ","
+                },
+                "OLEDBDestination" : {
+                  "Container" : {
+                    "value" : "@activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_13_OLEDBDestination_ContainerName",
+                    "type" : "Expression"
+                  },
+                  "FileName" : {
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_13_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                    "type" : "Expression"
+                  },
+                  "Directory" : {
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_13_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                    "type" : "Expression"
+                  },
+                  "ColumnDelimiter" : ","
                 }
               }
             },
-            "compute" : null,
-            "staging" : {
-              "folderPath" : {
-                "value" : "@pipeline().parameters.Import_SharePoint_Data_13_StagingFolderPath",
-                "type" : "Expression"
-              }
-            }
+            "compute" : null
           }
         }, {
           "name" : "CPD_Import_SharePoint_Data_130",
@@ -2261,14 +2693,65 @@
           "onInactiveMarkAs" : null,
           "typeProperties" : {
             "source" : {
-              "type" : "ParquetSource"
+              "type" : "DelimitedTextSource"
             },
             "sink" : {
               "type" : "SqlServerSink"
+            },
+            "translator" : {
+              "type" : "TabularTranslator",
+              "typeConversion" : true,
+              "typeConversionSetting" : {
+                "allowDataTruncation" : false,
+                "treatBooleanAsNumber" : false
+              },
+              "mappings" : [ {
+                "source" : {
+                  "name" : "Transactions"
+                },
+                "sink" : {
+                  "name" : "Transactions"
+                }
+              }, {
+                "source" : {
+                  "name" : "Amount_ABS_Val"
+                },
+                "sink" : {
+                  "name" : "Amount (ABS Val)"
+                }
+              }, {
+                "source" : {
+                  "name" : "Reporting_Date"
+                },
+                "sink" : {
+                  "name" : "Reporting Date"
+                }
+              }, {
+                "source" : {
+                  "name" : "Title_Title"
+                },
+                "sink" : {
+                  "name" : "Title (Title)"
+                }
+              }, {
+                "source" : {
+                  "name" : "Reconciliation"
+                },
+                "sink" : {
+                  "name" : "Reconciliation"
+                }
+              }, {
+                "source" : {
+                  "name" : "Age"
+                },
+                "sink" : {
+                  "name" : "Age"
+                }
+              } ]
             }
           },
           "inputs" : [ {
-            "referenceName" : "genric_parquet",
+            "referenceName" : "Generic_File_SRC",
             "type" : "DatasetReference",
             "parameters" : {
               "Container" : {
@@ -2276,13 +2759,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_13_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_13_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_13_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           } ],
           "outputs" : [ {
@@ -2331,7 +2815,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -2376,7 +2860,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -2417,7 +2901,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -2478,12 +2962,7 @@
             "dataflow" : {
               "referenceName" : "import_sharepoint_data_2",
               "type" : "DataFlowReference",
-              "parameters" : {
-                "OLEDBDestination_outputfilename" : {
-                  "type" : "Expression",
-                  "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_2_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-                }
-              },
+              "parameters" : { },
               "datasetParameters" : {
                 "OLEDBDestination" : {
                   "Container" : {
@@ -2491,13 +2970,14 @@
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_2_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_2_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
                     "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_2_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                     "type" : "Expression"
-                  }
+                  },
+                  "ColumnDelimiter" : ","
                 },
                 "FlatFileSource" : {
                   "Container" : {
@@ -2505,7 +2985,7 @@
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_2_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_2_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
@@ -2516,13 +2996,7 @@
                 }
               }
             },
-            "compute" : null,
-            "staging" : {
-              "folderPath" : {
-                "value" : "@pipeline().parameters.Import_SharePoint_Data_2_StagingFolderPath",
-                "type" : "Expression"
-              }
-            }
+            "compute" : null
           }
         }, {
           "name" : "CPD_Import_SharePoint_Data_20",
@@ -2536,14 +3010,51 @@
           "onInactiveMarkAs" : null,
           "typeProperties" : {
             "source" : {
-              "type" : "ParquetSource"
+              "type" : "DelimitedTextSource"
             },
             "sink" : {
               "type" : "SqlServerSink"
+            },
+            "translator" : {
+              "type" : "TabularTranslator",
+              "typeConversion" : true,
+              "typeConversionSetting" : {
+                "allowDataTruncation" : false,
+                "treatBooleanAsNumber" : false
+              },
+              "mappings" : [ {
+                "source" : {
+                  "name" : "Cash_Movements"
+                },
+                "sink" : {
+                  "name" : "Cash Movements"
+                }
+              }, {
+                "source" : {
+                  "name" : "Reporting_Date"
+                },
+                "sink" : {
+                  "name" : "Reporting Date"
+                }
+              }, {
+                "source" : {
+                  "name" : "Title_LinkTitle"
+                },
+                "sink" : {
+                  "name" : "Title (LinkTitle)"
+                }
+              }, {
+                "source" : {
+                  "name" : "Security_Movements"
+                },
+                "sink" : {
+                  "name" : "Security Movements"
+                }
+              } ]
             }
           },
           "inputs" : [ {
-            "referenceName" : "genric_parquet",
+            "referenceName" : "Generic_File_SRC",
             "type" : "DatasetReference",
             "parameters" : {
               "Container" : {
@@ -2551,13 +3062,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_2_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_2_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_2_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           } ],
           "outputs" : [ {
@@ -2606,7 +3118,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -2667,7 +3179,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -2728,12 +3240,7 @@
             "dataflow" : {
               "referenceName" : "import_sharepoint_data_10",
               "type" : "DataFlowReference",
-              "parameters" : {
-                "OLEDBDestination1_outputfilename" : {
-                  "type" : "Expression",
-                  "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_10_OLEDBDestination1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-                }
-              },
+              "parameters" : { },
               "datasetParameters" : {
                 "OLEDBDestination1" : {
                   "Container" : {
@@ -2741,13 +3248,14 @@
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_10_OLEDBDestination1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_10_OLEDBDestination1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
                     "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_10_OLEDBDestination1_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                     "type" : "Expression"
-                  }
+                  },
+                  "ColumnDelimiter" : ","
                 },
                 "FlatFileSource" : {
                   "Container" : {
@@ -2755,7 +3263,7 @@
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_10_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_10_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
@@ -2766,13 +3274,7 @@
                 }
               }
             },
-            "compute" : null,
-            "staging" : {
-              "folderPath" : {
-                "value" : "@pipeline().parameters.Import_SharePoint_Data_101_StagingFolderPath",
-                "type" : "Expression"
-              }
-            }
+            "compute" : null
           }
         }, {
           "name" : "CPD_Import_SharePoint_Data_100",
@@ -2786,14 +3288,58 @@
           "onInactiveMarkAs" : null,
           "typeProperties" : {
             "source" : {
-              "type" : "ParquetSource"
+              "type" : "DelimitedTextSource"
             },
             "sink" : {
               "type" : "SqlServerSink"
+            },
+            "translator" : {
+              "type" : "TabularTranslator",
+              "typeConversion" : true,
+              "typeConversionSetting" : {
+                "allowDataTruncation" : false,
+                "treatBooleanAsNumber" : false
+              },
+              "mappings" : [ {
+                "source" : {
+                  "name" : "Trade_Date"
+                },
+                "sink" : {
+                  "name" : "Trade Date"
+                }
+              }, {
+                "source" : {
+                  "name" : "Reporting_Date"
+                },
+                "sink" : {
+                  "name" : "Reporting Date"
+                }
+              }, {
+                "source" : {
+                  "name" : "Title_Title"
+                },
+                "sink" : {
+                  "name" : "Title (Title)"
+                }
+              }, {
+                "source" : {
+                  "name" : "IRS_Cleared_Trade_Volume"
+                },
+                "sink" : {
+                  "name" : "IRS Cleared Trade Volume"
+                }
+              }, {
+                "source" : {
+                  "name" : "Count"
+                },
+                "sink" : {
+                  "name" : "Count"
+                }
+              } ]
             }
           },
           "inputs" : [ {
-            "referenceName" : "genric_parquet",
+            "referenceName" : "Generic_File_SRC",
             "type" : "DatasetReference",
             "parameters" : {
               "Container" : {
@@ -2801,13 +3347,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_10_OLEDBDestination1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_10_OLEDBDestination1_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_10_OLEDBDestination1_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           } ],
           "outputs" : [ {
@@ -2856,7 +3403,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -2917,7 +3464,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -2978,12 +3525,7 @@
             "dataflow" : {
               "referenceName" : "import_sharepoint_data_4",
               "type" : "DataFlowReference",
-              "parameters" : {
-                "OLEDBDestination_outputfilename" : {
-                  "type" : "Expression",
-                  "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_4_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-                }
-              },
+              "parameters" : { },
               "datasetParameters" : {
                 "OLEDBDestination" : {
                   "Container" : {
@@ -2991,13 +3533,14 @@
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_4_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_4_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
                     "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_4_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                     "type" : "Expression"
-                  }
+                  },
+                  "ColumnDelimiter" : ","
                 },
                 "FlatFileSource" : {
                   "Container" : {
@@ -3005,7 +3548,7 @@
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_4_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_4_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
@@ -3016,13 +3559,7 @@
                 }
               }
             },
-            "compute" : null,
-            "staging" : {
-              "folderPath" : {
-                "value" : "@pipeline().parameters.Import_SharePoint_Data_4_StagingFolderPath",
-                "type" : "Expression"
-              }
-            }
+            "compute" : null
           }
         }, {
           "name" : "CPD_Import_SharePoint_Data_40",
@@ -3036,14 +3573,93 @@
           "onInactiveMarkAs" : null,
           "typeProperties" : {
             "source" : {
-              "type" : "ParquetSource"
+              "type" : "DelimitedTextSource"
             },
             "sink" : {
               "type" : "SqlServerSink"
+            },
+            "translator" : {
+              "type" : "TabularTranslator",
+              "typeConversion" : true,
+              "typeConversionSetting" : {
+                "allowDataTruncation" : false,
+                "treatBooleanAsNumber" : false
+              },
+              "mappings" : [ {
+                "source" : {
+                  "name" : "Account"
+                },
+                "sink" : {
+                  "name" : "Account"
+                }
+              }, {
+                "source" : {
+                  "name" : "Reporting_Date"
+                },
+                "sink" : {
+                  "name" : "Reporting Date"
+                }
+              }, {
+                "source" : {
+                  "name" : "Net_Value"
+                },
+                "sink" : {
+                  "name" : "Net Value"
+                }
+              }, {
+                "source" : {
+                  "name" : "Title_Title"
+                },
+                "sink" : {
+                  "name" : "Title (Title)"
+                }
+              }, {
+                "source" : {
+                  "name" : "Product"
+                },
+                "sink" : {
+                  "name" : "Product"
+                }
+              }, {
+                "source" : {
+                  "name" : "Comments_Action"
+                },
+                "sink" : {
+                  "name" : "Comments Action"
+                }
+              }, {
+                "source" : {
+                  "name" : "Client"
+                },
+                "sink" : {
+                  "name" : "Client"
+                }
+              }, {
+                "source" : {
+                  "name" : "Age"
+                },
+                "sink" : {
+                  "name" : "Age"
+                }
+              }, {
+                "source" : {
+                  "name" : "Date"
+                },
+                "sink" : {
+                  "name" : "Date"
+                }
+              }, {
+                "source" : {
+                  "name" : "Net_Position"
+                },
+                "sink" : {
+                  "name" : "Net Position"
+                }
+              } ]
             }
           },
           "inputs" : [ {
-            "referenceName" : "genric_parquet",
+            "referenceName" : "Generic_File_SRC",
             "type" : "DatasetReference",
             "parameters" : {
               "Container" : {
@@ -3051,13 +3667,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_4_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_4_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_4_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           } ],
           "outputs" : [ {
@@ -3106,7 +3723,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -3167,7 +3784,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -3228,12 +3845,7 @@
             "dataflow" : {
               "referenceName" : "import_sharepoint_data_12",
               "type" : "DataFlowReference",
-              "parameters" : {
-                "OLEDBDestination_outputfilename" : {
-                  "type" : "Expression",
-                  "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_12_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-                }
-              },
+              "parameters" : { },
               "datasetParameters" : {
                 "OLEDBDestination" : {
                   "Container" : {
@@ -3241,13 +3853,14 @@
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_12_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_12_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
                     "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_12_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                     "type" : "Expression"
-                  }
+                  },
+                  "ColumnDelimiter" : ","
                 },
                 "FlatFileSource" : {
                   "Container" : {
@@ -3255,7 +3868,7 @@
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_12_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_12_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
@@ -3266,13 +3879,7 @@
                 }
               }
             },
-            "compute" : null,
-            "staging" : {
-              "folderPath" : {
-                "value" : "@pipeline().parameters.Import_SharePoint_Data_12_StagingFolderPath",
-                "type" : "Expression"
-              }
-            }
+            "compute" : null
           }
         }, {
           "name" : "CPD_Import_SharePoint_Data_120",
@@ -3286,14 +3893,79 @@
           "onInactiveMarkAs" : null,
           "typeProperties" : {
             "source" : {
-              "type" : "ParquetSource"
+              "type" : "DelimitedTextSource"
             },
             "sink" : {
               "type" : "SqlServerSink"
+            },
+            "translator" : {
+              "type" : "TabularTranslator",
+              "typeConversion" : true,
+              "typeConversionSetting" : {
+                "allowDataTruncation" : false,
+                "treatBooleanAsNumber" : false
+              },
+              "mappings" : [ {
+                "source" : {
+                  "name" : "Origin"
+                },
+                "sink" : {
+                  "name" : "Origin"
+                }
+              }, {
+                "source" : {
+                  "name" : "Reporting_Date"
+                },
+                "sink" : {
+                  "name" : "Reporting Date"
+                }
+              }, {
+                "source" : {
+                  "name" : "Title_Title"
+                },
+                "sink" : {
+                  "name" : "Title (Title)"
+                }
+              }, {
+                "source" : {
+                  "name" : "Instrument"
+                },
+                "sink" : {
+                  "name" : "Instrument"
+                }
+              }, {
+                "source" : {
+                  "name" : "First_Notice_Day"
+                },
+                "sink" : {
+                  "name" : "First Notice Day"
+                }
+              }, {
+                "source" : {
+                  "name" : "Long"
+                },
+                "sink" : {
+                  "name" : "Long"
+                }
+              }, {
+                "source" : {
+                  "name" : "Last_Trade_Date"
+                },
+                "sink" : {
+                  "name" : "Last Trade Date"
+                }
+              }, {
+                "source" : {
+                  "name" : "Short"
+                },
+                "sink" : {
+                  "name" : "Short"
+                }
+              } ]
             }
           },
           "inputs" : [ {
-            "referenceName" : "genric_parquet",
+            "referenceName" : "Generic_File_SRC",
             "type" : "DatasetReference",
             "parameters" : {
               "Container" : {
@@ -3301,13 +3973,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_12_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_12_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_12_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           } ],
           "outputs" : [ {
@@ -3356,7 +4029,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -3417,7 +4090,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -3478,12 +4151,7 @@
             "dataflow" : {
               "referenceName" : "import_sharepoint_data_8",
               "type" : "DataFlowReference",
-              "parameters" : {
-                "OLEDBDestination_outputfilename" : {
-                  "type" : "Expression",
-                  "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_8_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-                }
-              },
+              "parameters" : { },
               "datasetParameters" : {
                 "OLEDBDestination" : {
                   "Container" : {
@@ -3491,13 +4159,14 @@
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_8_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_8_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
                     "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_8_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                     "type" : "Expression"
-                  }
+                  },
+                  "ColumnDelimiter" : ","
                 },
                 "FlatFileSource" : {
                   "Container" : {
@@ -3505,7 +4174,7 @@
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_8_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_8_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
@@ -3516,13 +4185,7 @@
                 }
               }
             },
-            "compute" : null,
-            "staging" : {
-              "folderPath" : {
-                "value" : "@pipeline().parameters.Import_SharePoint_Data_8_StagingFolderPath",
-                "type" : "Expression"
-              }
-            }
+            "compute" : null
           }
         }, {
           "name" : "CPD_Import_SharePoint_Data_80",
@@ -3536,14 +4199,72 @@
           "onInactiveMarkAs" : null,
           "typeProperties" : {
             "source" : {
-              "type" : "ParquetSource"
+              "type" : "DelimitedTextSource"
             },
             "sink" : {
               "type" : "SqlServerSink"
+            },
+            "translator" : {
+              "type" : "TabularTranslator",
+              "typeConversion" : true,
+              "typeConversionSetting" : {
+                "allowDataTruncation" : false,
+                "treatBooleanAsNumber" : false
+              },
+              "mappings" : [ {
+                "source" : {
+                  "name" : "Trade_Date"
+                },
+                "sink" : {
+                  "name" : "Trade Date"
+                }
+              }, {
+                "source" : {
+                  "name" : "Client_Name"
+                },
+                "sink" : {
+                  "name" : "Client Name"
+                }
+              }, {
+                "source" : {
+                  "name" : "Reporting_Date"
+                },
+                "sink" : {
+                  "name" : "Reporting Date"
+                }
+              }, {
+                "source" : {
+                  "name" : "Title_Title"
+                },
+                "sink" : {
+                  "name" : "Title (Title)"
+                }
+              }, {
+                "source" : {
+                  "name" : "Product"
+                },
+                "sink" : {
+                  "name" : "Product"
+                }
+              }, {
+                "source" : {
+                  "name" : "Contracts"
+                },
+                "sink" : {
+                  "name" : "Contracts"
+                }
+              }, {
+                "source" : {
+                  "name" : "Reason"
+                },
+                "sink" : {
+                  "name" : "Reason"
+                }
+              } ]
             }
           },
           "inputs" : [ {
-            "referenceName" : "genric_parquet",
+            "referenceName" : "Generic_File_SRC",
             "type" : "DatasetReference",
             "parameters" : {
               "Container" : {
@@ -3551,13 +4272,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_8_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_8_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_8_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           } ],
           "outputs" : [ {
@@ -3606,7 +4328,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -3651,7 +4373,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -3692,7 +4414,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -3753,12 +4475,7 @@
             "dataflow" : {
               "referenceName" : "import_sharepoint_data_7",
               "type" : "DataFlowReference",
-              "parameters" : {
-                "OLEDBDestination_outputfilename" : {
-                  "type" : "Expression",
-                  "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_7_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-                }
-              },
+              "parameters" : { },
               "datasetParameters" : {
                 "FlatFileSource" : {
                   "Container" : {
@@ -3766,7 +4483,7 @@
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_7_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_7_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
@@ -3781,23 +4498,18 @@
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_7_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_7_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
                     "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_7_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                     "type" : "Expression"
-                  }
+                  },
+                  "ColumnDelimiter" : ","
                 }
               }
             },
-            "compute" : null,
-            "staging" : {
-              "folderPath" : {
-                "value" : "@pipeline().parameters.Import_SharePoint_Data_7_StagingFolderPath",
-                "type" : "Expression"
-              }
-            }
+            "compute" : null
           }
         }, {
           "name" : "CPD_Import_SharePoint_Data_70",
@@ -3811,14 +4523,58 @@
           "onInactiveMarkAs" : null,
           "typeProperties" : {
             "source" : {
-              "type" : "ParquetSource"
+              "type" : "DelimitedTextSource"
             },
             "sink" : {
               "type" : "SqlServerSink"
+            },
+            "translator" : {
+              "type" : "TabularTranslator",
+              "typeConversion" : true,
+              "typeConversionSetting" : {
+                "allowDataTruncation" : false,
+                "treatBooleanAsNumber" : false
+              },
+              "mappings" : [ {
+                "source" : {
+                  "name" : "Transactions"
+                },
+                "sink" : {
+                  "name" : "Transactions"
+                }
+              }, {
+                "source" : {
+                  "name" : "Reporting_Date"
+                },
+                "sink" : {
+                  "name" : "Reporting Date"
+                }
+              }, {
+                "source" : {
+                  "name" : "Title_Title"
+                },
+                "sink" : {
+                  "name" : "Title (Title)"
+                }
+              }, {
+                "source" : {
+                  "name" : "Reconciliation"
+                },
+                "sink" : {
+                  "name" : "Reconciliation"
+                }
+              }, {
+                "source" : {
+                  "name" : "Amount_ABS_Val."
+                },
+                "sink" : {
+                  "name" : "Amount (ABS Val.)"
+                }
+              } ]
             }
           },
           "inputs" : [ {
-            "referenceName" : "genric_parquet",
+            "referenceName" : "Generic_File_SRC",
             "type" : "DatasetReference",
             "parameters" : {
               "Container" : {
@@ -3826,13 +4582,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_7_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_7_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Import_SharePoint_Data_7_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           } ],
           "outputs" : [ {
@@ -3881,7 +4638,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -3926,7 +4683,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_SQLNCLI11_1",
+            "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -3953,14 +4710,14 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_kpikrireporting_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "EXEC sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  = @{variables('sProcessName')},\n @comment = @{variables('sMessage')},\n @status = 'Success',\n @num_of_records = @{variables('sRowCount14')},\n @actual_records = @{variables('sRowCountFinal')}",
+            "value" : "DECLARE @sProcessName NVARCHAR(MAX);\nDECLARE @sMessage NVARCHAR(MAX);\nDECLARE @sRowCount14 INT;\nDECLARE @sRowCountFinal INT;\nEXEC sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  = @sProcessName,\n @comment = @sMessage,\n @status = 'Success',\n @num_of_records = @sRowCount14,\n @actual_records = @sRowCountFinal;",
             "type" : "Expression"
           }
         } ],
@@ -3978,7 +4735,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1_2",
+        "referenceName" : "ls_sqlserver_utility_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -3993,68 +4750,12 @@
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
     "parameters" : {
-      "Import_SharePoint_Data_2_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Import_SharePoint_Data_5_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Import_SharePoint_Data_13_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Import_SharePoint_Data_14_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Import_SharePoint_Data_1_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Import_SharePoint_Data_3_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Import_SharePoint_Data_11_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Import_SharePoint_Data_6_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Import_SharePoint_Data_9_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Import_SharePoint_Data_7_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Import_SharePoint_Data_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Import_SharePoint_Data_12_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Import_SharePoint_Data_4_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Import_SharePoint_Data_8_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
-      },
-      "Import_SharePoint_Data_101_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
+      "p_ArchiveFolder" : {
+        "type" : "string",
+        "defaultValue" : "archive"
       }
     },
     "variables" : {

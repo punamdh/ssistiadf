@@ -42,18 +42,103 @@
         "firstRowOnly" : true
       }
     }, {
-      "name" : "ST_Repeating_Load_Handling_0",
-      "type" : "Script",
+      "name" : "FRE_FE_Archive_Files",
+      "type" : "ForEach",
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "LKP_Fetch_Param",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "items" : {
+          "value" : "@createArray(activity('LKP_Fetch_Param').output.firstRow.Aging_PegaCases_FilePath, activity('LKP_Fetch_Param').output.firstRow.Aging_OLEDBDestination_FilePath, activity('LKP_Fetch_Param').output.firstRow.Pega_Messages_PegaMessages_FilePath, activity('LKP_Fetch_Param').output.firstRow.Pega_Messages_tblpegamessagesscopfx_FilePath, activity('LKP_Fetch_Param').output.firstRow.PegaCases_Archive_0_source_FilePath, activity('LKP_Fetch_Param').output.firstRow.PegaCases_Archive_0_sink_FilePath, activity('LKP_Fetch_Param').output.firstRow.PegaMessages_Archive_0_source_FilePath, activity('LKP_Fetch_Param').output.firstRow.PegaMessages_Archive_0_sink_FilePath, activity('LKP_Fetch_Param').output.firstRow.PegaCases_Archive_0_1_FilePath, activity('LKP_Fetch_Param').output.firstRow.PegaMessages_Archive_0_1_FilePath)",
+          "type" : "Expression"
+        },
+        "activities" : [ {
+          "name" : "CPD_CP_Archive",
+          "type" : "Copy",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "source" : {
+              "type" : "BinarySource",
+              "storeSettings" : {
+                "wildcardFileName" : "*.csv",
+                "type" : "AzureBlobStorageReadSettings",
+                "recursive" : true,
+                "wildcardFolderPath" : {
+                  "value" : "@item()",
+                  "type" : "Expression"
+                },
+                "modifiedDatetimeEnd" : {
+                  "value" : "@adddays(pipeline().TriggerTime, -1, 'yyyy-MM-dd')",
+                  "type" : "Expression"
+                },
+                "deleteFilesAfterCompletion" : true
+              },
+              "formatSettings" : {
+                "type" : "BinaryReadSettings"
+              }
+            },
+            "sink" : {
+              "type" : "BinarySink",
+              "storeSettings" : {
+                "type" : "AzureBlobStorageWriteSettings",
+                "copyBehavior" : "PreserveHierarchy",
+                "metadata" : [ {
+                  "name" : "original_last_modified",
+                  "value" : "$$LASTMODIFIED"
+                } ]
+              }
+            },
+            "enableStaging" : false
+          },
+          "inputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@item()",
+                "type" : "Expression"
+              }
+            }
+          } ],
+          "outputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@concat(pipeline().parameters.p_ArchiveFolder, '/', item())",
+                "type" : "Expression"
+              }
+            }
+          } ]
+        } ],
+        "isSequential" : true
+      }
+    }, {
+      "name" : "ST_Repeating_Load_Handling_0",
+      "type" : "Script",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "FRE_FE_Archive_Files",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -114,12 +199,7 @@
         "dataflow" : {
           "referenceName" : "aging",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "OLEDBDestination_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Aging_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
             "OLEDBDestination" : {
               "Container" : {
@@ -127,13 +207,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Aging_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Aging_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Aging_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
             "PegaCases" : {
               "Container" : {
@@ -141,7 +222,7 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Aging_PegaCases_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Aging_PegaCases_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
@@ -152,13 +233,7 @@
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Aging_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Aging0",
@@ -172,14 +247,198 @@
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
+        },
+        "translator" : {
+          "type" : "TabularTranslator",
+          "typeConversion" : true,
+          "typeConversionSetting" : {
+            "allowDataTruncation" : false,
+            "treatBooleanAsNumber" : false
+          },
+          "mappings" : [ {
+            "source" : {
+              "name" : "Case_Status"
+            },
+            "sink" : {
+              "name" : "Case Status"
+            }
+          }, {
+            "source" : {
+              "name" : "Customer_Legal_Name"
+            },
+            "sink" : {
+              "name" : "Customer Legal Name"
+            }
+          }, {
+            "source" : {
+              "name" : "Dept"
+            },
+            "sink" : {
+              "name" : "Dept"
+            }
+          }, {
+            "source" : {
+              "name" : "CCY_Amount"
+            },
+            "sink" : {
+              "name" : "CCY Amount"
+            }
+          }, {
+            "source" : {
+              "name" : "DF1073"
+            },
+            "sink" : {
+              "name" : "DF1073"
+            }
+          }, {
+            "source" : {
+              "name" : "Create_date"
+            },
+            "sink" : {
+              "name" : "Create date"
+            }
+          }, {
+            "source" : {
+              "name" : "Value_date"
+            },
+            "sink" : {
+              "name" : "Value date"
+            }
+          }, {
+            "source" : {
+              "name" : "D_C"
+            },
+            "sink" : {
+              "name" : "D C"
+            }
+          }, {
+            "source" : {
+              "name" : "Incoming_TRN"
+            },
+            "sink" : {
+              "name" : "Incoming TRN"
+            }
+          }, {
+            "source" : {
+              "name" : "Investigator"
+            },
+            "sink" : {
+              "name" : "Investigator"
+            }
+          }, {
+            "source" : {
+              "name" : "User_Update_Date_Time"
+            },
+            "sink" : {
+              "name" : "User Update Date Time"
+            }
+          }, {
+            "source" : {
+              "name" : "Side"
+            },
+            "sink" : {
+              "name" : "Side"
+            }
+          }, {
+            "source" : {
+              "name" : "Next_Action_Date"
+            },
+            "sink" : {
+              "name" : "Next Action Date"
+            }
+          }, {
+            "source" : {
+              "name" : "Update_Date_Time"
+            },
+            "sink" : {
+              "name" : "Update Date Time"
+            }
+          }, {
+            "source" : {
+              "name" : "Tran_Ref"
+            },
+            "sink" : {
+              "name" : "Tran Ref"
+            }
+          }, {
+            "source" : {
+              "name" : "Aging"
+            },
+            "sink" : {
+              "name" : "Aging"
+            }
+          }, {
+            "source" : {
+              "name" : "Covering_Employee_Name"
+            },
+            "sink" : {
+              "name" : "Covering Employee Name"
+            }
+          }, {
+            "source" : {
+              "name" : "Case_ID"
+            },
+            "sink" : {
+              "name" : "Case ID"
+            }
+          }, {
+            "source" : {
+              "name" : "Case_Sub_Type"
+            },
+            "sink" : {
+              "name" : "Case Sub Type"
+            }
+          }, {
+            "source" : {
+              "name" : "USD_Equiv_Amt"
+            },
+            "sink" : {
+              "name" : "USD Equiv Amt"
+            }
+          }, {
+            "source" : {
+              "name" : "CMR_ID"
+            },
+            "sink" : {
+              "name" : "CMR ID"
+            }
+          }, {
+            "source" : {
+              "name" : "Account_name"
+            },
+            "sink" : {
+              "name" : "Account name"
+            }
+          }, {
+            "source" : {
+              "name" : "Create_time"
+            },
+            "sink" : {
+              "name" : "Create time"
+            }
+          }, {
+            "source" : {
+              "name" : "CCY"
+            },
+            "sink" : {
+              "name" : "CCY"
+            }
+          }, {
+            "source" : {
+              "name" : "Case_type"
+            },
+            "sink" : {
+              "name" : "Case type"
+            }
+          } ]
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -187,13 +446,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Aging_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Aging_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Aging_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -258,12 +518,7 @@
         "dataflow" : {
           "referenceName" : "pega_messages",
           "type" : "DataFlowReference",
-          "parameters" : {
-            "tblpegamessagesscopfx_outputfilename" : {
-              "type" : "Expression",
-              "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Pega_Messages_tblpegamessagesscopfx_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
-            }
-          },
+          "parameters" : { },
           "datasetParameters" : {
             "tblpegamessagesscopfx" : {
               "Container" : {
@@ -271,13 +526,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Pega_Messages_tblpegamessagesscopfx_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Pega_Messages_tblpegamessagesscopfx_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Pega_Messages_tblpegamessagesscopfx_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             },
             "PegaMessages" : {
               "Container" : {
@@ -285,7 +541,7 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Pega_Messages_PegaMessages_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Pega_Messages_PegaMessages_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
@@ -296,13 +552,7 @@
             }
           }
         },
-        "compute" : null,
-        "staging" : {
-          "folderPath" : {
-            "value" : "@pipeline().parameters.Pega_Messages_StagingFolderPath",
-            "type" : "Expression"
-          }
-        }
+        "compute" : null
       }
     }, {
       "name" : "CPD_Pega_Messages0",
@@ -310,20 +560,148 @@
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "DF_Pega_Messages",
-        "dependencyConditions" : [ "Failed" ]
+        "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
       "onInactiveMarkAs" : null,
       "typeProperties" : {
         "source" : {
-          "type" : "ParquetSource"
+          "type" : "DelimitedTextSource"
         },
         "sink" : {
           "type" : "SqlServerSink"
+        },
+        "translator" : {
+          "type" : "TabularTranslator",
+          "typeConversion" : true,
+          "typeConversionSetting" : {
+            "allowDataTruncation" : false,
+            "treatBooleanAsNumber" : false
+          },
+          "mappings" : [ {
+            "source" : {
+              "name" : "Status"
+            },
+            "sink" : {
+              "name" : "Status"
+            }
+          }, {
+            "source" : {
+              "name" : "GPI"
+            },
+            "sink" : {
+              "name" : "GPI"
+            }
+          }, {
+            "source" : {
+              "name" : "Receiver_address"
+            },
+            "sink" : {
+              "name" : "Receiver address"
+            }
+          }, {
+            "source" : {
+              "name" : "MT"
+            },
+            "sink" : {
+              "name" : "MT"
+            }
+          }, {
+            "source" : {
+              "name" : "Amount"
+            },
+            "sink" : {
+              "name" : "Amount"
+            }
+          }, {
+            "source" : {
+              "name" : "Sender_TRN"
+            },
+            "sink" : {
+              "name" : "Sender TRN"
+            }
+          }, {
+            "source" : {
+              "name" : "Instructions"
+            },
+            "sink" : {
+              "name" : "Instructions"
+            }
+          }, {
+            "source" : {
+              "name" : "MsgType"
+            },
+            "sink" : {
+              "name" : "MsgType"
+            }
+          }, {
+            "source" : {
+              "name" : "Receiver_TRN"
+            },
+            "sink" : {
+              "name" : "Receiver TRN"
+            }
+          }, {
+            "source" : {
+              "name" : "Sender_address"
+            },
+            "sink" : {
+              "name" : "Sender address"
+            }
+          }, {
+            "source" : {
+              "name" : "CCY"
+            },
+            "sink" : {
+              "name" : "CCY"
+            }
+          }, {
+            "source" : {
+              "name" : "Country"
+            },
+            "sink" : {
+              "name" : "Country"
+            }
+          }, {
+            "source" : {
+              "name" : "Received_via"
+            },
+            "sink" : {
+              "name" : "Received via"
+            }
+          }, {
+            "source" : {
+              "name" : "Work_type"
+            },
+            "sink" : {
+              "name" : "Work type"
+            }
+          }, {
+            "source" : {
+              "name" : "ID"
+            },
+            "sink" : {
+              "name" : "ID"
+            }
+          }, {
+            "source" : {
+              "name" : "Urgency"
+            },
+            "sink" : {
+              "name" : "Urgency"
+            }
+          }, {
+            "source" : {
+              "name" : "NACK"
+            },
+            "sink" : {
+              "name" : "NACK"
+            }
+          } ]
         }
       },
       "inputs" : [ {
-        "referenceName" : "genric_parquet",
+        "referenceName" : "Generic_File_SRC",
         "type" : "DatasetReference",
         "parameters" : {
           "Container" : {
@@ -331,13 +709,14 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Pega_Messages_tblpegamessagesscopfx_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Pega_Messages_tblpegamessagesscopfx_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
             "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Pega_Messages_tblpegamessagesscopfx_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
             "type" : "Expression"
-          }
+          },
+          "ColumnDelimiter" : ","
         }
       } ],
       "outputs" : [ {
@@ -366,7 +745,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -391,7 +770,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -416,7 +795,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_SQLNCLI11_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -462,7 +841,7 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.PegaCases_Archive_0_source_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.PegaCases_Archive_0_source_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
@@ -481,7 +860,7 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.PegaCases_Archive_0_sink_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.PegaCases_Archive_0_sink_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
@@ -524,7 +903,7 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.PegaMessages_Archive_0_source_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.PegaMessages_Archive_0_source_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
@@ -543,7 +922,7 @@
             "type" : "Expression"
           },
           "FileName" : {
-            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.PegaMessages_Archive_0_sink_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+            "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.PegaMessages_Archive_0_sink_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
             "type" : "Expression"
           },
           "Directory" : {
@@ -654,9 +1033,15 @@
         "headers" : { }
       }
     }, {
-      "name" : "EP_FAILURE_MAIL",
-      "type" : "ExecutePipeline",
-      "policy" : null,
+      "name" : "FAILURE_MAIL",
+      "type" : "WebActivity",
+      "policy" : {
+        "timeout" : "0.12:00:00",
+        "retry" : 0,
+        "retryIntervalInSeconds" : 30,
+        "secureOutput" : false,
+        "secureInput" : false
+      },
       "dependsOn" : [ {
         "activity" : "ST_Delete_records_for_second_Run_and_35_days_old_0",
         "dependencyConditions" : [ "Failed" ]
@@ -676,38 +1061,39 @@
         "activity" : "DEL_PegaMessages_Archive_0_1",
         "dependencyConditions" : [ "Failed" ]
       }, {
-        "activity" : "CPD_Pega_Messages0",
+        "activity" : "DF_Pega_Messages",
         "dependencyConditions" : [ "Failed" ]
       } ],
-      "userProperties" : null,
-      "state" : null,
       "description" : "Package Failure Mail",
-      "onInactiveMarkAs" : null,
       "typeProperties" : {
-        "pipeline" : {
-          "referenceName" : "Generic_email",
-          "type" : "PipelineReference"
+        "method" : "POST",
+        "headers" : {
+          "Content-Type" : "application/json"
         },
-        "waitOnCompletion" : true,
-        "parameters" : {
-          "Pipeline_Name" : {
-            "value" : "@pipeline().Pipeline",
-            "type" : "Expression"
-          }
+        "url" : {
+          "value" : "@pipeline().parameters.SendMail_Url",
+          "type" : "Expression"
+        },
+        "body" : {
+          "from" : "@string(variables('sFROM'))",
+          "to" : "@variables('sTO')",
+          "subject" : "@concat('WFSR&S_ProcessAlert_',variables('sEnvironment'),'_',variables('sProcessName'),variables('sSubject'),'_FAILURE')",
+          "body" : "@variables('sMessage')",
+          "importance" : "Normal"
         }
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
     "parameters" : {
-      "Aging_StagingFolderPath" : {
+      "SendMail_Url" : {
         "type" : "String",
         "defaultValue" : ""
       },
-      "Pega_Messages_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
+      "p_ArchiveFolder" : {
+        "type" : "string",
+        "defaultValue" : "archive"
       }
     },
     "variables" : {

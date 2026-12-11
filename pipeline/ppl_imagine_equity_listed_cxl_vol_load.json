@@ -42,25 +42,110 @@
         "firstRowOnly" : true
       }
     }, {
-      "name" : "ST_START_CALL_LOG_0",
-      "type" : "Script",
+      "name" : "FRE_FE_Archive_Files",
+      "type" : "ForEach",
       "policy" : null,
       "dependsOn" : [ {
         "activity" : "LKP_Fetch_Param",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "items" : {
+          "value" : "@createArray(activity('LKP_Fetch_Param').output.firstRow.Get_Imagine_Listed_Data_FlatFileSource_FilePath, activity('LKP_Fetch_Param').output.firstRow.Get_Imagine_Listed_Data_OLEDBDestination_FilePath, activity('LKP_Fetch_Param').output.firstRow.File_System_Task_0_source_FilePath, activity('LKP_Fetch_Param').output.firstRow.File_System_Task_0_sink_FilePath, activity('LKP_Fetch_Param').output.firstRow.File_System_Task_0_1_FilePath, activity('LKP_Fetch_Param').output.firstRow.GMD_Get_All_File_Names_to_load_FilePath)",
+          "type" : "Expression"
+        },
+        "activities" : [ {
+          "name" : "CPD_CP_Archive",
+          "type" : "Copy",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "source" : {
+              "type" : "BinarySource",
+              "storeSettings" : {
+                "wildcardFileName" : "*.csv",
+                "type" : "AzureBlobStorageReadSettings",
+                "recursive" : true,
+                "wildcardFolderPath" : {
+                  "value" : "@item()",
+                  "type" : "Expression"
+                },
+                "modifiedDatetimeEnd" : {
+                  "value" : "@adddays(pipeline().TriggerTime, -1, 'yyyy-MM-dd')",
+                  "type" : "Expression"
+                },
+                "deleteFilesAfterCompletion" : true
+              },
+              "formatSettings" : {
+                "type" : "BinaryReadSettings"
+              }
+            },
+            "sink" : {
+              "type" : "BinarySink",
+              "storeSettings" : {
+                "type" : "AzureBlobStorageWriteSettings",
+                "copyBehavior" : "PreserveHierarchy",
+                "metadata" : [ {
+                  "name" : "original_last_modified",
+                  "value" : "$$LASTMODIFIED"
+                } ]
+              }
+            },
+            "enableStaging" : false
+          },
+          "inputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@item()",
+                "type" : "Expression"
+              }
+            }
+          } ],
+          "outputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@concat(pipeline().parameters.p_ArchiveFolder, '/', item())",
+                "type" : "Expression"
+              }
+            }
+          } ]
+        } ],
+        "isSequential" : true
+      }
+    }, {
+      "name" : "ST_START_CALL_LOG_0",
+      "type" : "Script",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "FRE_FE_Archive_Files",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "EXEC  sp_ssis_log_insert_update\n @exec_pt  = 'START',\n @proc_pack_nm  =  @{variables('sProcessName1')},\n @comment = 'Start Imagine Listed Cancel Load'\n",
+            "value" : "DECLARE @sProcessName1 NVARCHAR(MAX);\nEXEC  sp_ssis_log_insert_update\n @exec_pt  = 'START',\n @proc_pack_nm  =  @sProcessName1,\n @comment = 'Start Imagine Listed Cancel Load';",
             "type" : "Expression"
           }
         } ],
@@ -184,7 +269,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_MSOLEDBSQL_1",
+            "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -328,20 +413,31 @@
                 "sFileNameToLoad" : {
                   "type" : "Expression",
                   "value" : "@variables('sFileNameToLoad')"
-                },
-                "OLEDBDestination_outputfilename" : {
-                  "type" : "Expression",
-                  "value" : "'@{concat(activity('LKP_Fetch_Param').output.firstRow.Get_Imagine_Listed_Data_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')}'"
                 }
               },
               "datasetParameters" : {
+                "OLEDBDestination" : {
+                  "Container" : {
+                    "value" : "@activity('LKP_Fetch_Param').output.firstRow.Get_Imagine_Listed_Data_OLEDBDestination_ContainerName",
+                    "type" : "Expression"
+                  },
+                  "FileName" : {
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Imagine_Listed_Data_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                    "type" : "Expression"
+                  },
+                  "Directory" : {
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Imagine_Listed_Data_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                    "type" : "Expression"
+                  },
+                  "ColumnDelimiter" : ","
+                },
                 "FlatFileSource" : {
                   "Container" : {
                     "value" : "@activity('LKP_Fetch_Param').output.firstRow.Get_Imagine_Listed_Data_FlatFileSource_ContainerName",
                     "type" : "Expression"
                   },
                   "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Imagine_Listed_Data_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Imagine_Listed_Data_FlatFileSource_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                     "type" : "Expression"
                   },
                   "Directory" : {
@@ -349,30 +445,10 @@
                     "type" : "Expression"
                   },
                   "ColumnDelimiter" : ","
-                },
-                "OLEDBDestination" : {
-                  "Container" : {
-                    "value" : "@activity('LKP_Fetch_Param').output.firstRow.Get_Imagine_Listed_Data_OLEDBDestination_ContainerName",
-                    "type" : "Expression"
-                  },
-                  "FileName" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Imagine_Listed_Data_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
-                    "type" : "Expression"
-                  },
-                  "Directory" : {
-                    "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Imagine_Listed_Data_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                    "type" : "Expression"
-                  }
                 }
               }
             },
-            "compute" : null,
-            "staging" : {
-              "folderPath" : {
-                "value" : "@pipeline().parameters.Get_Imagine_Listed_Data_StagingFolderPath",
-                "type" : "Expression"
-              }
-            }
+            "compute" : null
           }
         }, {
           "name" : "CPD_Get_Imagine_Listed_Data0",
@@ -386,14 +462,338 @@
           "onInactiveMarkAs" : null,
           "typeProperties" : {
             "source" : {
-              "type" : "ParquetSource"
+              "type" : "DelimitedTextSource"
             },
             "sink" : {
               "type" : "SqlServerSink"
+            },
+            "translator" : {
+              "type" : "TabularTranslator",
+              "typeConversion" : true,
+              "typeConversionSetting" : {
+                "allowDataTruncation" : false,
+                "treatBooleanAsNumber" : false
+              },
+              "mappings" : [ {
+                "source" : {
+                  "name" : "Comment_Load_Date"
+                },
+                "sink" : {
+                  "name" : "Comment Load Date"
+                }
+              }, {
+                "source" : {
+                  "name" : "TraderName"
+                },
+                "sink" : {
+                  "name" : "TraderName"
+                }
+              }, {
+                "source" : {
+                  "name" : "TransactionType"
+                },
+                "sink" : {
+                  "name" : "TransactionType"
+                }
+              }, {
+                "source" : {
+                  "name" : "ID_update_date"
+                },
+                "sink" : {
+                  "name" : "ID_update_date"
+                }
+              }, {
+                "source" : {
+                  "name" : "User"
+                },
+                "sink" : {
+                  "name" : "User"
+                }
+              }, {
+                "source" : {
+                  "name" : "Spot"
+                },
+                "sink" : {
+                  "name" : "Spot"
+                }
+              }, {
+                "source" : {
+                  "name" : "Customer"
+                },
+                "sink" : {
+                  "name" : "Customer"
+                }
+              }, {
+                "source" : {
+                  "name" : "A_E"
+                },
+                "sink" : {
+                  "name" : "A E"
+                }
+              }, {
+                "source" : {
+                  "name" : "Buy_Sell"
+                },
+                "sink" : {
+                  "name" : "Buy Sell"
+                }
+              }, {
+                "source" : {
+                  "name" : "Legal_Entity"
+                },
+                "sink" : {
+                  "name" : "Legal Entity"
+                }
+              }, {
+                "source" : {
+                  "name" : "ReportDate"
+                },
+                "sink" : {
+                  "name" : "ReportDate"
+                }
+              }, {
+                "source" : {
+                  "name" : "Underlyer"
+                },
+                "sink" : {
+                  "name" : "Underlyer"
+                }
+              }, {
+                "source" : {
+                  "name" : "Create_dt"
+                },
+                "sink" : {
+                  "name" : "Create_dt"
+                }
+              }, {
+                "source" : {
+                  "name" : "Month"
+                },
+                "sink" : {
+                  "name" : "Month"
+                }
+              }, {
+                "source" : {
+                  "name" : "P_C"
+                },
+                "sink" : {
+                  "name" : "P C"
+                }
+              }, {
+                "source" : {
+                  "name" : "SM_ID"
+                },
+                "sink" : {
+                  "name" : "SM ID"
+                }
+              }, {
+                "source" : {
+                  "name" : "Currency"
+                },
+                "sink" : {
+                  "name" : "Currency"
+                }
+              }, {
+                "source" : {
+                  "name" : "Holding_ID"
+                },
+                "sink" : {
+                  "name" : "Holding ID"
+                }
+              }, {
+                "source" : {
+                  "name" : "Expiry"
+                },
+                "sink" : {
+                  "name" : "Expiry"
+                }
+              }, {
+                "source" : {
+                  "name" : "Trade_Price"
+                },
+                "sink" : {
+                  "name" : "Trade Price"
+                }
+              }, {
+                "source" : {
+                  "name" : "ExtAccount"
+                },
+                "sink" : {
+                  "name" : "ExtAccount"
+                }
+              }, {
+                "source" : {
+                  "name" : "Trade_Date"
+                },
+                "sink" : {
+                  "name" : "Trade Date"
+                }
+              }, {
+                "source" : {
+                  "name" : "Trader"
+                },
+                "sink" : {
+                  "name" : "Trader"
+                }
+              }, {
+                "source" : {
+                  "name" : "Comments"
+                },
+                "sink" : {
+                  "name" : "Comments"
+                }
+              }, {
+                "source" : {
+                  "name" : "Portfolio"
+                },
+                "sink" : {
+                  "name" : "Portfolio"
+                }
+              }, {
+                "source" : {
+                  "name" : "Strike"
+                },
+                "sink" : {
+                  "name" : "Strike"
+                }
+              }, {
+                "source" : {
+                  "name" : "Quantity"
+                },
+                "sink" : {
+                  "name" : "Quantity"
+                }
+              }, {
+                "source" : {
+                  "name" : "Days_to_Expiry"
+                },
+                "sink" : {
+                  "name" : "Days to Expiry"
+                }
+              }, {
+                "source" : {
+                  "name" : "Trade_ID"
+                },
+                "sink" : {
+                  "name" : "Trade ID"
+                }
+              }, {
+                "source" : {
+                  "name" : "FO_ID"
+                },
+                "sink" : {
+                  "name" : "FO ID"
+                }
+              }, {
+                "source" : {
+                  "name" : "Update_Time"
+                },
+                "sink" : {
+                  "name" : "Update_Time"
+                }
+              }, {
+                "source" : {
+                  "name" : "Settlement_Date"
+                },
+                "sink" : {
+                  "name" : "Settlement Date"
+                }
+              }, {
+                "source" : {
+                  "name" : "Customer_Type"
+                },
+                "sink" : {
+                  "name" : "Customer Type"
+                }
+              }, {
+                "source" : {
+                  "name" : "MO_Update_Date"
+                },
+                "sink" : {
+                  "name" : "MO_Update_Date"
+                }
+              }, {
+                "source" : {
+                  "name" : "Type"
+                },
+                "sink" : {
+                  "name" : "Type"
+                }
+              }, {
+                "source" : {
+                  "name" : "UpdatedUser"
+                },
+                "sink" : {
+                  "name" : "UpdatedUser"
+                }
+              }, {
+                "source" : {
+                  "name" : "Year"
+                },
+                "sink" : {
+                  "name" : "Year"
+                }
+              }, {
+                "source" : {
+                  "name" : "UserFunction"
+                },
+                "sink" : {
+                  "name" : "UserFunction"
+                }
+              }, {
+                "source" : {
+                  "name" : "Original_ID"
+                },
+                "sink" : {
+                  "name" : "Original ID"
+                }
+              }, {
+                "source" : {
+                  "name" : "Strategy"
+                },
+                "sink" : {
+                  "name" : "Strategy"
+                }
+              }, {
+                "source" : {
+                  "name" : "MO_ID"
+                },
+                "sink" : {
+                  "name" : "MO ID"
+                }
+              }, {
+                "source" : {
+                  "name" : "Risk_Group"
+                },
+                "sink" : {
+                  "name" : "Risk Group"
+                }
+              }, {
+                "source" : {
+                  "name" : "QView_Type"
+                },
+                "sink" : {
+                  "name" : "QView Type"
+                }
+              }, {
+                "source" : {
+                  "name" : "Notional"
+                },
+                "sink" : {
+                  "name" : "Notional"
+                }
+              }, {
+                "source" : {
+                  "name" : "Changed_Type"
+                },
+                "sink" : {
+                  "name" : "Changed Type"
+                }
+              } ]
             }
           },
           "inputs" : [ {
-            "referenceName" : "genric_parquet",
+            "referenceName" : "Generic_File_SRC",
             "type" : "DatasetReference",
             "parameters" : {
               "Container" : {
@@ -401,13 +801,14 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Imagine_Listed_Data_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Imagine_Listed_Data_OLEDBDestination_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
                 "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Get_Imagine_Listed_Data_OLEDBDestination_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
                 "type" : "Expression"
-              }
+              },
+              "ColumnDelimiter" : ","
             }
           } ],
           "outputs" : [ {
@@ -477,7 +878,7 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.File_System_Task_0_source_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.File_System_Task_0_source_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
@@ -496,7 +897,7 @@
                 "type" : "Expression"
               },
               "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.File_System_Task_0_sink_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.parquet')",
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.File_System_Task_0_sink_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
                 "type" : "Expression"
               },
               "Directory" : {
@@ -552,7 +953,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_MSOLEDBSQL_1",
+            "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -577,7 +978,7 @@
           "description" : "Execute SQL Task",
           "onInactiveMarkAs" : null,
           "linkedServiceName" : {
-            "referenceName" : "OLEDB_MSOLEDBSQL_1",
+            "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
             "type" : "LinkedServiceReference"
           },
           "typeProperties" : {
@@ -634,14 +1035,14 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "EXEC  sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  =  @{variables('sProcessName1')},\n @comment = 'Start Imagine Listed Cancel Load',\n@status = 'Success',\n@num_of_records = @{variables('sRowCount')},\n@actual_records = @{variables('sRowCount')},\n@FileName=@{variables('sFileName')}",
+            "value" : "DECLARE @sProcessName1 NVARCHAR(MAX);\nDECLARE @sRowCount INT;\nDECLARE @sFileName NVARCHAR(MAX);\nEXEC  sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  =  @sProcessName1,\n @comment = 'Start Imagine Listed Cancel Load',\n@status = 'Success',\n@num_of_records = @sRowCount,\n@actual_records = @sRowCount,\n@FileName=@sFileName;",
             "type" : "Expression"
           }
         } ],
@@ -659,7 +1060,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -687,14 +1088,14 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1",
+        "referenceName" : "ls_sqlserver_reconcontrol_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
         "scripts" : [ {
           "type" : "NonQuery",
           "text" : {
-            "value" : "EXEC  sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  =  @{variables('sProcessName1')},\n @comment = 'Start Imagine Listed Cancel Load',\n@status = 'Failure',\n@num_of_records = @{variables('sRowCount')},\n@actual_records = @{variables('sRowCount')},\n@FileName=@{variables('sFileName')}",
+            "value" : "DECLARE @sProcessName1 NVARCHAR(MAX);\nDECLARE @sRowCount INT;\nDECLARE @sFileName NVARCHAR(MAX);\nEXEC  sp_ssis_log_insert_update\n @exec_pt  = 'END',\n @proc_pack_nm  =  @sProcessName1,\n @comment = 'Start Imagine Listed Cancel Load',\n@status = 'Failure',\n@num_of_records = @sRowCount,\n@actual_records = @sRowCount,\n@FileName=@sFileName;",
             "type" : "Expression"
           }
         } ],
@@ -712,7 +1113,7 @@
       "description" : "Execute SQL Task",
       "onInactiveMarkAs" : null,
       "linkedServiceName" : {
-        "referenceName" : "OLEDB_MSOLEDBSQL_1_2",
+        "referenceName" : "ls_sqlserver_utility_1eqs",
         "type" : "LinkedServiceReference"
       },
       "typeProperties" : {
@@ -727,12 +1128,12 @@
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_13_Nov/OneDrive_1_25-11-2026/OneDrive_1_25-11-2026/1EQS"
+      "name" : "wellsfargo_10_Dec/1EQS"
     },
     "parameters" : {
-      "Get_Imagine_Listed_Data_StagingFolderPath" : {
-        "type" : "String",
-        "defaultValue" : ""
+      "p_ArchiveFolder" : {
+        "type" : "string",
+        "defaultValue" : "archive"
       }
     },
     "variables" : {
