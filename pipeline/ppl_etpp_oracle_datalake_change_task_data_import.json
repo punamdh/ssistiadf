@@ -20,7 +20,7 @@
         "source" : {
           "type" : "AzureSqlSource",
           "sqlReaderStoredProcedureName" : null,
-          "sqlReaderQuery" : "SELECT (SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'ORACLE_SOURCE_Query_ContainerName' AND PIPELINE_NAME = 'ppl_etpp_oracle_datalake_change_task_data_import' AND DATAFLOW_NAME = 'data_flow_task_1_5') AS Data_Flow_Task_1_5_ORACLESOURCEQuery_ContainerName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'ORACLE_SOURCE_Query_FileName' AND PIPELINE_NAME = 'ppl_etpp_oracle_datalake_change_task_data_import' AND DATAFLOW_NAME = 'data_flow_task_1_5') AS Data_Flow_Task_1_5_ORACLESOURCEQuery_FileName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'ORACLE_SOURCE_Query_FilePath' AND PIPELINE_NAME = 'ppl_etpp_oracle_datalake_change_task_data_import' AND DATAFLOW_NAME = 'data_flow_task_1_5') AS Data_Flow_Task_1_5_ORACLESOURCEQuery_FilePath,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Import_table_ContainerName' AND PIPELINE_NAME = 'ppl_etpp_oracle_datalake_change_task_data_import' AND DATAFLOW_NAME = 'data_flow_task_1_5') AS Data_Flow_Task_1_5_Importtable_ContainerName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Import_table_FileName' AND PIPELINE_NAME = 'ppl_etpp_oracle_datalake_change_task_data_import' AND DATAFLOW_NAME = 'data_flow_task_1_5') AS Data_Flow_Task_1_5_Importtable_FileName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Import_table_FilePath' AND PIPELINE_NAME = 'ppl_etpp_oracle_datalake_change_task_data_import' AND DATAFLOW_NAME = 'data_flow_task_1_5') AS Data_Flow_Task_1_5_Importtable_FilePath;",
+          "sqlReaderQuery" : "SELECT (SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'ORACLE_SOURCE_Query_SchemaName' AND PIPELINE_NAME = 'ppl_etpp_oracle_datalake_change_task_data_import' AND DATAFLOW_NAME = 'data_flow_task_1_5') AS Data_Flow_Task_1_5_ORACLESOURCEQuery_SchemaName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'ORACLE_SOURCE_Query_TableName' AND PIPELINE_NAME = 'ppl_etpp_oracle_datalake_change_task_data_import' AND DATAFLOW_NAME = 'data_flow_task_1_5') AS Data_Flow_Task_1_5_ORACLESOURCEQuery_TableName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Import_table_SchemaName' AND PIPELINE_NAME = 'ppl_etpp_oracle_datalake_change_task_data_import' AND DATAFLOW_NAME = 'data_flow_task_1_5') AS Data_Flow_Task_1_5_Importtable_SchemaName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'Import_table_TableName' AND PIPELINE_NAME = 'ppl_etpp_oracle_datalake_change_task_data_import' AND DATAFLOW_NAME = 'data_flow_task_1_5') AS Data_Flow_Task_1_5_Importtable_TableName;",
           "storedProcedureParameters" : null,
           "queryTimeout" : "02:00:00",
           "partitionOption" : "None"
@@ -42,96 +42,11 @@
         "firstRowOnly" : true
       }
     }, {
-      "name" : "FRE_FE_Archive_Files",
-      "type" : "ForEach",
-      "policy" : null,
-      "dependsOn" : [ {
-        "activity" : "LKP_Fetch_Param",
-        "dependencyConditions" : [ "Succeeded" ]
-      } ],
-      "state" : null,
-      "onInactiveMarkAs" : null,
-      "typeProperties" : {
-        "items" : {
-          "value" : "@createArray(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_1_5_ORACLESOURCEQuery_FilePath, activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_1_5_Importtable_FilePath)",
-          "type" : "Expression"
-        },
-        "activities" : [ {
-          "name" : "CPD_CP_Archive",
-          "type" : "Copy",
-          "policy" : {
-            "timeout" : "0.12:00:00",
-            "retry" : 0,
-            "retryIntervalInSeconds" : 30,
-            "secureOutput" : false,
-            "secureInput" : false
-          },
-          "dependsOn" : [ ],
-          "state" : null,
-          "onInactiveMarkAs" : null,
-          "typeProperties" : {
-            "source" : {
-              "type" : "BinarySource",
-              "storeSettings" : {
-                "wildcardFileName" : "*.csv",
-                "type" : "AzureBlobStorageReadSettings",
-                "recursive" : true,
-                "wildcardFolderPath" : {
-                  "value" : "@item()",
-                  "type" : "Expression"
-                },
-                "modifiedDatetimeEnd" : {
-                  "value" : "@adddays(pipeline().TriggerTime, -1, 'yyyy-MM-dd')",
-                  "type" : "Expression"
-                },
-                "deleteFilesAfterCompletion" : true
-              },
-              "formatSettings" : {
-                "type" : "BinaryReadSettings"
-              }
-            },
-            "sink" : {
-              "type" : "BinarySink",
-              "storeSettings" : {
-                "type" : "AzureBlobStorageWriteSettings",
-                "copyBehavior" : "PreserveHierarchy",
-                "metadata" : [ {
-                  "name" : "original_last_modified",
-                  "value" : "$$LASTMODIFIED"
-                } ]
-              }
-            },
-            "enableStaging" : false
-          },
-          "inputs" : [ {
-            "referenceName" : "generic_binary",
-            "type" : "DatasetReference",
-            "parameters" : {
-              "Directory" : {
-                "value" : "@item()",
-                "type" : "Expression"
-              }
-            }
-          } ],
-          "outputs" : [ {
-            "referenceName" : "generic_binary",
-            "type" : "DatasetReference",
-            "parameters" : {
-              "Directory" : {
-                "value" : "@concat(pipeline().parameters.p_ArchiveFolder, '/', item())",
-                "type" : "Expression"
-              }
-            }
-          } ]
-        } ],
-        "isSequential" : true
-      }
-    }, {
       "name" : "ST_Get_Source_Query_Script_from_SP_0",
       "type" : "Script",
       "policy" : null,
       "dependsOn" : [ {
-        "activity" : "FRE_FE_Archive_Files",
+        "activity" : "LKP_Fetch_Param",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
@@ -226,28 +141,23 @@
           "type" : "DataFlowReference",
           "parameters" : { },
           "datasetParameters" : {
-            "ORACLESOURCEQuery" : {
-              "Container" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_1_5_ORACLESOURCEQuery_ContainerName",
-                "type" : "Expression"
-              },
-              "FileName" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_1_5_ORACLESOURCEQuery_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
-                "type" : "Expression"
-              },
-              "Directory" : {
-                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_1_5_ORACLESOURCEQuery_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
-                "type" : "Expression"
-              },
-              "ColumnDelimiter" : ","
-            },
             "Importtable" : {
               "TableName" : {
-                "value" : "datalake_change_task_import_datatbl",
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_1_5_Importtable_TableName",
                 "type" : "Expression"
               },
               "Schema" : {
-                "value" : "dbo",
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_1_5_Importtable_SchemaName",
+                "type" : "Expression"
+              }
+            },
+            "ORACLESOURCEQuery" : {
+              "TableName" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_1_5_ORACLESOURCEQuery_TableName",
+                "type" : "Expression"
+              },
+              "Schema" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Data_Flow_Task_1_5_ORACLESOURCEQuery_SchemaName",
                 "type" : "Expression"
               }
             }
@@ -282,14 +192,9 @@
       }
     } ],
     "folder" : {
-      "name" : "wellsfargo_10_Dec/ETPP"
+      "name" : "ETPP/"
     },
-    "parameters" : {
-      "p_ArchiveFolder" : {
-        "type" : "string",
-        "defaultValue" : "archive"
-      }
-    },
+    "parameters" : { },
     "variables" : {
       "selectquery" : {
         "type" : "String",

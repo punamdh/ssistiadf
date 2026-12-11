@@ -6,32 +6,28 @@
     "type" : "MappingDataFlow",
     "description" : "Data Flow Task",
     "folder" : {
-      "name" : "wellsfargo_10_Dec/1EQS"
+      "name" : "ETPP/"
     },
     "typeProperties" : {
       "sources" : [ {
         "name" : "OLEDBSource",
         "dataset" : {
-          "referenceName" : "Generic_File_SRC",
+          "referenceName" : "Generic_OLEDB_DS_SRC",
           "type" : "DatasetReference"
         }
       } ],
       "sinks" : [ {
-        "dataset" : null,
-        "name" : "RowCountCACHESINK"
-      }, {
         "dataset" : {
-          "referenceName" : "Generic_File_TGT",
+          "referenceName" : "ETPP",
           "type" : "DatasetReference"
         },
         "name" : "OLEDBDestination"
       } ],
       "transformations" : [ {
-        "name" : "DataConversion"
-      }, {
-        "name" : "RowCount0"
+        "name" : "DerivedColumn",
+        "description" : "Creates new column values by applying expressions to transformation input columns. Create new columns or overwrite existing ones. For example, concatenate the values from the 'first name' and 'last name' column to make a 'full name' column."
       } ],
-      "script" : "\n\nsource(output(\n\t\tTRADE_ID as decimal(38,0),\n\t\tKEYWORD_NAME as string,\n\t\tKEYWORD_VALUE as string,\n\t\tTRADE_DATE_TIME as timestamp\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> OLEDBSource\nOLEDBSource derive({Copy of KEYWORD_VALUE} = KEYWORD_VALUE,\n\t\t{Copy of TRADE_DATE_TIME} = TRADE_DATE_TIME,\n\t\t{Copy of TRADE_ID} = TRADE_ID,\n\t\t{Copy of KEYWORD_NAME} = KEYWORD_NAME) ~> DataConversion\nOLEDBSource aggregate(groupBy(),\n\trowcount = count(1)) ~> RowCount0\nDataConversion sink(input(\n\t\ttrade_id as string,\n\t\ttrade_date_time as string,\n\t\tkeyword_value as string,\n\t\tkeyword_name as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tsaveOrder: 10000,\n\tmapColumn(\n\t\ttrade_id = TRADE_ID,\n\t\ttrade_date_time = TRADE_DATE_TIME,\n\t\tkeyword_value = {Copy of KEYWORD_VALUE},\n\t\tkeyword_name = {Copy of KEYWORD_NAME})) ~> OLEDBDestination\nRowCount0 sink(validateSchema: false,\n\tskipDuplicateMapInputs: true,\n\tskipDuplicateMapOutputs: true,\n\tstore: 'cache',\n\tformat: 'inline',\n\toutput: true,\n\tsaveOrder: 1) ~> RowCountCACHESINK"
+      "script" : "\n\nsource(output(\n\t\tTSO_SUPPORT_GROUP_GUID as string,\n\t\tTECHNICAL_SERVICE_OFFFERING as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tisolationLevel: 'READ_UNCOMMITTED',\n\tquery: 'SELECT  DISTINCT  tso_support_group_guid, technical_service_offfering FROM ITM_CURATED.device_technical_service',\n\tformat: 'query',\n\tstaged:false) ~> OLEDBSource\nOLEDBSource derive(ImportDate = currentTimestamp()) ~> DerivedColumn\nDerivedColumn sink(input(\n\t\tTSO_SUPPORT_GROUP_GUID as string,\n\t\tTECHNICAL_SERVICE_OFFFERING as string,\n\t\tImportDate as timestamp 'dd-MM-yyyy'\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tstagingSchemaName: 'dbo',\n\tsaveOrder: 10000,\n\tinsertable:true,\n\tdeletable:false,\n\tupsertable:false,\n\tupdateable:false,\n\tkeys:[],\n\tmapColumn(\n\t\tTSO_SUPPORT_GROUP_GUID,\n\t\tTECHNICAL_SERVICE_OFFFERING,\n\t\tImportDate)) ~> OLEDBDestination"
     }
   }
 }
