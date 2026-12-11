@@ -20,7 +20,7 @@
         "source" : {
           "type" : "AzureSqlSource",
           "sqlReaderStoredProcedureName" : null,
-          "sqlReaderQuery" : "SELECT (SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'ORACLE_SOURCE_SchemaName' AND PIPELINE_NAME = 'ppl_etpp_oracle_datalake_storage_ingestion_data_import' AND DATAFLOW_NAME = 'oracle_datalake_storage') AS Oracle_datalake_storage_ORACLESOURCE_SchemaName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'ORACLE_SOURCE_TableName' AND PIPELINE_NAME = 'ppl_etpp_oracle_datalake_storage_ingestion_data_import' AND DATAFLOW_NAME = 'oracle_datalake_storage') AS Oracle_datalake_storage_ORACLESOURCE_TableName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'DEV_SchemaName' AND PIPELINE_NAME = 'ppl_etpp_oracle_datalake_storage_ingestion_data_import' AND DATAFLOW_NAME = 'oracle_datalake_storage') AS Oracle_datalake_storage_DEV_SchemaName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'DEV_TableName' AND PIPELINE_NAME = 'ppl_etpp_oracle_datalake_storage_ingestion_data_import' AND DATAFLOW_NAME = 'oracle_datalake_storage') AS Oracle_datalake_storage_DEV_TableName;",
+          "sqlReaderQuery" : "SELECT (SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'ORACLE_SOURCE_ContainerName' AND PIPELINE_NAME = 'ppl_etpp_oracle_datalake_storage_ingestion_data_import' AND DATAFLOW_NAME = 'oracle_datalake_storage') AS Oracle_datalake_storage_ORACLESOURCE_ContainerName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'ORACLE_SOURCE_FileName' AND PIPELINE_NAME = 'ppl_etpp_oracle_datalake_storage_ingestion_data_import' AND DATAFLOW_NAME = 'oracle_datalake_storage') AS Oracle_datalake_storage_ORACLESOURCE_FileName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'ORACLE_SOURCE_FilePath' AND PIPELINE_NAME = 'ppl_etpp_oracle_datalake_storage_ingestion_data_import' AND DATAFLOW_NAME = 'oracle_datalake_storage') AS Oracle_datalake_storage_ORACLESOURCE_FilePath,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'DEV_SchemaName' AND PIPELINE_NAME = 'ppl_etpp_oracle_datalake_storage_ingestion_data_import' AND DATAFLOW_NAME = 'oracle_datalake_storage') AS Oracle_datalake_storage_DEV_SchemaName,\n(SELECT PARAMETER_VALUE FROM AZ_PARAMETERS WHERE PARAMETER_NAME = 'DEV_TableName' AND PIPELINE_NAME = 'ppl_etpp_oracle_datalake_storage_ingestion_data_import' AND DATAFLOW_NAME = 'oracle_datalake_storage') AS Oracle_datalake_storage_DEV_TableName;",
           "storedProcedureParameters" : null,
           "queryTimeout" : "02:00:00",
           "partitionOption" : "None"
@@ -42,11 +42,96 @@
         "firstRowOnly" : true
       }
     }, {
+      "name" : "FRE_FE_Archive_Files",
+      "type" : "ForEach",
+      "policy" : null,
+      "dependsOn" : [ {
+        "activity" : "LKP_Fetch_Param",
+        "dependencyConditions" : [ "Succeeded" ]
+      } ],
+      "state" : null,
+      "onInactiveMarkAs" : null,
+      "typeProperties" : {
+        "items" : {
+          "value" : "@createArray(activity('LKP_Fetch_Param').output.firstRow.Oracle_datalake_storage_ORACLESOURCE_FilePath)",
+          "type" : "Expression"
+        },
+        "activities" : [ {
+          "name" : "CPD_CP_Archive",
+          "type" : "Copy",
+          "policy" : {
+            "timeout" : "0.12:00:00",
+            "retry" : 0,
+            "retryIntervalInSeconds" : 30,
+            "secureOutput" : false,
+            "secureInput" : false
+          },
+          "dependsOn" : [ ],
+          "state" : null,
+          "onInactiveMarkAs" : null,
+          "typeProperties" : {
+            "source" : {
+              "type" : "BinarySource",
+              "storeSettings" : {
+                "wildcardFileName" : "*.csv",
+                "type" : "AzureBlobStorageReadSettings",
+                "recursive" : true,
+                "wildcardFolderPath" : {
+                  "value" : "@item()",
+                  "type" : "Expression"
+                },
+                "modifiedDatetimeEnd" : {
+                  "value" : "@adddays(pipeline().TriggerTime, -1, 'yyyy-MM-dd')",
+                  "type" : "Expression"
+                },
+                "deleteFilesAfterCompletion" : true
+              },
+              "formatSettings" : {
+                "type" : "BinaryReadSettings"
+              }
+            },
+            "sink" : {
+              "type" : "BinarySink",
+              "storeSettings" : {
+                "type" : "AzureBlobStorageWriteSettings",
+                "copyBehavior" : "PreserveHierarchy",
+                "metadata" : [ {
+                  "name" : "original_last_modified",
+                  "value" : "$$LASTMODIFIED"
+                } ]
+              }
+            },
+            "enableStaging" : false
+          },
+          "inputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@item()",
+                "type" : "Expression"
+              }
+            }
+          } ],
+          "outputs" : [ {
+            "referenceName" : "generic_binary",
+            "type" : "DatasetReference",
+            "parameters" : {
+              "Directory" : {
+                "value" : "@concat(pipeline().parameters.p_ArchiveFolder, '/', item())",
+                "type" : "Expression"
+              }
+            }
+          } ]
+        } ],
+        "isSequential" : true
+      }
+    }, {
       "name" : "ST_Execute_datalake_storage_ingestion_data_import_",
       "type" : "Script",
       "policy" : null,
       "dependsOn" : [ {
-        "activity" : "LKP_Fetch_Param",
+        "activity" : "FRE_FE_Archive_Files",
         "dependencyConditions" : [ "Succeeded" ]
       } ],
       "state" : null,
@@ -184,6 +269,21 @@
           "type" : "DataFlowReference",
           "parameters" : { },
           "datasetParameters" : {
+            "ORACLESOURCE" : {
+              "Container" : {
+                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Oracle_datalake_storage_ORACLESOURCE_ContainerName",
+                "type" : "Expression"
+              },
+              "FileName" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Oracle_datalake_storage_ORACLESOURCE_FileName, '_', formatDateTime(pipeline().TriggerTime, 'yyyyMMddHHmmss'), '.csv')",
+                "type" : "Expression"
+              },
+              "Directory" : {
+                "value" : "@concat(activity('LKP_Fetch_Param').output.firstRow.Oracle_datalake_storage_ORACLESOURCE_FilePath, '/', formatDateTime(pipeline().TriggerTime, 'yyyy/MM/dd'))",
+                "type" : "Expression"
+              },
+              "ColumnDelimiter" : ","
+            },
             "DEV" : {
               "TableName" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.Oracle_datalake_storage_DEV_TableName",
@@ -191,16 +291,6 @@
               },
               "Schema" : {
                 "value" : "@activity('LKP_Fetch_Param').output.firstRow.Oracle_datalake_storage_DEV_SchemaName",
-                "type" : "Expression"
-              }
-            },
-            "ORACLESOURCE" : {
-              "TableName" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Oracle_datalake_storage_ORACLESOURCE_TableName",
-                "type" : "Expression"
-              },
-              "Schema" : {
-                "value" : "@activity('LKP_Fetch_Param').output.firstRow.Oracle_datalake_storage_ORACLESOURCE_SchemaName",
                 "type" : "Expression"
               }
             }
@@ -237,7 +327,12 @@
     "folder" : {
       "name" : "ETPP1/"
     },
-    "parameters" : { },
+    "parameters" : {
+      "p_ArchiveFolder" : {
+        "type" : "string",
+        "defaultValue" : "archive"
+      }
+    },
     "variables" : {
       "FirstPart_SQL" : {
         "type" : "String",
