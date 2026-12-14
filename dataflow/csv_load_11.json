@@ -1,0 +1,60 @@
+{
+  "name" : "csv_load_11",
+  "type" : "Microsoft.DataFactory/factories/dataflows",
+  "apiVersion" : "2018-06-01",
+  "properties" : {
+    "type" : "MappingDataFlow",
+    "description" : "Data Flow Task",
+    "folder" : {
+      "name" : "ETPP/1EQS"
+    },
+    "typeProperties" : {
+      "sources" : [ {
+        "name" : "FlatFileSource",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      }, {
+        "name" : "LookupLKPTABLE",
+        "dataset" : {
+          "referenceName" : "Generic_File_SRC",
+          "type" : "DatasetReference"
+        }
+      } ],
+      "sinks" : [ {
+        "dataset" : {
+          "referenceName" : "Generic_OLEDB_DS_TGT",
+          "type" : "DatasetReference"
+        },
+        "name" : "OLEDBDestination"
+      }, {
+        "dataset" : {
+          "referenceName" : "Generic_OLEDB_DS_TGT",
+          "type" : "DatasetReference"
+        },
+        "name" : "OLEDBCommand"
+      } ],
+      "transformations" : [ {
+        "name" : "DataConversion"
+      }, {
+        "name" : "DerivedColumneffDatesplit",
+        "description" : "Creates new column values by applying expressions to transformation input columns. Create new columns or overwrite existing ones. For example, concatenate the values from the 'first name' and 'last name' column to make a 'full name' column."
+      }, {
+        "name" : "DerivedColumneffDateaddzerosifneeded",
+        "description" : "Creates new column values by applying expressions to transformation input columns. Create new columns or overwrite existing ones. For example, concatenate the values from the 'first name' and 'last name' column to make a 'full name' column."
+      }, {
+        "name" : "DerivedColumneffDateFinalFormat",
+        "description" : "Creates new column values by applying expressions to transformation input columns. Create new columns or overwrite existing ones. For example, concatenate the values from the 'first name' and 'last name' column to make a 'full name' column."
+      }, {
+        "name" : "Lookup",
+        "description" : "Joins additional columns to the data flow by looking up values in a table. For example, join to the 'employee id' column the employees table to get 'hire date' and 'employee name'. We recommend this transformation when the lookup table can fit into memory."
+      }, {
+        "name" : "Lookup0"
+      }, {
+        "name" : "LookupIsMatch"
+      } ],
+      "script" : "\n\nsource(output(\n\t\t{Column 0} as string,\n\t\t{Column 1} as string,\n\t\t{Column 2} as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> FlatFileSource\tsource(output(\n\t\tkriName as string,\n\t\teffDate as string,\n\t\tmetricValue as double\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false) ~> LookupLKPTABLE\nFlatFileSource derive(effDate = toDate(toString({Column 1}, 'MM/dd/yyyy'), \"MM/dd/yyyy\"),\n\t\tmetricValue = {Column 2},\n\t\tkriName = {Column 0}) ~> DataConversion\nDataConversion derive(effDay = notConvertedectfunctiondateday(effDate),\n\t\teffMonth = month(effDate),\n\t\teffYear = year(effDate)) ~> DerivedColumneffDatesplit\nDerivedColumneffDatesplit derive(effDayDerived = iif((length(toString(effDay)) > 1), toString(effDay), '0' + toString(effDay)),\n\t\teffMonthDerived = iif((length(toString(effMonth)) > 1), toString(effMonth), '0' + toString(effMonth)),\n\t\teffYearDerived = toString(effYear)) ~> DerivedColumneffDateaddzerosifneeded\nDerivedColumneffDateaddzerosifneeded derive(effDateDerived = toString((effMonthDerived + '/' + effDayDerived + '/' + effYearDerived))) ~> DerivedColumneffDateFinalFormat\nDerivedColumneffDateFinalFormat,LookupLKPTABLE lookup({Column 0} == LookupLKPTABLE@kriName && effDateDerived == LookupLKPTABLE@effDate,\n\tmultiple: false,\n\tpickup: 'any',\n\tbroadcast: 'none')~> Lookup\nLookup select(mapColumn(\n\t\teffDateDerived = effDateDerived,\n\t\teffDayDerived = effDayDerived,\n\t\teffMonthDerived = effMonthDerived,\n\t\teffYearDerived = effYearDerived,\n\t\teffDay = effDay,\n\t\teffMonth = effMonth,\n\t\teffYear = effYear,\n\t\tkriName = DataConversion@kriName,\n\t\teffDate = DerivedColumneffDatesplit@effDate,\n\t\tmetricValue = DataConversion@metricValue,\n\t\t{Column 1} = {Column 1},\n\t\t{Column 0} = {Column 0},\n\t\t{Column 2} = {Column 2}\n\t),\n\t skipDuplicateMapInputs: true,\n\t skipDuplicateMapOutputs: true) ~> Lookup0\nLookup0 split(isMatch(), disjoint: true) ~> LookupIsMatch@(Match,NotMatch)\nLookupIsMatch@Match sink(input(\n\t\t{Column 2} as string,\n\t\t{Column 0} as string,\n\t\t{Column 1} as string\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,\n\tstagingSchemaName: 'dbo',\n\tsaveOrder: 10000,\n\tinsertable:true,\n\tdeletable:false,\n\tupsertable:false,\n\tupdateable:false,\n\tkeys:[],\n\tmapColumn(\n\t\t{Column 2} = Param_0,\n\t\t{Column 0} = Param_1,\n\t\t{Column 1} = Param_2)) ~> OLEDBCommand\nLookupIsMatch@NotMatch sink(input(\n\t\tkriName as string,\n\t\teffDate as timestamp 'dd-MM-yyyy',\n\t\tmetricValue as double\n\t),\n\tallowSchemaDrift: true,\n\tvalidateSchema: false,errorHandlingOption: 'allErrors',reportSuccessOnError: true,\n\tstagingSchemaName: 'dbo',\n\tsaveOrder: 10000,\n\tinsertable:true,\n\tdeletable:false,\n\tupsertable:false,\n\tupdateable:false,\n\tkeys:[],\n\tmapColumn(\n\t\tkriName = {Column 0},\n\t\teffDate = {Column 1},\n\t\tmetricValue = {Column 2})) ~> OLEDBDestination"
+    }
+  }
+}
